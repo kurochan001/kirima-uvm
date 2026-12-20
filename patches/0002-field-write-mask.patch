@@ -1,0 +1,64 @@
+Limit individually accessible field writes to the bytes touched by the field.
+
+Clauses: IEEE 1800.2-2020 18.5.5.9 and 18.5.5.16
+Test: u18/test_rtl_field_frontdoor_write_preserves_unmodeled_byte
+Impact: Adapters no longer receive enables for padding before a field or
+an extra trailing byte when the field ends on a byte boundary. No changes
+to addressing, reads, full register or memory writes. Align write data
+when the shift leaves a partial byte.
+Upstream: https://github.com/accellera-official/uvm-core/issues/43
+Remove after upstream passes the mask controls and full regression without
+this patch. Recheck MAP and ENDIAN when changing the address mapping.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -26,6 +26,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
++// Modified by Kirima UVM in 2026 to align field writes and restrict byte enables.
+ //
+
+ //----------------------------------------------------------------------
+@@ -2118,13 +2119,21 @@
+       uvm_reg_data_t values[];
+       typedef bit bit_q_t[$];
+
+-      // adjust bytes if there is a leading bit shift
+-      num_stream_bytes+=extra_byte;
+-
+-      repeat(byte_offset) begin
++      int unsigned enable_offset;
++
++      enable_offset = byte_offset;
++      if (rw.get_element_kind() == UVM_FIELD && rw.get_kind() == UVM_WRITE) begin
++        // Whole bytes before the field are padding, not write targets.
++        enable_offset += bit_shift / 8;
++        num_stream_bytes = ceil((bit_shift % 8) + n_bits, 8);
++      end
++      else begin
++        num_stream_bytes += extra_byte;
++      end
++
++      repeat(enable_offset) begin
+         be.push_back(1'b0);
+       end
+-      // TODO rewrite
+       repeat(num_stream_bytes) begin
+         be.push_back(1'b1);
+       end
+@@ -2162,6 +2171,12 @@
+         repeat(bit_shift) begin
+
+           bits.push_front(1'b0);
++        end
++
++        // Complete the last byte before reversing byte order. Otherwise
++        // a partial byte may be padded on the wrong side.
++        if (rw.get_kind() == UVM_WRITE && bit_shift % 8 != 0) begin
++          repeat(8 - (bit_shift % 8)) bits.push_back(1'b0);
+         end
+
+         // This operation is the exact opposite of above, converting the

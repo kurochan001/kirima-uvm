@@ -5,6 +5,8 @@
 This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 [0001](0001-field-op-flags.patch) makes `uvm_field_op::set` report multiple operations even when COPY is absent. [Checks and results](../checks/README.md)
 
+Apply [0002](0002-field-write-mask.patch) after 0001 to correct the byte enables and data alignment for individual field writes. [Checks and results](../checks/mask.md)
+
 ## License
 
 | Lines | License |

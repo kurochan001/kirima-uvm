@@ -5,6 +5,8 @@
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) に適用するパッチの置き場所です。
 [0001](0001-field-op-flags.patch) は `uvm_field_op::set` で COPY を含まない複数操作の見逃しを修正します。[検査手順と結果](../checks/README.ja.md)
 
+[0002](0002-field-write-mask.patch) は 0001 の後に適用します。個別フィールド書き込みのバイトイネーブルと書き込みデータの位置を修正します。[検査手順と結果](../checks/mask.ja.md)
+
 ## ライセンス
 
 | 対象 | ライセンス |

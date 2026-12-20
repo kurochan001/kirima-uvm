@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**[M1 is complete](checks/README.md#full-suite). Next is MASK in M2.** In M0 the official release and an
+**[M1 is complete](checks/README.md#full-suite). [M2 MASK is fixed](checks/mask.md). Next is ABORT.** In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria.
 
@@ -49,7 +49,7 @@ the 12 cases in the `FIFO` task share one note group.
 | Priority | CSV task | Cases | Note groups | Investigation and evidence to collect |
 |---|---|---:|---:|---|
 | P0 | `FLAGS` | 1 | 1 | Test a minimal change to the 5.7.2.2 combined flag check. Verify error counts and object reuse. |
-| P1 | `MASK` | 1 | 1 | Protect the unmodeled byte. Check the write mask, DUT value and mirror independently. |
+| P1 | `MASK` | 1 | 1 | [Fixed](checks/mask.md). Checked the write mask, DUT value and mirror independently. |
 | P1 | `ABORT` | 1 | 1 | Trace child, parent, callback and final state under F.7.3.2. Count notifications. |
 | P1 | `FIFO` | 12 | 1 | Exercise a newly constructed `uvm_reg_fifo`. Check for duplicate registration when existing code calls `build()`. |
 | P1 | `MAP` | 17 | 2 | Check the return value and address array of `get_physical_addresses` for nested maps, nonzero indices and word addressing. |

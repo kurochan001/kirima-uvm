@@ -9,10 +9,10 @@ conformance and simulation speed for SystemVerilog testbenches that use
 the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 
-**M1 complete.** In the [full comparison](checks/README.md#full-suite) on Linux,
-[patch 0001](patches/README.md) corrected PACK + UNPACK. The other 2,828 verdicts
-and recorded reasons stayed the same. The patched run had 2,280 matches,
-379 failures and 170 unsupported cases. The [historical baseline](docs/failures.md)
+**M2 MASK fixed.** [Patch 0002](patches/README.md) preserves the low byte when writing the high byte.
+The [Linux comparison](checks/mask.md) improved one case over [M1](checks/README.md).
+The other 2,828 verdicts and recorded reasons stayed the same. With both patches,
+2,281 matched, 378 failed and 170 were unsupported. The [historical baseline](docs/failures.md)
 used a different simulator build. No release or conformance claim yet.
 
 ![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](docs/diagrams/comparison.svg)
@@ -23,7 +23,7 @@ used a different simulator build. No release or conformance claim yet.
 |---|---|
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
-| What can formal verification check? | [M1 predicate model and UVM simulation](checks/README.md) |
+| What can formal verification check? | [M1 predicate model and UVM simulation](checks/README.md) · [M2 MASK](checks/mask.md) |
 | What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
 | When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |

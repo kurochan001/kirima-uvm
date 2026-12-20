@@ -50,6 +50,8 @@ In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
 `MAP` and `ENDIAN`. Their patches may affect one another, so apply them in a
 set order and rerun all three tasks after each one.
 
+[The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged and remain open.
+
 ### Performance work alongside M0–M4
 
 - **M0–M1.** Record baseline timings alongside the correctness checks. Keep `FLAGS` as the first behavior change. The [packer experiment](performance.md) is a separate investigation.

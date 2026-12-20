@@ -8,10 +8,10 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とします。
 
-**M1 が完了しました。** Linux での[全件比較](checks/README.ja.md#全件比較)で、
-[パッチ 0001](patches/README.ja.md) により PACK と UNPACK の同時指定が期待どおりになりました。
-他の2,828件は判定と記録された理由が同じでした。修正後は一致2,280件、不一致379件、未対応170件です。
-[過去の基準値](docs/failures.ja.md)とはシミュレータのビルドが異なります。リリースと規格準拠の評価はこれからです。
+**M2 の MASK を修正しました。** [パッチ 0002](patches/README.ja.md) で、上位バイトを書いたときに下位バイトが消える問題を修正しました。
+[Linux での全件比較](checks/mask.ja.md)では [M1](checks/README.ja.md) から1件が改善し、他の2,828件は判定と記録された理由が同じでした。
+累計で一致2,281件、不一致378件、未対応170件です。[過去の基準値](docs/failures.ja.md)とはシミュレータのビルドが異なります。
+リリースと規格準拠の評価はこれからです。
 
 ![比較計画。同じテストを公式版 A と別のコピー B で実行し、判定と診断を照合する。最初は両者を同じ状態にし、次に B の判定を一つだけ変える。](docs/diagrams/comparison.ja.svg)
 
@@ -21,7 +21,7 @@ UVM（Universal Verification Methodology）ライブラリの独立開発プロ�
 |---|---|
 | 公式版でどんな差が出たか | [測定結果の内訳](docs/failures.ja.md) · [381件の CSV](docs/failures.csv) |
 | 1件の差をどう調べるか | [CSV の読み方](docs/failures.ja.md#csv-の読み方) → [操作フラグのビット図](docs/development-plan.ja.md#m1-で何を確かめるか) |
-| フォーマル検証で何が分かるか | [M1 の判定式モデルと実ライブラリの検査](checks/README.ja.md) |
+| フォーマル検証で何が分かるか | [M1 の判定式モデルと実ライブラリの検査](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) |
 | 何から着手し、何をもって完了とするか | [作業一覧](TODO.ja.md) · [開発計画と完了条件](docs/development-plan.ja.md#開発の順序) |
 | パッカーの高速化はどんな条件で効いたか | [処理時間の比較と測定条件](docs/performance.ja.md) |
 | 手元で結果を確認するには | [オフラインの検査](#オフラインの検査) · [シミュレーションの再現方法](docs/failures.ja.md#再現方法) |
