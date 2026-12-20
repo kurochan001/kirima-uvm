@@ -152,12 +152,28 @@ python3 tools/run_with_uvm.py --lock out/2020.3.2-b0.lock \
   tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
   --json out/b0.json
 cd "$KIRIMA_UVM"
-python3 tools/compare_runs.py --identical "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
+python3 tools/compare_runs.py --identical --expect-count 2829 "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
 ```
 
-[`compare_runs.py`](../tools/compare_runs.py) は、テスト、入力、ランナー、シミュレータ、設定のどれかが違う結果を比較せず、終了コード2で止まります。
-判定と、ランナーが記録した理由をテストごとに比べ、一致が失われた場合と新しい異常終了があれば1を返します。
-`--identical` では、どの変化も1になります。パッチを適用した B ではこのオプションを外します。
+[`compare_runs.py`](../tools/compare_runs.py) は、条件不一致や比較に必要な指紋の欠落、空の結果、不正な判定を検出すると終了コード2で止まります。
+`--expect-count 2829` は両方から同じテストが抜けた場合にも件数不足を検出します。
+`--identical` は判定か理由に差があれば1を返します。ライブラリの内容が違っても判定と理由は一致し得るため、
+M0 では両方の `configuration.uvm_content_sha256` が下表の公式版と一致し、版名が別であることも確認します。
+
+通常の比較では、一致の喪失、新たな異常終了、期待した診断と合わない新たな拒否・メッセージを検出すると1を返します。
+Fail のまま理由だけが変わった場合など、報告だけにとどめる変化もあります。
+M1 では、パッチ適用後の結果を `out/b1.json` に保存したら、次の条件で比較します。
+
+```sh
+python3 tools/compare_runs.py --expect-count 2829 \
+  --expect-fix u05/test_field_op_rejects_combined_pack_unpack_flags \
+  "$SUITE/out/baseline.json" "$SUITE/out/b1.json"
+```
+
+指定したテストだけが Fail から一致に変わり、他の判定と記録された理由が全て同じなら0を返します。
+改善がない場合や他の変化があれば1、指定した ID がなければ2を返します。
+複数の改善を予定する場合は `--expect-fix` を繰り返します。
+ランナーが記録するのは最初の差です。エラー数や再利用は[別の検査](../checks/README.ja.md)で確認します。
 
 ### 測定記録の照合用ハッシュ
 

@@ -184,14 +184,33 @@ python3 tools/run_with_uvm.py --lock out/2020.3.2-b0.lock \
   tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
   --json out/b0.json
 cd "$KIRIMA_UVM"
-python3 tools/compare_runs.py --identical "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
+python3 tools/compare_runs.py --identical --expect-count 2829 "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
 ```
 
-[`compare_runs.py`](../tools/compare_runs.py) exits with code 2 if the tests,
-inputs, runner, simulator or settings differ. Otherwise it compares the verdict
-and the reason recorded by the runner for each test. It exits with code 1 for a
-lost match or a new abnormal exit. With `--identical`, any change gives code 1.
-Omit that option for a patched build.
+[`compare_runs.py`](../tools/compare_runs.py) exits with code 2 for mismatched
+conditions, missing required fingerprints, empty runs or invalid verdicts.
+`--expect-count 2829` also catches the same tests missing from both runs.
+`--identical` exits with code 1 for any change in verdict or recorded reason.
+Two different libraries can produce identical results. For M0 also check that
+both `configuration.uvm_content_sha256` values match the official hash below
+and the two version names differ.
+
+By default a lost match, a new abnormal exit or a new diagnostic mismatch
+reported by the runner gives code 1. Some changes, such as a different first
+output mismatch on a failing test, are only listed. For M1, after saving the
+patched run as `out/b1.json`, check the specific change expected.
+
+```sh
+python3 tools/compare_runs.py --expect-count 2829 \
+  --expect-fix u05/test_field_op_rejects_combined_pack_unpack_flags \
+  "$SUITE/out/baseline.json" "$SUITE/out/b1.json"
+```
+
+This returns 0 only if the named test changes from fail to pass and all other
+verdicts and recorded reasons stay the same. A missing improvement or any
+other change gives code 1. An absent ID gives code 2. Repeat `--expect-fix`
+for multiple planned fixes. The runner records only the first difference.
+Check error counts and reuse [separately](../checks/README.md).
 
 ### Measurement fingerprints
 
