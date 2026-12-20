@@ -14,6 +14,12 @@ On 20 December 2026 we changed `uvm_packer::pack_field_int` and
 For 32-bit values, the prototype copied a whole slice in place of the
 bit-by-bit loop. Other widths followed the original path.
 
+![Median wall time including compilation. At 64 round trips the official and prototype times were 0.420 and 0.410 seconds. At 16,384 they were 3.015 and 0.567 seconds.](diagrams/packer-timing.svg)
+
+Both workloads use the same scale. Shorter bars mean less time. One round
+trip packs and unpacks a single 32-bit value. The ranges in parentheses
+give the minimum and maximum of five runs.
+
 | 32-bit round trips | Official median (range) | Prototype median (range) | Official time ÷ prototype time |
 |---:|---:|---:|---:|
 | 64 | 0.420 s (0.411–0.422) | 0.410 s (0.399–0.417) | 1.02× |
@@ -64,3 +70,17 @@ by their share of the time spent in representative testbenches.
 2. **Isolate the change.** Keep behavior fixes identical and vary only the optimization. When comparing against the official release, test its defaults and, where applicable, its [existing caches](https://github.com/accellera-official/uvm-core#optional-register-block-search-optimization).
 3. **Measure time and memory.** Follow the approach of [kirimasim-bench](https://github.com/kurochan001/kirimasim-bench) to record build time, simulation time, total wall time and peak resident memory. Fix the versions, commands, host configuration, seed, DPI mode, state model and thread count for each comparison. Retain individual trials, medians and ranges.
 4. **Check portability.** Repeat the comparison on another simulator. For joint changes with [kirimasim](https://github.com/kurochan001/kirimasim), measure the library and simulator changes separately and then together.
+
+### Separating library and simulator effects
+
+For future joint changes, run four configurations with the same behavior
+fixes in each. The packer experiment above used a single simulator build.
+
+| Library | Current kirimasim | Modified kirimasim |
+|---|---|---|
+| Before optimization | ① Baseline | ② Simulator change only |
+| After optimization | ③ Library change only | ④ Both changes |
+
+Compare ① with ③ and ② with ④ to isolate the library's effect on each
+simulator build. Compare ① with ② and ③ with ④ to isolate the simulator's
+effect. Comparing ① with ④ alone leaves the source of the gain unclear.

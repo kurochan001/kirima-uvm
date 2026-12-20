@@ -2,13 +2,19 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
+**The next step is to verify the M0 comparison setup.** Run the same tests on the
+official release and an unmodified copy, then check agreement test by test.
+The [development plan](docs/development-plan.md#milestones) gives the completion criteria.
+
+![M0 checks the inputs. M1, M2 and M3 investigate 1, 45 and 262 cases respectively. The M4 rerun includes 73 cases reviewed in parallel from M0.](docs/diagrams/roadmap.svg)
+
 ## First steps
 
 - [x] Match the existing official release run to the cause ledger and route 381 failures.
 - [x] Reproduce the `FLAGS` [PACK + UNPACK failure](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv) and [COPY + COMPARE control](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv) on the official release with the default seed and seeds 1 and 73.
 - [ ] In M0, repeat the official run and verify that an unmodified comparison build agrees test by test.
 - [ ] Check expectations against 5.7.2.2 and select additional controls.
-- [ ] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that `UVM_RECORD` works after `flush()`.
+- [ ] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that the two tests still accept `UVM_RECORD` and `UVM_SET` respectively after `flush()`.
 - [ ] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
 
 ## Performance work
@@ -24,10 +30,19 @@ Use the [measurement plan](docs/performance.md#measurement-plan) for comparisons
 
 ## Priorities and investigations
 
-P0 exercises the comparison process on one case. P1 prioritizes incorrect writes
-and execution. P2 groups related APIs and features. R runs in parallel to review
-evidence or execution conditions before deciding whether to change code.
-All investigations are open.
+One CSV row represents one test case. Cases with the same classification and
+notes form a group. A `task` collects cases to investigate together. For example,
+the 12 cases in the `FIFO` task share one note group.
+
+| Stage | Priority | Tasks | Cases | Note groups | What to check first |
+|---|---|---:|---:|---:|---|
+| M1 | P0 | 1 | 1 | 1 | [Combined flags](docs/development-plan.md#what-m1-should-show) and controls |
+| M2 | P1 | 7 | 45 | 10 | Unintended writes and differences in execution order |
+| M3 | P2 | 7 | 262 | 146 | API differences and behavior after compilation |
+| Parallel from M0 | R | 5 | 73 | 50 | 67 interpretation cases, 3 DPI cases and 3 documented deviations |
+| Total | | 20 | 381 | 207 | All investigations are open |
+
+### Checks by task
 
 | Priority | CSV task | Cases | Note groups | Investigation and evidence to collect |
 |---|---|---:|---:|---|

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="373" viewBox="0 0 840 373" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">Accellera UVM 2020.3.2 on kirimasim</title>
+  <desc id="desc">Of 2,829 tests, 2,314 matched, 381 failed and 134 were unsupported. The ledger provisionally assigns 314 failures to possible implementation differences and 67 to interpretation.</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="371" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">Accellera UVM 2020.3.2 on kirimasim</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">2026-12-20</text>
+  <!-- Run outcomes. The first bar represents 2,829 cases. -->
+  <text x="28" y="87" font-size="21" fill="#162f48" font-weight="700">All 2,829 tests</text>
+  <rect x="28" y="104" width="641.28" height="27" fill="#087466"/>
+  <rect x="669.28" y="104" width="105.59" height="27" fill="#cc6125"/>
+  <rect x="774.87" y="104" width="37.13" height="27" fill="#5c7085"/>
+  <path d="M669.28 104v27M774.87 104v27" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <rect x="28" y="153" width="12" height="12" rx="2" fill="#087466"/>
+  <text x="49" y="165" font-size="17" fill="#475f73" font-weight="600">Matched</text>
+  <text x="28" y="201" font-size="30" fill="#087466" font-weight="700">2,314</text>
+  <text x="120" y="200" font-size="18" fill="#475f73" font-weight="500">81.8%</text>
+  <rect x="307" y="153" width="12" height="12" rx="2" fill="#a74612"/>
+  <text x="328" y="165" font-size="17" fill="#475f73" font-weight="600">Failed</text>
+  <text x="307" y="201" font-size="30" fill="#a74612" font-weight="700">381</text>
+  <text x="374" y="200" font-size="18" fill="#475f73" font-weight="500">13.5%</text>
+  <rect x="573" y="153" width="12" height="12" rx="2" fill="#5c7085"/>
+  <text x="594" y="165" font-size="17" fill="#475f73" font-weight="600">Unsupported</text>
+  <text x="573" y="201" font-size="30" fill="#5c7085" font-weight="700">134</text>
+  <text x="640" y="200" font-size="18" fill="#475f73" font-weight="500">4.7%</text>
+  <path d="M28 225H812" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <!-- Rebase to 381 failures. The ledger classification is provisional. -->
+  <text x="28" y="261" font-size="21" fill="#a74612" font-weight="700">381 failures under review</text>
+  <text x="810" y="260" font-size="16" fill="#475f73" font-weight="500" text-anchor="end">Provisional ledger categories</text>
+  <rect x="28" y="278" width="646.13" height="25" fill="#cc6125"/>
+  <rect x="674.13" y="278" width="137.87" height="25" fill="#6a4a97"/>
+  <path d="M674.13 278v25" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <rect x="28" y="328" width="12" height="12" rx="2" fill="#a74612"/>
+  <text x="108" y="343" font-size="17" fill="#162f48" font-weight="600">Possible implementation differences</text>
+  <text x="51" y="345" font-size="24" fill="#a74612" font-weight="700">314</text>
+  <rect x="511" y="328" width="12" height="12" rx="2" fill="#6a4a97"/>
+  <text x="578" y="343" font-size="17" fill="#162f48" font-weight="600">Interpretation</text>
+  <text x="534" y="345" font-size="24" fill="#6a4a97" font-weight="700">67</text>
+</svg>

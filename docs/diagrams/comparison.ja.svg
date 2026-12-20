@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="350" viewBox="0 0 840 350" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">公式版と変更版の比較計画</title>
+  <desc id="desc">同じテストと実行条件で公式版 A と比較用の B を動かし、各テストの判定と診断を期待値と照合します。最初は同じ版で比較し、その後に FLAGS の判定だけを変更します。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="348" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">公式版と変更版の比較計画</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">Accellera UVM 2020.3.2</text>
+  <!-- The test case and settings are shared by both runs. -->
+  <rect x="26" y="91" width="196" height="166" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <path d="M84 133h13v-18h18v18h17v-18h18v18h14" stroke="#162f48" stroke-width="3" fill="none"/>
+  <text x="124" y="169" font-size="21" fill="#162f48" font-weight="700" text-anchor="middle">共通のテスト</text>
+  <text x="124" y="201" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">ID・入力・シード</text>
+  <text x="124" y="226" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">シミュレータの設定</text>
+  <path d="M222 174h27M249 174v-62q0 -4 4 -4h19M249 174v62q0 4 4 4h19" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <circle cx="249" cy="174" r="3.5" fill="#5c7085"/>
+  <path d="M279 108l-10 -5v10z" fill="#5c7085"/>
+  <path d="M279 240l-10 -5v10z" fill="#5c7085"/>
+  <!-- Build A -->
+  <rect x="284" y="64" width="272" height="88" rx="10" fill="#edf3ff" stroke="#bdcfea"/>
+  <rect x="302" y="87" width="42" height="42" rx="8" fill="#335aab"/>
+  <text x="323" y="116" font-size="23" fill="#ffffff" font-weight="700" text-anchor="middle">A</text>
+  <text x="359" y="102" font-size="19" fill="#335aab" font-weight="700">公式版</text>
+  <text x="359" y="128" font-size="16" fill="#162f48" font-weight="500">元のソースを使用</text>
+  <!-- Build B -->
+  <rect x="284" y="196" width="272" height="88" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <rect x="302" y="219" width="42" height="42" rx="8" fill="#087466"/>
+  <text x="323" y="248" font-size="23" fill="#ffffff" font-weight="700" text-anchor="middle">B</text>
+  <text x="359" y="234" font-size="19" fill="#087466" font-weight="700">比較用ビルド</text>
+  <text x="359" y="260" font-size="16" fill="#162f48" font-weight="500">別の作業用コピー</text>
+  <!-- Bring both outcomes back to the independent expectation. -->
+  <path d="M556 108h25q5 0 5 5v122q0 5 -5 5h-25M586 174h18" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <circle cx="586" cy="174" r="3.5" fill="#5c7085"/>
+  <path d="M613 174l-10 -5v10z" fill="#5c7085"/>
+  <rect x="618" y="91" width="196" height="166" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <circle cx="682" cy="114" r="4" fill="#335aab"/>
+  <path d="M693 114h32" stroke="#335aab" stroke-width="3" fill="none"/>
+  <path d="M737 114l5 5 10 -11" stroke="#335aab" stroke-width="2.7" fill="none"/>
+  <circle cx="682" cy="133" r="4" fill="#087466"/>
+  <path d="M693 133h32" stroke="#087466" stroke-width="3" fill="none"/>
+  <path d="M737 133l5 5 10 -11" stroke="#087466" stroke-width="2.7" fill="none"/>
+  <text x="716" y="169" font-size="20" fill="#162f48" font-weight="700" text-anchor="middle">テストごとに照合</text>
+  <text x="716" y="201" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">期待値と実際の判定</text>
+  <text x="716" y="226" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">診断の内容</text>
+  <path d="M26 302H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="33" y="332" font-size="18" fill="#335aab" font-weight="700">M0</text>
+  <text x="78" y="332" font-size="16" fill="#162f48" font-weight="500">変更前の A と B で一致を確認</text>
+  <text x="442" y="332" font-size="18" fill="#087466" font-weight="700">M1</text>
+  <text x="487" y="332" font-size="16" fill="#162f48" font-weight="500">B で FLAGS の判定だけを変更</text>
+</svg>

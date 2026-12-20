@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="337" viewBox="0 0 840 337" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">どの操作ビットが立っているか</title>
+  <desc id="desc">PACK と UNPACK ではビット8と10が立ち、エラー数は増えません。COPY と COMPARE ではビット0と2が立ち、エラー数が増えました。中央の AND 演算は判定の仮説を示します。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="335" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">どの操作ビットが立っているか</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">uvm_field_op::set  ·  5.7.2.2</text>
+  <!-- The low eleven bits of the masked operation flags, most significant first. -->
+  <rect x="536" y="68" width="36" height="174" rx="7" fill="#e6eefb" stroke="#b5c9e9"/>
+  <text x="26" y="93" font-size="16" fill="#475f73" font-weight="600">組み合わせ</text>
+  <text x="214" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">10</text>
+  <text x="248" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">9</text>
+  <text x="282" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">8</text>
+  <text x="316" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">7</text>
+  <text x="350" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">6</text>
+  <text x="384" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">5</text>
+  <text x="418" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">4</text>
+  <text x="452" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">3</text>
+  <text x="486" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">2</text>
+  <text x="520" y="93" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">1</text>
+  <text x="554" y="93" font-size="16" fill="#335aab" font-weight="700" text-anchor="middle" class="code">0</text>
+  <text x="634" y="93" font-size="16" fill="#475f73" font-weight="700" text-anchor="middle" class="code">mask &amp; 1</text>
+  <text x="754" y="93" font-size="16" fill="#475f73" font-weight="600" text-anchor="middle">エラー数</text>
+  <!-- PACK + UNPACK -->
+  <text x="26" y="131" font-size="16" fill="#162f48" font-weight="700">PACK + UNPACK</text>
+  <text x="26" y="153" font-size="16" fill="#475f73" font-weight="500" class="code">0x0500</text>
+  <rect x="200" y="114" width="28" height="38" rx="4" fill="#335aab" stroke="#335aab"/>
+  <text x="214" y="139" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" class="code">1</text>
+  <rect x="234" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="248" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="268" y="114" width="28" height="38" rx="4" fill="#335aab" stroke="#335aab"/>
+  <text x="282" y="139" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" class="code">1</text>
+  <rect x="302" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="316" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="336" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="350" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="370" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="384" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="404" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="418" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="438" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="452" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="472" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="486" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="506" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="520" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="540" y="114" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="554" y="139" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <text x="634" y="141" font-size="24" fill="#162f48" font-weight="700" text-anchor="middle" class="code">0</text>
+  <text x="754" y="139" font-size="17" fill="#a74612" font-weight="700" text-anchor="middle">増えない</text>
+  <!-- COPY + COMPARE -->
+  <text x="26" y="205" font-size="16" fill="#162f48" font-weight="700">COPY + COMPARE</text>
+  <text x="26" y="227" font-size="16" fill="#475f73" font-weight="500" class="code">0x0005</text>
+  <rect x="200" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="214" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="234" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="248" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="268" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="282" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="302" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="316" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="336" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="350" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="370" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="384" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="404" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="418" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="438" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="452" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="472" y="188" width="28" height="38" rx="4" fill="#335aab" stroke="#335aab"/>
+  <text x="486" y="213" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" class="code">1</text>
+  <rect x="506" y="188" width="28" height="38" rx="4" fill="#ffffff" stroke="#c4d2dc"/>
+  <text x="520" y="213" font-size="18" fill="#475f73" font-weight="500" text-anchor="middle" class="code">0</text>
+  <rect x="540" y="188" width="28" height="38" rx="4" fill="#335aab" stroke="#335aab"/>
+  <text x="554" y="213" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" class="code">1</text>
+  <text x="634" y="215" font-size="24" fill="#162f48" font-weight="700" text-anchor="middle" class="code">1</text>
+  <text x="754" y="213" font-size="17" fill="#087466" font-weight="700" text-anchor="middle">増えた</text>
+  <path d="M26 170H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <!-- The count was observed. The cause is a hypothesis. -->
+  <rect x="24" y="260" width="792" height="56" rx="7" fill="#f2f6f9"/>
+  <text x="42" y="294" font-size="18" fill="#335aab" font-weight="700">仮説</text>
+  <text x="106" y="294" font-size="16" fill="#162f48" font-weight="500">どちらも 1 との AND になるため、ビット0だけで結果が決まる。</text>
+</svg>

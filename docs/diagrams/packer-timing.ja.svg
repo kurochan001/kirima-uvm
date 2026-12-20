@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="386" viewBox="0 0 840 386" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">32ビット値の格納・復元にかかった時間</title>
+  <desc id="desc">コンパイル込みの実時間。64回の中央値は公式版0.420秒、試作版0.410秒。16,384回では公式版3.015秒、試作版0.567秒です。明確な差は後者でのみ観測しました。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="384" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">32ビット値の格納・復元にかかった時間</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">各5回の中央値</text>
+  <text x="26" y="87" font-size="16" fill="#475f73" font-weight="600">格納・復元</text>
+  <text x="225" y="87" font-size="16" fill="#475f73" font-weight="600">コンパイル込みの実時間（秒）</text>
+  <text x="812" y="87" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">時間比</text>
+  <!-- Both workloads use a common scale of 139 SVG units per second. -->
+  <path d="M225 106V298" stroke="#8597a9" stroke-width="1.2" fill="none"/>
+  <text x="225" y="323" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">0</text>
+  <path d="M364 106V298" stroke="#ccdae3" stroke-width="1.2" fill="none"/>
+  <text x="364" y="323" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">1</text>
+  <path d="M503 106V298" stroke="#ccdae3" stroke-width="1.2" fill="none"/>
+  <text x="503" y="323" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">2</text>
+  <path d="M642 106V298" stroke="#ccdae3" stroke-width="1.2" fill="none"/>
+  <text x="642" y="323" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">3</text>
+  <path d="M26 201H813" stroke="#ccdae3" stroke-width="1" fill="none" stroke-dasharray="3 5"/>
+  <!-- 64 round trips -->
+  <text x="27" y="156" font-size="21" fill="#162f48" font-weight="700">64回</text>
+  <text x="812" y="156" font-size="21" fill="#162f48" font-weight="700" text-anchor="end">1.02倍</text>
+  <text x="210" y="137" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">公式版</text>
+  <rect x="225" y="120" width="58.38" height="22" rx="2" fill="#335aab"/>
+  <text x="293" y="137" font-size="17" fill="#335aab" font-weight="700">0.420</text>
+  <text x="210" y="173" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">試作版</text>
+  <rect x="225" y="156" width="56.99" height="22" rx="2" fill="#087466"/>
+  <text x="292" y="173" font-size="17" fill="#087466" font-weight="700">0.410</text>
+  <!-- 16,384 round trips -->
+  <text x="27" y="260" font-size="21" fill="#162f48" font-weight="700">16,384回</text>
+  <text x="812" y="260" font-size="21" fill="#162f48" font-weight="700" text-anchor="end">5.32倍</text>
+  <text x="210" y="241" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">公式版</text>
+  <rect x="225" y="224" width="419.085" height="22" rx="2" fill="#335aab"/>
+  <text x="654" y="241" font-size="17" fill="#335aab" font-weight="700">3.015</text>
+  <text x="210" y="277" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">試作版</text>
+  <rect x="225" y="260" width="78.813" height="22" rx="2" fill="#087466"/>
+  <text x="314" y="277" font-size="17" fill="#087466" font-weight="700">0.567</text>
+  <text x="26" y="362" font-size="16" fill="#475f73" font-weight="500">時間比は公式版の時間 ÷ 試作版の時間。64回では両版の測定範囲が重なります。</text>
+</svg>

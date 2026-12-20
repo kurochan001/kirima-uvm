@@ -7,7 +7,12 @@
 Accellera UVM 2020.3.2 を kirimasim で測った結果は、**全2,829件のうち一致2,314件、Fail 381件、未対応134件**でした。
 Kirima UVM の変更前に使う比較基準です。一致には、不正な設計を期待した理由で拒否したテストも含みます。
 
-最初は `FLAGS` で比較手順を試します。同じ API に二つのフラグを渡すテストのうち、一方だけが失敗します。
+![上段は全2,829件の判定、下段は Fail 381件だけを対象とした仮分類。実装差候補314件、規格の解釈67件。](diagrams/baseline.ja.svg)
+
+上段は全テストに対する割合、下段は Fail のみを対象とした内訳です。
+未対応134件は別に追跡します。たとえば DPI の機能が足りずに実行できなかったテストについては、公式版の動作を判断できません。
+
+最初は [`FLAGS` のビット配置](development-plan.ja.md#m1-で何を確かめるか)から調べます。同じ API に二つのフラグを渡すテストのうち、一方だけが失敗します。
 続いて、書き込み成功に見えて別のバイトまで変わる `MASK` を優先します。
 件数の多いグループでは、`MAP`、`SEQ-API`、`HDL-API`、`FIFO` の4項目に56件が集まります。
 API の違いで止まる場合は、ビルドが通った段階でもう一度実行結果を調べます。
@@ -56,9 +61,21 @@ API の違いで止まる場合は、ビルドが通った段階でもう一度�
 
 ## CSV の読み方
 
-[テスト別一覧](failures.csv)の `task` は[作業一覧](../TODO.ja.md)の担当項目です。`group` の L は実装、I は解釈です。
-番号は分類ごとに件数の多い順、同数なら先頭のテスト ID 順で、この測定内だけで使います。
-別の測定とは `test` と `inputs_sha256` で照合します。テスト本体は[固定版の tests](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests) 内の `<test>.sv` です。
+[テスト別一覧](failures.csv) を `task` が `FLAGS` の行に絞ると、1件だけ残ります。
+この行から[対象テスト](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv)と
+[次の確認手順](development-plan.ja.md#m1-で何を確かめるか)をたどれます。
+
+| 確認すること | CSV の列 | `FLAGS` の行から読めること |
+|---|---|---|
+| 調査の単位 | `task`、`group` | [作業一覧](../TODO.ja.md)の `FLAGS` に属し、説明の組は `L070` |
+| 同じ入力か | `test`、`inputs_sha256` | テスト ID と、`ccf5720e` で始まる入力ハッシュの全文を照合 |
+| 実際に起きたこと | `symptom` | `output` は終了コード0で出力が期待値と異なったことを示す |
+| 台帳上の分類 | `cause`、`ledger_kind`、`basis` | `library` は実装差候補、`runtime` は実行時の差。解釈の根拠欄は空欄 |
+| 調べる場所 | `clauses`、`source_files` | 5.7.2.2 と公式版の `src/base/uvm_field_op.svh` |
+| 確認状況 | `review` | `ai` のため、人による確認が残っている |
+
+`group` の L は実装、I は解釈です。番号は分類ごとに件数の多い順、同数なら先頭のテスト ID 順で、
+この測定内だけで使います。テスト本体は[固定版の tests](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests) 内の `<test>.sv` です。
 
 `cause`、`ledger_kind`、`basis`、`review` は台帳から、`symptom` は実行結果から取ります。
 `clauses` と `source_files` は台帳が挙げる条項と公式版のファイルです。空欄は該当する記載がないことを示します。

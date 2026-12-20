@@ -8,7 +8,13 @@ Accellera UVM 2020.3.2 on kirimasim gave **2,314 matches, 381 failures and
 134 unsupported cases out of 2,829**. This is the baseline before Kirima UVM
 changes. Matches include illegal designs rejected for the expected reason.
 
-Start with `FLAGS` to exercise the comparison process. Two tests pass pairs
+![The first bar covers all 2,829 tests. The second breaks down the 381 failures into 314 possible implementation differences and 67 interpretation cases.](diagrams/baseline.svg)
+
+The first bar uses all tests as its denominator. The second covers failures
+only. We track the 134 unsupported cases separately. For example, tests
+skipped for lack of DPI support tell us nothing about the library's behavior.
+
+Start with [the operation bits in `FLAGS`](development-plan.md#what-m1-should-show). Two tests pass pairs
 of flags to the same API, and only one fails. Next, prioritize `MASK` because
 a write that looks successful can change another byte. Four investigations
 cover 56 cases between them, `MAP`, `SEQ-API`, `HDL-API` and `FIFO`.
@@ -74,10 +80,22 @@ interpretation remains open.
 
 ## Reading the CSV
 
-In the [case index](failures.csv), `task` refers to the [work list](../TODO.md).
+Filter the [case index](failures.csv) by `task` equal to `FLAGS`. One row
+remains. Follow it to [the test](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv)
+and the [next checks](development-plan.md#what-m1-should-show).
+
+| Question | CSV columns | Reading the `FLAGS` row |
+|---|---|---|
+| Which investigation? | `task`, `group` | `FLAGS` in the [work list](../TODO.md), note group `L070` |
+| Are the inputs identical? | `test`, `inputs_sha256` | Match the test ID and the full hash starting with `ccf5720e` |
+| What happened? | `symptom` | `output` means exit 0 with output differing from the expectation |
+| How did the ledger classify it? | `cause`, `ledger_kind`, `basis` | `library` suggests an implementation difference at `runtime`. The interpretation basis is blank |
+| Where should I look? | `clauses`, `source_files` | 5.7.2.2 and `src/base/uvm_field_op.svh` in the official release |
+| Who checked it? | `review` | `ai` means human review is pending |
+
 The `group` prefix is L for library and I for interpretation. Numbers are
 local to this snapshot, largest group first within each category, ties broken
-by first test ID. Join runs by `test` and `inputs_sha256`. Look up `<test>.sv`
+by first test ID. Look up `<test>.sv`
 in the [pinned test tree](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests).
 
 `cause`, `ledger_kind`, `basis` and `review` come from the ledger. The run

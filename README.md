@@ -9,10 +9,21 @@ conformance and simulation speed for SystemVerilog testbenches that use
 the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 
-**Planning stage.** This repository contains a development plan, an analysis
-of the official release, a preliminary performance study and a Python tool for
-indexing results. Kirima UVM has no implementation, release or conformance
-assessment yet.
+**Planning stage.** Of 2,829 cases in the official release baseline, 2,314
+matched expectations, 381 differed and 134 were unsupported. Kirima UVM
+has no implementation, release or conformance assessment yet.
+
+![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](docs/diagrams/comparison.svg)
+
+## Reading guide
+
+| Question | Start here |
+|---|---|
+| What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
+| How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
+| What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
+| When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
+| How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
 
 ## Why we started
 
@@ -38,19 +49,9 @@ Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)
 can accelerate further. Our [32-bit packer experiment](docs/performance.md)
 shows why we measure both short tests and sustained workloads.
 
-## Explore the results
+## Offline checks
 
-- The [development plan](docs/development-plan.md) describes how to compare
-  versions and when each milestone is complete.
-- The [work list](TODO.md) gives priorities, the first change and its controls.
-- The [failure analysis](docs/failures.md) and [381-case index](docs/failures.csv)
-  connect each investigation to its evidence.
-
-Start with `FLAGS` in the index. Under clause 5.7.2.2, PACK + UNPACK did
-not trigger the expected error, while COPY + COMPARE did. The 381 entries
-record differences from test expectations. Their causes still need review.
-
-From the repository root, check the index and its generator with Python 3.10+
+From the repository root, check the index and its [generator](tools/failure_index.py) with Python 3.10+
 and the standard library. These checks run offline without a simulator.
 
 ```sh
@@ -58,7 +59,9 @@ python3 -m unittest discover -s tests
 python3 tools/failure_index.py --help
 ```
 
-To repeat the simulation and rebuild the CSV, follow the
+The first command checks the CSV totals, agreement with both work lists,
+and detection of changed inputs. The second describes the two JSON files
+the generator expects. To repeat the simulation and rebuild the CSV, follow the
 [reproduction instructions](docs/failures.md#reproduction).
 
 ## Verification approach

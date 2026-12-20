@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="311" viewBox="0 0 840 311" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">Investigation roadmap</title>
+  <desc id="desc">M0 establishes the baseline. M1 tests FLAGS. M2 investigates 45 cases and M3 investigates 262. Review 73 cases in parallel from M0 and include them in the full M4 rerun.</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="309" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">Investigation roadmap</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">20 tasks · 381 cases</text>
+  <!-- Milestones show the order of work, not elapsed time. -->
+  <path d="M125 104h87" stroke="#8194a7" stroke-width="2" fill="none"/>
+  <path d="M223 104l-10 -5v10z" fill="#5c7085"/>
+  <circle cx="92" cy="104" r="27" fill="#162f48"/>
+  <text x="92" y="111" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">M0</text>
+  <text x="92" y="162" font-size="19" fill="#162f48" font-weight="700" text-anchor="middle">Baseline</text>
+  <text x="92" y="189" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">Match inputs</text>
+  <path d="M289 104h87" stroke="#8194a7" stroke-width="2" fill="none"/>
+  <path d="M387 104l-10 -5v10z" fill="#5c7085"/>
+  <circle cx="256" cy="104" r="27" fill="#087466"/>
+  <text x="256" y="111" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">M1</text>
+  <text x="256" y="162" font-size="19" fill="#162f48" font-weight="700" text-anchor="middle">First change</text>
+  <text x="256" y="189" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">P0 · 1 case</text>
+  <path d="M453 104h87" stroke="#8194a7" stroke-width="2" fill="none"/>
+  <path d="M551 104l-10 -5v10z" fill="#5c7085"/>
+  <circle cx="420" cy="104" r="27" fill="#087466"/>
+  <text x="420" y="111" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">M2</text>
+  <text x="420" y="162" font-size="19" fill="#162f48" font-weight="700" text-anchor="middle">Behavior</text>
+  <text x="420" y="189" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">P1 · 45 cases</text>
+  <path d="M617 104h87" stroke="#8194a7" stroke-width="2" fill="none"/>
+  <path d="M715 104l-10 -5v10z" fill="#5c7085"/>
+  <circle cx="584" cy="104" r="27" fill="#087466"/>
+  <text x="584" y="111" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">M3</text>
+  <text x="584" y="162" font-size="19" fill="#162f48" font-weight="700" text-anchor="middle">APIs</text>
+  <text x="584" y="189" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">P2 · 262 cases</text>
+  <circle cx="748" cy="104" r="27" fill="#162f48"/>
+  <text x="748" y="111" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle">M4</text>
+  <text x="748" y="162" font-size="19" fill="#162f48" font-weight="700" text-anchor="middle">Evaluation</text>
+  <text x="748" y="189" font-size="17" fill="#475f73" font-weight="500" text-anchor="middle">Full rerun</text>
+  <!-- The parallel review starts with M0 and feeds the M4 rerun. -->
+  <path d="M92 202v20M748 202v20" stroke="#6a4a97" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+  <rect x="28" y="222" width="784" height="65" rx="9" fill="#f4f0fa" stroke="#d6c8eb"/>
+  <rect x="48" y="236" width="37" height="37" rx="7" fill="#6a4a97"/>
+  <text x="66.5" y="262" font-size="21" fill="#ffffff" font-weight="700" text-anchor="middle">R</text>
+  <text x="104" y="261" font-size="19" fill="#6a4a97" font-weight="700">73 cases in parallel</text>
+  <text x="788" y="261" font-size="16" fill="#162f48" font-weight="500" text-anchor="end">Interpretations, DPI settings and documented deviations</text>
+</svg>

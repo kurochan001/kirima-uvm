@@ -8,8 +8,20 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とします。
 
-**現在は計画段階です。** このリポジトリには、開発計画、公式版の測定結果の分析、性能の予備実験、
-テスト別一覧を作る Python ツールがあります。Kirima UVM の実装・リリースと準拠の評価はこれからです。
+**現在は計画段階です。** 公式版のテスト2,829件を集計し、一致2,314件、期待値との差381件、未対応134件に分類しました。
+Kirima UVM の実装・リリースと準拠の評価はこれからです。
+
+![比較計画。同じテストを公式版 A と別のコピー B で実行し、判定と診断を照合する。最初は両者を同じ状態にし、次に B の判定を一つだけ変える。](docs/diagrams/comparison.ja.svg)
+
+## 目的別ガイド
+
+| 知りたいこと | 読むところ |
+|---|---|
+| 公式版でどんな差が出たか | [測定結果の内訳](docs/failures.ja.md) · [381件の CSV](docs/failures.csv) |
+| 1件の差をどう調べるか | [CSV の読み方](docs/failures.ja.md#csv-の読み方) → [操作フラグのビット図](docs/development-plan.ja.md#m1-で何を確かめるか) |
+| 何から着手し、何をもって完了とするか | [作業一覧](TODO.ja.md) · [開発計画と完了条件](docs/development-plan.ja.md#開発の順序) |
+| パッカーの高速化はどんな条件で効いたか | [処理時間の比較と測定条件](docs/performance.ja.md) |
+| 手元で結果を確認するには | [オフラインの検査](#オフラインの検査) · [シミュレーションの再現方法](docs/failures.ja.md#再現方法) |
 
 ## 開発の動機
 
@@ -33,17 +45,9 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 そのうえで [kirimasim](https://github.com/kurochan001/kirimasim) と連携して、さらに短縮できる処理を調べます。
 [パッカーの予備実験](docs/performance.ja.md)では、同じ32ビットの処理でも、繰り返し回数によって効果が変わりました。
 
-## 測定結果の見方
+## オフラインの検査
 
-- [開発計画](docs/development-plan.ja.md) で、公式版との比較方法と各段階の完了条件を確認できます。
-- [作業一覧](TODO.ja.md) に、最初の変更と優先順位、確認すべき対照例をまとめました。
-- [Fail 分析](docs/failures.ja.md) と [381件のテスト別一覧](docs/failures.csv) から、調査対象と根拠をたどれます。
-
-最初の例は一覧の `FLAGS` です。5.7.2.2 のテストで、PACK と UNPACK を同時に指定すると
-期待したエラーが出ず、COPY と COMPARE の組み合わせではエラーが出ました。
-一覧の381件はテストの期待値との差を記録したもので、原因は調査中です。
-
-一覧と集計ツールの検査には Python 3.10 以降の標準ライブラリだけを使います。
+一覧と[集計ツール](tools/failure_index.py)の検査には Python 3.10 以降の標準ライブラリだけを使います。
 リポジトリ直下で次のコマンドを実行してください。ネット接続やシミュレータは不要です。
 
 ```sh
@@ -51,7 +55,9 @@ python3 -m unittest discover -s tests
 python3 tools/failure_index.py --help
 ```
 
-シミュレーションを再実行して CSV を作り直す手順は、[再現方法](docs/failures.ja.md#再現方法)を参照してください。
+最初のコマンドは CSV の件数、日英の作業一覧との整合、入力が変わった場合の検出などを確認します。
+次のコマンドは集計に使う2つの JSON の説明を表示します。シミュレーションを再実行して
+CSV を作り直す手順は[再現方法](docs/failures.ja.md#再現方法)を参照してください。
 
 ## 検証方針
 

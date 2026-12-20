@@ -47,9 +47,24 @@ interpretations and execution conditions alongside M0.
 
 ### What M1 should show
 
-The 5.7.2.2 test checks that `uvm_field_op::set` reports an error when reserved
-bits specify multiple operations. A bitwise AND of the operation mask with a
-one-bit negation result may leave the outcome dependent on the low bit alone.
+The 5.7.2.2 tests expect `uvm_field_op::set` to report an error when reserved
+bits select multiple operations. The [official run](failures.md#eight-cases-rerun)
+detected COPY + COMPARE but missed PACK + UNPACK. Both pairs set two bits.
+
+![PACK and UNPACK set bits 8 and 10. COPY and COMPARE set bits 0 and 2. Only the second pair increased the error count.](diagrams/flags.svg)
+
+**Hypothesis.** The figure shows the low 11 bits of the operation mask.
+For both pairs, the one-bit result of `!$onehot(mask)` is 1. A bitwise AND
+with that result would retain only bit 0. This would explain why one pair
+triggered an error even though both inputs selected two operations.
+
+| Pair | Error count on A | Required on B | Reuse after `flush()` on A, to preserve on B |
+|---|---|---|---|
+| PACK + UNPACK | Unchanged | Increases | `UVM_RECORD` returned the expected name and type |
+| COPY + COMPARE | Increased | Increases | `UVM_SET` returned the expected name and type |
+
+The [CSV entry for FLAGS](failures.md#reading-the-csv) tracks the first pair.
+Keep the passing second pair in the comparison to catch a regression.
 
 1. Record error count increments and reuse after `flush()` in the two existing tests. Distinguish single operations, no reserved bits and pairs with and without the low bit. Derive expectations for additional controls from the clause first.
 2. Change only the predicate. Examine operand width, unknown values and non-reserved bits for unintended changes.
