@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [性能評価](docs/performance.ja.md)
+
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高速化を目指す SystemVerilog の

@@ -1,6 +1,6 @@
 # A visual guide to Kirima UVM verification
 
-[日本語](verification-guide.ja.md) · [README](../README.md) · [Development plan](development-plan.md)
+[日本語](verification-guide.ja.md) · [README](../README.md) · [Development plan](development-plan.md) · [Glossary](glossary.md) · [FAQ](faq.md)
 
 **The mirror can be correct while a write destroys another byte in the register.**
 A test can also start passing when UVM reports more errors. These two fixes

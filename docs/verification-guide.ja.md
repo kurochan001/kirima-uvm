@@ -1,6 +1,6 @@
 # 図で読む Kirima UVM の検証結果
 
-[English](verification-guide.md) · [README](../README.ja.md) · [開発計画](development-plan.ja.md)
+[English](verification-guide.md) · [README](../README.ja.md) · [開発計画](development-plan.ja.md) · [用語集](glossary.ja.md) · [FAQ](faq.ja.md)
 
 **ミラーが期待値と一致しても、レジスタの別のバイトが壊れていることがあります。**
 逆に、不正な操作を正しく検出できるようになると、エラー報告は増えてもテストは合格します。
