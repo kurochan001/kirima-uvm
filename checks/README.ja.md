@@ -19,6 +19,40 @@
 | 複数で COPY を含む | 63 | あり | あり |
 | 複数で COPY を含まない | 57 | なし | あり |
 
+## 実行結果（2026年12月21日）
+
+Linux x86-64、`UVM_NO_DPI`、既定シードで、公式版 A と [0001](../patches/0001-field-op-flags.patch) 適用後の B を調べました。
+各組を単独と `UVM_CHECK_FIELDS` 併用で試すため、見逃し57通りは114回に相当します。
+
+| 検査 | A | B |
+|---|---|---|
+| kirimasim 0.7.0 の256回の操作指定 | エラー126回、見逃し114回 | エラー240回、見逃し0回 |
+| Verilator 5.054 の256回の操作指定 | エラー126回、見逃し114回 | エラー240回、見逃し0回 |
+| `flush()` 後の RECORD 再利用 | 256回成功 | 256回成功 |
+| kirimasim の既存48件 | 一致32件、差16件 | 一致33件、差15件 |
+
+エラーの ID は全て `UVM/FIELD_OP/SET_BAD_OP_TYPE` でした。報告された操作の組も A は63通り、B は120通りで、各2回でした。
+kirimasim で A と B の予測を入れ替えた場合は、どちらも114回の不一致でテストが失敗しました。
+
+[固定スイート](../docs/failures.ja.md#再現方法)の `tests/` で `uvm_field_op` を含む .sv ファイル42件と代表8件の和集合を実行しました。
+制限時間は各900秒です。`PACK + UNPACK` だけが一致に変わり、他47件の判定と記録された理由は同じでした。
+パッチなしのコピーでは48件全てが A と一致しました。逆適用でも公式版のファイルを復元できました。
+2,829件の全件比較は未実施です。
+
+同じモデルを深さ2、仮定なしで検査しました。下記の固定版で、フォーク版は CaDiCaL 3.0.1、
+native 版は slang 12.2.0 と Z3 5.3.3 を使いました。両方で `ap_rule` と `ap_delta` は
+`BOUNDED_SAFE`、4件の cover は全てサンプル0で `COVERED` でした。
+VCD と JSON で確認した入力は順に `0x500`、`0x005`、`0x80002`、`0x800` です。
+
+検出能力を確かめるため、一時コピーの B の式を `assign error_b = selected[0] && !single_op;`
+に戻すと、両方で2件とも `FAILED` になりました。例えば `ap_rule` の反例はフォーク版で
+`0xc00`、native 版で `0x854` でした。どちらも COPY を含まない複数指定です。
+
+| SHA-256 | 値 |
+|---|---|
+| kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
+| B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
+
 ## 判定式を調べる
 
 [`field_op_flags.sv`](field_op_flags.sv) は7操作と `UVM_CHECK_FIELDS` を含む下位20ビットをモデル化します。
@@ -28,7 +62,6 @@
 実行ファイルに PATH を通し、リポジトリ直下で対応するコマンドを実行します。出力先は毎回新しいディレクトリを指定します。
 対象は [kirimasim-formal-native](https://github.com/kurochan001/kirimasim-formal-native/tree/1cecfc1441c5ddbf17314d57e6d51d0dad388bf1)
 と [kirimasim-formal](https://github.com/kurochan001/kirimasim-formal/tree/5cca4536bf33f9ae9902353e4c453a467b581f0f) です。
-フォーク版では多ビット対応が P2 の目標なので、まず native 版で試します。
 
 ```sh
 mkdir -p out
@@ -46,7 +79,7 @@ UVM クラスの実行結果は次の手順で確認します。
 
 [再現手順](../docs/failures.ja.md#再現方法)で準備したスイートと、同じ `SUITE`、`KIRIMASIM` のパスを使います。
 Kirima UVM のリポジトリ直下で、まず公式版 A に対して[全組み合わせのテスト](field_op_sweep.sv)を実行します。
-2回目の呼び出しは、変更案を適用した B を `2020.3.2-b1` という別の版名で準備してから実行します。
+次の例では [0001](../patches/0001-field-op-flags.patch) を適用した別のコピー B を作ります。既に作成済みなら準備コマンドは省きます。
 
 ```sh
 run_field_op_sweep() {
@@ -56,6 +89,8 @@ run_field_op_sweep() {
     -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv "$@"
 }
 run_field_op_sweep 2020.3.2 +EXPECT_OFFICIAL
+python3 tools/prepare_build.py "$SUITE" b1 patches/0001-field-op-flags.patch
+python3 "$SUITE/tools/fetch_uvm.py" --lock "$SUITE/out/2020.3.2-b1.lock" --check
 run_field_op_sweep 2020.3.2-b1
 ```
 
@@ -69,3 +104,18 @@ run_field_op_sweep 2020.3.2-b1
 
 高速化では、新旧の演算結果が一致し、パック対象の周囲のビットも保存されるかを調べます。
 処理時間や診断順序、副作用はシミュレーションで確認します。動作修正では、上の例のように意図した差を明示します。
+
+Verilator 5.054 でも同じ2版を確認するには、上の準備後に次を実行します。
+
+```sh
+mkdir -p out
+for version in 2020.3.2 2020.3.2-b1; do
+  src="$SUITE/third_party/uvm/$version/src"
+  verilator --binary -j 2 --output-groups 16 -CFLAGS -std=c++20 \
+    --timescale 1ns/1ps --top-module field_op_sweep "+incdir+$src" \
+    -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv \
+    --Mdir "out/obj-$version" -MAKEFLAGS 'OPT_FAST=-O0 OPT_SLOW=-O0' || exit 1
+done
+out/obj-2020.3.2/Vfield_op_sweep +EXPECT_OFFICIAL
+out/obj-2020.3.2-b1/Vfield_op_sweep
+```

@@ -22,7 +22,7 @@ module field_op_sweep;
     root.set_report_severity_action(UVM_ERROR, UVM_DISPLAY);
     for (int extra = 0; extra < 2; extra++) begin
       for (int combo = 0; combo < 128; combo++) begin
-        flags = extra ? UVM_CHECK_FIELDS : 0;
+        flags = (extra != 0) ? UVM_CHECK_FIELDS : 0;
         if (combo[0]) flags |= UVM_COPY;
         if (combo[1]) flags |= UVM_COMPARE;
         if (combo[2]) flags |= UVM_PRINT;

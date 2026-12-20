@@ -3,7 +3,7 @@
 [English](README.md) · [開発計画](../docs/development-plan.ja.md) · [第三者のライセンスと出典](../THIRD_PARTY_NOTICES.ja.md)
 
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) に適用するパッチの置き場所です。
-**まだパッチはありません。** 最初のパッチは [M1](../docs/development-plan.ja.md#m1-で何を確かめるか) で追加します。
+[0001](0001-field-op-flags.patch) は `uvm_field_op::set` で COPY を含まない複数操作の見逃しを修正します。[検査手順と結果](../checks/README.ja.md)
 
 ## ライセンス
 
@@ -12,7 +12,7 @@
 | 公式版に由来する行（削除行と前後の文脈を含む） | `Apache-2.0`。LLVM 例外は適用しません |
 | Kirima UVM が追加した行 | [本プロジェクトのライセンス](../LICENSE)（`Apache-2.0 WITH LLVM-exception`） |
 
-最初のパッチと一緒に、公式アーカイブの `LICENSE.txt` と `NOTICE.txt` を変更せずにこのディレクトリへ加えます。
+[LICENSE.txt](LICENSE.txt) と [NOTICE.txt](NOTICE.txt) は公式アーカイブから変更せずに収録しています。
 
 ## パッチの書き方
 

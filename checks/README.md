@@ -19,6 +19,46 @@ also requires COPY. The table gives predictions from the predicates.
 | Multiple, including COPY | 63 | Yes | Yes |
 | Multiple, excluding COPY | 57 | No | Yes |
 
+## Results on 21 December 2026
+
+We ran A and [patched B](../patches/0001-field-op-flags.patch) on Linux x86-64
+with `UVM_NO_DPI` and the default seed. Testing each combination with and
+without `UVM_CHECK_FIELDS` turns 57 missed combinations into 114 missed calls.
+
+| Check | A | B |
+|---|---|---|
+| 256 calls on kirimasim 0.7.0 | 126 errors, 114 missed | 240 errors, none missed |
+| 256 calls on Verilator 5.054 | 126 errors, 114 missed | 240 errors, none missed |
+| RECORD reuse after `flush()` | 256 successful | 256 successful |
+| 48 existing tests on kirimasim | 32 matches, 16 differences | 33 matches, 15 differences |
+
+All errors had ID `UVM/FIELD_OP/SET_BAD_OP_TYPE`. We checked the operation lists
+as well. A reported 63 combinations and B reported 120, each twice. Swapping the predictions
+on kirimasim deliberately failed both runs with 114 mismatches each.
+
+We ran the union of the 42 .sv files containing `uvm_field_op` under `tests/`
+in the [pinned suite](../docs/failures.md#reproduction) and the eight examples,
+with a timeout of 900 seconds per case. Only PACK + UNPACK changed to pass.
+The other 47 verdicts and recorded reasons were unchanged. An unpatched copy
+matched A on all 48. Reverse application restored the original files.
+The full 2,829-case comparison remains pending.
+
+We checked the same model at depth 2 without assumptions using the revisions
+linked below. The fork used CaDiCaL 3.0.1 and native used slang 12.2.0 and
+Z3 5.3.3. Both reported `BOUNDED_SAFE` for `ap_rule` and `ap_delta` and
+`COVERED` at sample 0 for all four covers. The VCD and JSON witnesses gave
+`0x500`, `0x005`, `0x80002` and `0x800` in declaration order.
+
+As a negative control, we changed B in a temporary copy to
+`assign error_b = selected[0] && !single_op;`. Both tools reported `FAILED`
+for both assertions. The fork returned `0xc00` for `ap_rule` and native
+returned `0x854`. Both select multiple operations without COPY.
+
+| SHA-256 | Value |
+|---|---|
+| kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
+| B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
+
 ## Check the model
 
 [`field_op_flags.sv`](field_op_flags.sv) models the low 20 bits, including
@@ -30,7 +70,6 @@ Run either command from the repository root with the corresponding executable
 on PATH. Use a fresh output directory for each run. The commands target
 [kirimasim-formal-native](https://github.com/kurochan001/kirimasim-formal-native/tree/1cecfc1441c5ddbf17314d57e6d51d0dad388bf1)
 and [kirimasim-formal](https://github.com/kurochan001/kirimasim-formal/tree/5cca4536bf33f9ae9902353e4c453a467b581f0f).
-Try native first. Multi-bit support is still a P2 goal for the fork.
 
 ```sh
 mkdir -p out
@@ -42,7 +81,7 @@ In each `report.json`, expect `ap_rule` and `ap_delta` to be `BOUNDED_SAFE`
 and all four covers to be `COVERED`. The first assertion checks B against
 the count. The second checks the exact set of inputs where A and B differ.
 The covers exercise PACK + UNPACK, COPY + COMPARE, no operation and SET.
-These are expected results. An unsupported input or inconclusive run leaves
+An unsupported input or inconclusive run leaves
 the check open. The two samples check a stateless model. They say nothing
 about the execution of UVM classes.
 
@@ -50,8 +89,8 @@ about the execution of UVM classes.
 
 Start with the [prepared suite](../docs/failures.md#reproduction) and the
 `SUITE` and `KIRIMASIM` paths from that procedure. From the Kirima UVM root,
-run [the sweep](field_op_sweep.sv) on A. Run the second command for B once
-the candidate fix is applied to a separate build named `2020.3.2-b1`.
+run [the sweep](field_op_sweep.sv) on A. Prepare B in a separate copy with [0001](../patches/0001-field-op-flags.patch).
+Skip preparation if that copy already exists.
 
 ```sh
 run_field_op_sweep() {
@@ -61,6 +100,8 @@ run_field_op_sweep() {
     -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv "$@"
 }
 run_field_op_sweep 2020.3.2 +EXPECT_OFFICIAL
+python3 tools/prepare_build.py "$SUITE" b1 patches/0001-field-op-flags.patch
+python3 "$SUITE/tools/fetch_uvm.py" --lock "$SUITE/out/2020.3.2-b1.lock" --check
 run_field_op_sweep 2020.3.2-b1
 ```
 
@@ -78,3 +119,18 @@ For a speed optimization, compare equal outputs of the original and optimized
 logic, including untouched bits around a packed field. Measure speed, report
 ordering and side effects in simulation. For a correction, state the intended
 difference explicitly as above.
+
+To check both libraries with Verilator 5.054, run the following after preparation.
+
+```sh
+mkdir -p out
+for version in 2020.3.2 2020.3.2-b1; do
+  src="$SUITE/third_party/uvm/$version/src"
+  verilator --binary -j 2 --output-groups 16 -CFLAGS -std=c++20 \
+    --timescale 1ns/1ps --top-module field_op_sweep "+incdir+$src" \
+    -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv \
+    --Mdir "out/obj-$version" -MAKEFLAGS 'OPT_FAST=-O0 OPT_SLOW=-O0' || exit 1
+done
+out/obj-2020.3.2/Vfield_op_sweep +EXPECT_OFFICIAL
+out/obj-2020.3.2-b1/Vfield_op_sweep
+```

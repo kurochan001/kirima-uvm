@@ -1,0 +1,28 @@
+Detect multiple operations even when UVM_COPY is absent.
+
+Clause: IEEE 1800.2-2020 5.7.2.2
+Tests: u05/test_field_op_rejects_combined_pack_unpack_flags
+       u05/test_field_op_rejects_combined_copy_compare_flags
+       checks/field_op_sweep.sv
+Impact: Previously silent multi-operation calls without COPY now report
+UVM_ERROR. Zero and single operations keep their behavior.
+Upstream: No report linked. See the pinned suite's docs/uvm-findings.md.
+Remove when the official release passes the two tests and the sweep
+without this patch, after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+
+--- a/src/base/uvm_field_op.svh
++++ b/src/base/uvm_field_op.svh
+@@ -21,4 +21,5 @@
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
++// Modified by Kirima UVM in 2026 to detect multiple operations without UVM_COPY.
+
+ //----------------------------------------------------------------------
+@@ -71,4 +72,4 @@
+       flag_check = (op_type & ( UVM_COPY | UVM_COMPARE | UVM_PRINT | UVM_RECORD | UVM_PACK | UVM_UNPACK | UVM_SET));
+
+-      if (flag_check & !$onehot(flag_check)) begin
++      if (flag_check && !$onehot(flag_check)) begin
+          string msg_queue[$];

@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**The next step is the `FLAGS` change in M1.** In M0 the official release and an
+**The [M1 FLAGS patch](checks/README.md) still needs the full comparison.** In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria.
 
@@ -15,8 +15,8 @@ The [development plan](docs/development-plan.md#milestones) gives the completion
 - [x] In M0, repeat the official run and [verify that an unmodified comparison build agrees](docs/failures.md#comparing-a-modified-build) test by test.
 - [ ] Check expectations against 5.7.2.2 and select additional controls. Include `UVM_CHECK_FIELDS`, which has no operation bits and must not increment the error count.
 - [x] Decide [where patches live and how to state the license](patches/README.md) of the official release lines they contain.
-- [ ] Before pushing the first patch, add the official `LICENSE.txt` and `NOTICE.txt` to `patches/`. Check the patch description and the notices in modified files.
-- [ ] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that the two tests still accept `UVM_RECORD` and `UVM_SET` respectively after `flush()`.
+- [x] Before pushing the first patch, add the official `LICENSE.txt` and `NOTICE.txt` to `patches/`. Check the patch description and the notices in modified files.
+- [x] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that the two tests still accept `UVM_RECORD` and `UVM_SET` respectively after `flush()`.
 - [ ] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
 
 ## Performance work

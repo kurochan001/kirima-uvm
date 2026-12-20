@@ -9,9 +9,10 @@ conformance and simulation speed for SystemVerilog testbenches that use
 the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 
-**Planning stage.** Of 2,829 cases in the official release baseline, 2,314
-matched expectations, 381 differed and 134 were unsupported. Kirima UVM
-has no implementation, release or conformance assessment yet.
+**M1 in progress.** Of 2,829 cases in the official release baseline, 2,314
+matched expectations, 381 differed and 134 were unsupported. The [first patch](patches/README.md)
+addresses field operation flags. [Targeted checks](checks/README.md) are
+separate from the full comparison. No release or conformance claim yet.
 
 ![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](docs/diagrams/comparison.svg)
 

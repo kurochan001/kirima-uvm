@@ -3,7 +3,7 @@
 [日本語](README.ja.md) · [Development plan](../docs/development-plan.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
 This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
-**There are no patches yet.** The first one arrives in [M1](../docs/development-plan.md#what-m1-should-show).
+[0001](0001-field-op-flags.patch) makes `uvm_field_op::set` report multiple operations even when COPY is absent. [Checks and results](../checks/README.md)
 
 ## License
 
@@ -12,8 +12,7 @@ This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.
 | From the official release, including removed and context lines | `Apache-2.0`, without the LLVM exception |
 | Added by Kirima UVM | The [project license](../LICENSE) (`Apache-2.0 WITH LLVM-exception`) |
 
-Add unmodified copies of `LICENSE.txt` and `NOTICE.txt` from the official
-archive to this directory together with the first patch.
+[LICENSE.txt](LICENSE.txt) and [NOTICE.txt](NOTICE.txt) are unmodified copies from the official archive.
 
 ## Writing a patch
 

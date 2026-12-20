@@ -8,8 +8,8 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とします。
 
-**現在は計画段階です。** 公式版のテスト2,829件を集計し、一致2,314件、期待値との差381件、未対応134件に分類しました。
-Kirima UVM の実装・リリースと準拠の評価はこれからです。
+**M1 を進めています。** 公式版のテスト2,829件を集計し、一致2,314件、期待値との差381件、未対応134件に分類しました。
+[最初のパッチ](patches/README.ja.md)で操作フラグの判定を修正しました。[対象を絞った検査](checks/README.ja.md)と全件比較を区別しています。リリースと規格準拠の評価はこれからです。
 
 ![比較計画。同じテストを公式版 A と別のコピー B で実行し、判定と診断を照合する。最初は両者を同じ状態にし、次に B の判定を一つだけ変える。](docs/diagrams/comparison.ja.svg)
 

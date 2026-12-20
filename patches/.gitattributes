@@ -1,0 +1,4 @@
+# Keep the official files byte-identical, including NOTICE's final empty line.
+LICENSE.txt -text
+NOTICE.txt -text whitespace=-blank-at-eof
+*.patch text eol=lf

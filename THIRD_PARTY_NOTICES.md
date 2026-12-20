@@ -15,9 +15,9 @@
   [Japanese reference translation](LICENSE.ja.md) come unchanged from
   [kirimasim](https://github.com/kurochan001/kirimasim/tree/1e4bf8f73a0c08eca301e146588d5ddc4b082501).
 
-[`patches/`](patches/README.md) has no patches yet. In future patches, lines
-from the official release stay under its `Apache-2.0` license. The directory
-will include the official `LICENSE.txt` and `NOTICE.txt`.
+Lines from the official release in [patches](patches/README.md) remain under
+`Apache-2.0` without the LLVM exception. See the original [LICENSE.txt](patches/LICENSE.txt)
+and [NOTICE.txt](patches/NOTICE.txt).
 
 ## External materials
 

@@ -13,8 +13,7 @@
 - [LICENSE](LICENSE)、[英語の閲覧用文面](LICENSE.md)、[日本語参照訳](LICENSE.ja.md) は、
   [kirimasim](https://github.com/kurochan001/kirimasim/tree/1e4bf8f73a0c08eca301e146588d5ddc4b082501) から変更せずに収録しました。
 
-[`patches/`](patches/README.ja.md) にはまだパッチがありません。今後追加するパッチのうち、公式版に由来する行には
-公式版の `Apache-2.0` を適用し、公式版の `LICENSE.txt` と `NOTICE.txt` を同じディレクトリに収録します。
+[`patches/`](patches/README.ja.md) に含まれる公式版に由来する行には LLVM 例外なしの `Apache-2.0` を適用します。公式版の [LICENSE.txt](patches/LICENSE.txt) と [NOTICE.txt](patches/NOTICE.txt) を同梱しています。
 
 ## 別途取得するもの
 

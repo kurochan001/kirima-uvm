@@ -95,8 +95,8 @@ representative cases. The only difference from A was that the `FLAGS` case now
 matched. Both pairs in the table also matched on Verilator 5.054. With
 `!$onehot(flag_check)` alone, `FLAGS` still matched, but extra errors stopped
 the representative `MASK` and `FIFO` cases early. Both already failed on A, so
-the number of matches alone would hide the problem. The patch is not in this
-repository. The full comparison and additional controls remain part of M1.
+the number of matches alone would hide the problem. The [first patch](../patches/README.md) and [targeted results](../checks/README.md)
+are now available. The full comparison is pending.
 
 ## Comparison and acceptance criteria
 
@@ -122,7 +122,7 @@ or maintain an imported source tree.
 The [project license](../LICENSE) covers our contributions. Patches live in
 [`patches/`](../patches/README.md). The lines they contain from the official
 release stay under its license, `Apache-2.0` without the LLVM exception. This
-repository is public, so before pushing the M1 patch, check that the official
+repository is public, so before pushing each patch, check that the official
 license files are included and that modified files are identified. Decide
 separately whether to distribute a modified library.
 
