@@ -1,6 +1,6 @@
 # M2 MASK — individual field writes
 
-[日本語](mask.ja.md) · [Patch 0002](../patches/0002-field-write-mask.patch) · [M1](README.md)
+[日本語](mask.ja.md) · [Patch 0002](../patches/0002-field-write-mask.patch) · [M1](README.md) · [Visual guide](../docs/verification-guide.md)
 
 ## What changed
 

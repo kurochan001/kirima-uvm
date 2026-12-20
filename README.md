@@ -21,6 +21,7 @@ used a different simulator build. No release or conformance claim yet.
 
 | Question | Start here |
 |---|---|
+| How can a correct mirror hide a corrupted register? | [Visual guide to MASK, FLAGS and the full comparison](docs/verification-guide.md) |
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
 | What can formal verification check? | [M1 predicate model and UVM simulation](checks/README.md) · [M2 MASK](checks/mask.md) |

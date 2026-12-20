@@ -1,6 +1,6 @@
 # M2 MASK — フィールドの個別書き込み
 
-[English](mask.md) · [パッチ 0002](../patches/0002-field-write-mask.patch) · [M1](README.ja.md)
+[English](mask.md) · [パッチ 0002](../patches/0002-field-write-mask.patch) · [M1](README.ja.md) · [図で読む検証結果](../docs/verification-guide.ja.md)
 
 ## 修正内容
 

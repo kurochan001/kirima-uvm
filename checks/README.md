@@ -1,6 +1,6 @@
 # M1 checks for field operation flags
 
-[日本語](README.ja.md) · [M1 plan](../docs/development-plan.md#what-m1-should-show) · [Full comparison](../docs/failures.md#comparing-a-modified-build)
+[日本語](README.ja.md) · [M1 plan](../docs/development-plan.md#what-m1-should-show) · [Full comparison](../docs/failures.md#comparing-a-modified-build) · [Visual guide](../docs/verification-guide.md)
 
 Use two checks for the same change. The formal model checks the decision to
 report an error. The simulation calls the actual library and observes the

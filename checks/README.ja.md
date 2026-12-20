@@ -1,6 +1,6 @@
 # M1 操作フラグの検査
 
-[English](README.md) · [M1 の計画](../docs/development-plan.ja.md#m1-で何を確かめるか) · [全件比較](../docs/failures.ja.md#変更版との比較)
+[English](README.md) · [M1 の計画](../docs/development-plan.ja.md#m1-で何を確かめるか) · [全件比較](../docs/failures.ja.md#変更版との比較) · [図で読む検証結果](../docs/verification-guide.ja.md)
 
 同じ変更を二つの方法で調べます。フォーマル検証ではエラーを出す条件を調べます。
 シミュレーションでは実際にライブラリを呼び、エラー数の変化と `flush()` 後の再利用を確認します。
