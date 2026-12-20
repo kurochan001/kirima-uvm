@@ -1,0 +1,28 @@
+# Local settings and credentials
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# Local dependencies and work directories
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+/third_party/uvm/
+/build/
+/out/
+/obj_dir/
+/work/
+
+# Simulation output
+*.vcd
+*.fst
+*.log
+
+# Local copies of standards
+/IEEE*.pdf
