@@ -11,8 +11,10 @@
 
 - [x] 公式版での既存の測定結果と原因台帳を照合し、Fail 381件を振り分ける。
 - [x] 公式版で `FLAGS` の[不一致例 PACK + UNPACK](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv)と[対照例 COPY + COMPARE](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv)を既定シード・1・73で再現する。
-- [ ] M0 で公式版の再実行手順を確かめ、変更を加えていない比較用ビルドで結果が一件ずつ一致することを確認する。
-- [ ] 5.7.2.2 とテストの期待値を照合し、追加の対照例を決める。
+- [ ] M0 で公式版の再実行手順を確かめ、変更を加えていない比較用ビルドで結果が一件ずつ一致することを確認する。比較用ビルドは[スイートの `run_with_uvm.py`](docs/development-plan.ja.md#比較と採用の条件)で実行する。
+- [ ] 5.7.2.2 とテストの期待値を照合し、追加の対照例を決める。操作ビットを含まない `UVM_CHECK_FIELDS` でエラー数が増えないことを必ず含める。
+- [x] 公式版の行を含む[パッチの置き場所とライセンスの表示](patches/README.ja.md)を決める。
+- [ ] 最初のパッチを push する前に、公式版の `LICENSE.txt` と `NOTICE.txt` を `patches/` に加え、パッチの記載項目と変更したファイルの表示を確認する。
 - [ ] `uvm_field_op::set` の判定だけを変え、両方の組み合わせでエラー数が増えることを確認する。`flush()` 後に各テストで `UVM_RECORD` と `UVM_SET` をそれぞれ使えることも確かめる。
 - [ ] 全件の前後比較と第2シミュレータの対照結果を残す。M1 の完了条件を満たしてから `MASK` に進む。
 

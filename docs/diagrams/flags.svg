@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-uvm Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">Which operation bits are set?</title>
-  <desc id="desc">PACK and UNPACK set bits 8 and 10, leaving bit 0 clear. The error count did not rise. COPY and COMPARE set bits 0 and 2, and the count rose. The mask AND 1 column illustrates the hypothesis.</desc>
+  <desc id="desc">PACK and UNPACK set bits 8 and 10, leaving bit 0 clear. The error count did not rise. COPY and COMPARE set bits 0 and 2, and the count rose. The mask AND 1 column shows bit 0, the only bit that the 2020.3.2 check keeps.</desc>
   <style>
     text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
     .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
@@ -83,8 +83,8 @@
   <text x="634" y="215" font-size="24" fill="#162f48" font-weight="700" text-anchor="middle" class="code">1</text>
   <text x="754" y="213" font-size="17" fill="#087466" font-weight="700" text-anchor="middle">Increased</text>
   <path d="M26 170H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
-  <!-- The count was observed. The cause is a hypothesis. -->
+  <!-- The count was observed. The cause follows from the 2020.3.2 source. -->
   <rect x="24" y="260" width="792" height="56" rx="7" fill="#f2f6f9"/>
-  <text x="42" y="294" font-size="18" fill="#335aab" font-weight="700">Hypothesis</text>
-  <text x="164" y="294" font-size="16" fill="#162f48" font-weight="500">For both pairs, AND with 1 makes the result depend only on bit 0.</text>
+  <text x="42" y="294" font-size="18" fill="#335aab" font-weight="700">Cause</text>
+  <text x="112" y="294" font-size="16" fill="#162f48" font-weight="500">For both pairs, AND with 1 makes the result depend only on bit 0.</text>
 </svg>

@@ -35,3 +35,5 @@ git diff --check
 Contributions use the [project license](LICENSE) (`Apache-2.0 WITH LLVM-exception`).
 Identify the source and license of any reused material in the
 [third-party notices](THIRD_PARTY_NOTICES.md).
+Changes to the official release follow the [patch conventions](patches/README.md).
+The lines that a patch contains from that release stay under `Apache-2.0`.

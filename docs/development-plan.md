@@ -33,11 +33,15 @@ interpretations and execution conditions alongside M0.
 
 | Stage | Work | Completion criteria |
 |---|---|---|
-| M0 Comparison setup | Repeat A using the [measurement procedure](failures.md). Run B without patches and compare each test. | The 2,829 IDs and inputs match. No unexplained differences in verdicts or diagnostics remain between A and B. Record any drift from the historical run. |
-| M1 First change | Reproduce the single `FLAGS` failure on A and change the predicate on B. | The target matches. Verify a valid single flag, another invalid pair and reuse. Removing the patch restores the difference. The full comparison has no regressions. |
+| M0 Comparison setup | Repeat A using the [measurement procedure](failures.md). Run B without patches and compare each test. | The unpatched library for B has the official hash. The 2,829 IDs and inputs match. No unexplained differences in verdicts or diagnostics remain between A and B. Record any drift from the historical run. |
+| M1 First change | Reproduce the single `FLAGS` failure on A and change the predicate on B. | The target matches. Verify a call with no operation bits, a valid single flag, another invalid pair and reuse. Removing the patch restores the difference. The full comparison has no regressions. |
 | M2 Behavior | Investigate 45 P1 cases. Start with `MASK` and `ABORT`, then separate `FIFO`, `MAP`, `ENDIAN`, `EXCLUDE` and `VIRTUAL`. | Each test across the seven tasks has a change result or reason for deferral. Controls verify observable outcomes such as DUT state, bus activity, mirrors and callback order. |
 | M3 APIs and features | Investigate 262 P2 cases, starting with 27 API cases, then 38 remaining build cases and 197 functional cases. | Track runtime differences exposed after compilation. Record compatibility with existing calls and examples following the standard. Give each ID a conclusion or next discriminating experiment. |
 | M4 Development build evaluation | Rerun the full set, including the 73 parallel review cases (R). Document clause coverage, gaps and known limitations. | Another developer can reproduce the patch sequence and comparison. Each change has a rationale and controls. Unsupported cases, open questions and regressions are individually visible. Decide on publication separately. |
+
+In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
+`MAP` and `ENDIAN`. Their patches may affect one another, so apply them in a
+set order and rerun all three tasks after each one.
 
 ### Performance work alongside M0–M4
 
@@ -53,10 +57,17 @@ detected COPY + COMPARE but missed PACK + UNPACK. Both pairs set two bits.
 
 ![PACK and UNPACK set bits 8 and 10. COPY and COMPARE set bits 0 and 2. Only the second pair increased the error count.](diagrams/flags.svg)
 
-**Hypothesis.** The figure shows the low 11 bits of the operation mask.
-For both pairs, the one-bit result of `!$onehot(mask)` is 1. A bitwise AND
-with that result would retain only bit 0. This would explain why one pair
-triggered an error even though both inputs selected two operations.
+**Cause.** In 2020.3.2, `set` tests `flag_check & !$onehot(flag_check)`.
+The figure shows the low 11 bits of `flag_check` and omits `UVM_SET` at bit 11.
+For both pairs, the one-bit result of `!$onehot(flag_check)` is 1. The bitwise
+AND keeps only bit 0, so only combinations that include `UVM_COPY` (bit 0)
+trigger the error. Release 2020.3.1 counted the matching operations and
+[reported PACK + UNPACK as well](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/docs/uvm-findings.md).
+
+**Avoiding an overcorrection.** Clause 5.7.2.2 makes it an error to match more
+than one operation. `uvm_component::apply_config_settings` passes
+`UVM_CHECK_FIELDS`, which has no operation bits, to `set`. Testing only
+`!$onehot(flag_check)` would also reject this valid call.
 
 | Pair | Error count on A | Required on B | Reuse after `flush()` on A, to preserve on B |
 |---|---|---|---|
@@ -66,13 +77,24 @@ triggered an error even though both inputs selected two operations.
 The [CSV entry for FLAGS](failures.md#reading-the-csv) tracks the first pair.
 Keep the passing second pair in the comparison to catch a regression.
 
-1. Record error count increments and reuse after `flush()` in the two existing tests. Distinguish single operations, no reserved bits and pairs with and without the low bit. Derive expectations for additional controls from the clause first.
-2. Change only the predicate. Examine operand width, unknown values and non-reserved bits for unintended changes.
-3. Try the pair and controls on a second simulator. Record the full comparison and a run with the patch removed. Investigate unexpected changes before stacking another patch.
+1. Record error count increments and reuse after `flush()` in the two existing tests. Distinguish single operations, no operation bits (`UVM_CHECK_FIELDS`) and pairs with and without the low bit. Derive expectations for additional controls from the clause first.
+2. Change only the predicate. Confirm that the error count stays the same for zero or one operation bit and rises for two or more. Check that adding other bits does not change the result. Unknown values do not apply because `uvm_field_flag_t` is a two-state `bit` type.
+3. Try the pair and controls on a second simulator. Record the full comparison and a run with the patch removed. Investigate unexpected changes before stacking another patch, including tests that still fail but for a different reason.
+
+**Preliminary check, 21 December 2026.** In a temporary copy we changed the
+predicate to `flag_check && !$onehot(flag_check)`. We compared 48 tests on
+kirimasim 0.7.0, covering those that use `uvm_field_op` and the eight
+representative cases. The only difference from A was that the `FLAGS` case now
+matched. Both pairs in the table also matched on Verilator 5.054. With
+`!$onehot(flag_check)` alone, `FLAGS` still matched, but extra errors stopped
+the representative `MASK` and `FIFO` cases early. Both already failed on A, so
+the number of matches alone would hide the problem. The patch is not in this
+repository. The full comparison and additional controls remain part of M1.
 
 ## Comparison and acceptance criteria
 
-- **Independent evaluation.** The [suite runner](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py) checks the official library hash when writing JSON. Use it unchanged for A. Provide a comparison procedure here for B, verifying its patch list and resulting library hash separately. Keep the external suite's lock and expectations intact.
+- **Independent evaluation.** Use the [suite runner](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py) unchanged for A. It checks the official library hash when writing JSON, so run B with the same runner through the suite's [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) and a separate lock file. Give that lock a version name different from A, with the `content_sha256` and file count of B. Verify the patch list and its hashes separately. Keep the external suite's runners, lock and expectations intact.
+- **Separate DPI procedure.** `run_with_uvm.py` supports the standard kirimasim, iverilog and Verilator runners, not the suite's dedicated DPI runners. Prepare a way to run B with DPI enabled before investigating the `DPI` task.
 - **Matched conditions.** Hold test IDs, inputs, judging rules, simulator, options, seed, DPI and timeout constant between A and B. Record runner, library and binary fingerprints. Separate the default seed from seeds 1 and 73 and keep DPI variants distinct.
 - **Multiple environments.** Run the full suite on kirimasim. Compare eligible two-state targets and controls on Verilator 5.054. Test four-state and DPI-dependent cases separately in capable environments. Identify untested conditions.
 - **Per-test transitions.** Reject missing inputs, a match turning into a failure or unsupported result, new internal errors and rejections for the wrong reason. Track failures that become unsupported or fail differently. Report known differences as observed. Count only failures that now meet expectations as fixes.
@@ -88,8 +110,14 @@ Keep the passing second pair in the comparison to catch a regression.
 
 After M2, review the effort to reapply patches on upstream updates, dependencies
 between changes and effects on existing users. Decide whether to keep patches
-or maintain an imported source tree. The [project license](../LICENSE) covers
-our contributions. Before distributing patches or a modified library, review
-the [upstream notices](../THIRD_PARTY_NOTICES.md), identify modified files and
-decide what to ship. Report the tested edition, clauses and gaps. A pass rate
-alone cannot establish conformance to the whole standard.
+or maintain an imported source tree.
+
+The [project license](../LICENSE) covers our contributions. Patches live in
+[`patches/`](../patches/README.md). The lines they contain from the official
+release stay under its license, `Apache-2.0` without the LLVM exception. This
+repository is public, so before pushing the M1 patch, check that the official
+license files are included and that modified files are identified. Decide
+separately whether to distribute a modified library.
+
+Report the tested edition, clauses and gaps. A pass rate alone cannot establish
+conformance to the whole standard.

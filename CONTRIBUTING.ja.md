@@ -28,3 +28,4 @@ git diff --check
 
 貢献には[本プロジェクトのライセンス](LICENSE)（`Apache-2.0 WITH LLVM-exception`）を適用します。
 外部の資料やコードを取り込む場合は、[第三者のライセンスと出典](THIRD_PARTY_NOTICES.ja.md)に出典とライセンスを記載してください。
+公式版への変更は[パッチの規約](patches/README.ja.md)に従ってください。パッチに含まれる公式版由来の行は `Apache-2.0` のままです。

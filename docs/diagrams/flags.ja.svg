@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-uvm Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">どの操作ビットが立っているか</title>
-  <desc id="desc">PACK と UNPACK ではビット8と10が立ち、エラー数は増えません。COPY と COMPARE ではビット0と2が立ち、エラー数が増えました。中央の AND 演算は判定の仮説を示します。</desc>
+  <desc id="desc">PACK と UNPACK ではビット8と10が立ち、エラー数は増えません。COPY と COMPARE ではビット0と2が立ち、エラー数が増えました。mask &amp; 1 の列は、2020.3.2 の判定に残るビット0の値を示します。</desc>
   <style>
     text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
     .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
@@ -83,8 +83,8 @@
   <text x="634" y="215" font-size="24" fill="#162f48" font-weight="700" text-anchor="middle" class="code">1</text>
   <text x="754" y="213" font-size="17" fill="#087466" font-weight="700" text-anchor="middle">増えた</text>
   <path d="M26 170H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
-  <!-- The count was observed. The cause is a hypothesis. -->
+  <!-- The count was observed. The cause follows from the 2020.3.2 source. -->
   <rect x="24" y="260" width="792" height="56" rx="7" fill="#f2f6f9"/>
-  <text x="42" y="294" font-size="18" fill="#335aab" font-weight="700">仮説</text>
+  <text x="42" y="294" font-size="18" fill="#335aab" font-weight="700">原因</text>
   <text x="106" y="294" font-size="16" fill="#162f48" font-weight="500">どちらも 1 との AND になるため、ビット0だけで結果が決まる。</text>
 </svg>
