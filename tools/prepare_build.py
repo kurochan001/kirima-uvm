@@ -30,18 +30,21 @@ def digest(tree):
 
 
 def apply(patch, tree):
-    """Apply one patch without fuzz. Reject a patch that changes nothing."""
+    """Apply one patch and fingerprint the exact bytes passed to Git."""
     before = digest(tree)
+    data = patch.read_bytes()
     # Inside a repository, git apply silently skips paths outside the current
     # directory. Stop it from finding the checkout that contains the tree.
     environment = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     environment["GIT_CEILING_DIRECTORIES"] = str(tree.parent)
-    result = subprocess.run(["git", "apply", "-p1", "--whitespace=nowarn", str(patch)],
-                            cwd=tree, env=environment, capture_output=True, text=True)
+    result = subprocess.run(["git", "apply", "-p1", "--whitespace=nowarn", "-"],
+                            cwd=tree, env=environment, capture_output=True, input=data)
     if result.returncode:
-        raise ValueError(f"{patch.name} does not apply: {result.stderr.strip()}")
+        detail = result.stderr.decode(errors="replace").strip()
+        raise ValueError(f"{patch.name} does not apply: {detail}")
     if digest(tree) == before:
         raise ValueError(f"{patch.name} changes nothing")
+    return {"file": patch.name, "sha256": hashlib.sha256(data).hexdigest()}
 
 
 def prepare(suite, name, patches):
@@ -53,8 +56,6 @@ def prepare(suite, name, patches):
     lock = json.loads((suite / "third_party/uvm.lock").read_text(encoding="utf-8"))
     libraries = suite / "third_party/uvm"
     official = libraries / lock["version"]
-    if digest(official) != (lock["content_sha256"], lock["files"]):
-        raise ValueError(f"{official} differs from the official release")
     version = f"{lock['version']}-{name}"
     target, output = libraries / version, suite / "out" / f"{version}.lock"
     for path in (target, output):
@@ -63,16 +64,22 @@ def prepare(suite, name, patches):
     with tempfile.TemporaryDirectory(dir=libraries, prefix=".prepare-") as directory:
         tree = Path(directory).resolve() / version
         shutil.copytree(official, tree)
-        for patch in patches:
-            apply(patch, tree)
+        if digest(tree) != (lock["content_sha256"], lock["files"]):
+            raise ValueError(f"{official} differs from the official release")
+        applied = [apply(patch, tree) for patch in patches]
         content, files = digest(tree)
-        tree.rename(target)
-    lock.update(version=version, content_sha256=content, files=files,
-                base_content_sha256=lock["content_sha256"],
-                patches=[{"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-                         for p in patches])
-    output.parent.mkdir(exist_ok=True)
-    output.write_text(json.dumps(lock, indent=1) + "\n", encoding="utf-8")
+        lock.update(version=version, content_sha256=content, files=files,
+                    base_content_sha256=lock["content_sha256"], patches=applied)
+        # Keep the build temporary until its lock is written and closed.
+        output.parent.mkdir(exist_ok=True)
+        stream = output.open("x", encoding="utf-8")
+        try:
+            with stream:
+                stream.write(json.dumps(lock, indent=1) + "\n")
+            tree.rename(target)
+        except BaseException:
+            output.unlink(missing_ok=True)
+            raise
     return output, lock
 
 

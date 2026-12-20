@@ -3,11 +3,14 @@
 
 """Offline checks for the preparation of a patched library."""
 
+import hashlib
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.prepare_build import digest, prepare
 
@@ -63,6 +66,46 @@ class PrepareBuildTest(unittest.TestCase):
             prepare(self.suite, "b1", [self.patch("1.patch", "absent", "new")])
         self.assertEqual([p.name for p in self.official.parent.iterdir()], ["1.0"])
         self.assertFalse((self.suite / "out").exists())
+
+    def test_hash_matches_the_patch_even_if_edited_after_application(self):
+        patch = self.patch("1.patch", "old", "new")
+        expected = hashlib.sha256(patch.read_bytes()).hexdigest()
+        run = subprocess.run
+
+        def apply_then_edit(*args, **kwargs):
+            result = run(*args, **kwargs)
+            patch.write_text("edited", encoding="utf-8")
+            return result
+
+        with mock.patch("subprocess.run", side_effect=apply_then_edit):
+            _, lock = prepare(self.suite, "b1", [patch])
+        self.assertEqual(lock["patches"], [{"file": patch.name, "sha256": expected}])
+
+    def test_checks_the_actual_copy_before_applying_patches(self):
+        def altered_copy(source, target):
+            shutil.copytree(source, target)
+            (target / "src/example.svh").write_text("changed", encoding="utf-8")
+
+        with mock.patch("tools.prepare_build.shutil") as files:
+            files.copytree.side_effect = altered_copy
+            with self.assertRaisesRegex(ValueError, "differs from the official release"):
+                prepare(self.suite, "b0", [])
+
+    def test_lock_failure_leaves_no_build_and_allows_retry(self):
+        out = self.suite / "out"
+        out.write_text("occupied", encoding="utf-8")
+        with self.assertRaises(OSError):
+            prepare(self.suite, "b0", [])
+        self.assertEqual(out.read_text(encoding="utf-8"), "occupied")
+        out.unlink()
+        prepare(self.suite, "b0", [])
+
+    def test_failed_rename_leaves_no_lock(self):
+        with mock.patch.object(Path, "rename", side_effect=OSError("rename failed")):
+            with self.assertRaisesRegex(OSError, "rename failed"):
+                prepare(self.suite, "b0", [])
+        self.assertFalse((self.suite / "out/1.0-b0.lock").exists())
+        self.assertEqual([p.name for p in self.official.parent.iterdir()], ["1.0"])
 
     def test_rejects_a_changed_library_an_existing_build_and_a_bad_name(self):
         prepare(self.suite, "b0", [])
