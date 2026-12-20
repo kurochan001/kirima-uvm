@@ -1,0 +1,50 @@
+# Kirima UVM work list
+
+[日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
+
+## First steps
+
+- [x] Match the existing official release run to the cause ledger and route 381 failures.
+- [x] Reproduce the `FLAGS` [PACK + UNPACK failure](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv) and [COPY + COMPARE control](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv) on the official release with the default seed and seeds 1 and 73.
+- [ ] In M0, repeat the official run and verify that an unmodified comparison build agrees test by test.
+- [ ] Check expectations against 5.7.2.2 and select additional controls.
+- [ ] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that `UVM_RECORD` works after `flush()`.
+- [ ] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
+
+## Priorities and investigations
+
+P0 exercises the comparison process on one case. P1 prioritizes incorrect writes
+and execution. P2 groups related APIs and features. R runs in parallel to review
+evidence or execution conditions before deciding whether to change code.
+All investigations are open.
+
+| Priority | CSV task | Cases | Note groups | Investigation and evidence to collect |
+|---|---|---:|---:|---|
+| P0 | `FLAGS` | 1 | 1 | Test a minimal change to the 5.7.2.2 combined flag check. Verify error counts and object reuse. |
+| P1 | `MASK` | 1 | 1 | Protect the unmodeled byte. Check the write mask, DUT value and mirror independently. |
+| P1 | `ABORT` | 1 | 1 | Trace child, parent, callback and final state under F.7.3.2. Count notifications. |
+| P1 | `FIFO` | 12 | 1 | Exercise a newly constructed `uvm_reg_fifo`. Check for duplicate registration when existing code calls `build()`. |
+| P1 | `MAP` | 17 | 2 | Check the return value and address array of `get_physical_addresses` for nested maps, nonzero indices and word addressing. |
+| P1 | `ENDIAN` | 12 | 3 | Compare 48/64-bit split register and memory transfers in both byte orders. Check each beat's order, address and data. |
+| P1 | `EXCLUDE` | 1 | 1 | Compare standalone and combined sequences under E.3.3 block exclusions. Count both register and memory accesses. |
+| P1 | `VIRTUAL` | 1 | 1 | Require rejection of direct construction for the E.8.1 reason and successful use of a concrete subclass. |
+| P2 | `SEQ-API` | 14 | 1 | Verify `uvm_sequence_library` selection, random count bounds and executed count through the specified API and behavior. |
+| P2 | `HDL-API` | 13 | 1 | Check named construction, `set_slices` and `get_slices` on `uvm_hdl_path_concat`. Test replacement, append and existing calls. |
+| P2 | `BUILD` | 38 | 17 | Start with seven recording macro argument cases. Separate declaration, type and expansion issues and check output after the build. |
+| P2 | `RAL` | 73 | 49 | Separate mirror prediction, FIFO updates, lookup and memory allocation. Record per-beat masks and allocation histories by seed. |
+| P2 | `SEQ` | 28 | 13 | Trace the overrides called by `finish_item` and their transaction IDs. Distinguish concurrent requests. |
+| P2 | `RECORD` | 32 | 21 | Separate recording, comparison and macro behavior. Check errors and side effects in six link cases involving freed recorders. |
+| P2 | `CORE` | 64 | 44 | Split base classes, reporting, TLM and resources by clause. Reproduce the empty queue warnings on a four-state simulator. |
+| R | `PACK` | 3 | 3 | Review whether B.6.3 includes bookkeeping in capacity. Record direct and byte-array restoration separately. |
+| R | `DPI` | 3 | 2 | Compare one pattern and two command-line cases with and without DPI. Document the required facilities. |
+| R | `DEVIATION` | 3 | 2 | Check documented deviations 2 and 3 for default map selection and configuration application. Assess compatibility. |
+| R | `READ` | 53 | 34 | Pair competing readings with discriminating examples. Start with output arguments on failed `try_get` and `try_peek`. |
+| R | `TEXT` | 11 | 9 | Compare conflicting declarations, prose and uses. Record which side follows the printed form. |
+| | Total | 381 | 207 | One assignment per test |
+
+## Working through a case
+
+1. Filter the CSV by `task` and `group`. Pick a representative case and a passing control. Split cases that share a note if they have different causes.
+2. Record the clause, rationale for the expectation, observation on the official release and evidence that would rule out alternative explanations. Leave decisions open where human review is needed.
+3. Record an owner, test IDs, before and after results, compatibility impact, remaining differences and a decision for each change. Keep individual outcomes even if one change fixes multiple tests.
+4. Keep the original CSV as a baseline. Track progress in separate comparisons. Route findings to a library change, standards review, test review, simulator reproducer or documented environment requirement.
