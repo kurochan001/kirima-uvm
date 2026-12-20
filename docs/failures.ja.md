@@ -138,6 +138,27 @@ diff -u docs/failures.csv out/rebuilt.csv
 [集計スクリプト](../tools/failure_index.py)は未登録の Fail や入力の指紋が異なる Fail を検出すると停止します。
 差が出た場合は環境、テストの総数、シード、変更された ID を先に確認します。この CSV は Fail だけを含み、全件の一致は元の JSON 同士で比較します。
 
+### 変更版との比較
+
+公式版の結果 `out/baseline.json` と同じシェルで続けます。[`prepare_build.py`](../tools/prepare_build.py) は公式版のコピーに
+パッチを順に適用し、スイートの `out/` に B 用の lock を書き出します。パッチを指定しなければ、公式版と同じ内容の B ができます。
+例の `b0` は版名に付ける名前です。パッチを適用するときは別の名前を付け、その後ろにパッチのファイルを並べます。
+
+```sh
+python3 tools/prepare_build.py "$SUITE" b0
+cd "$SUITE"
+python3 tools/fetch_uvm.py --lock out/2020.3.2-b0.lock --check
+python3 tools/run_with_uvm.py --lock out/2020.3.2-b0.lock \
+  tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
+  --json out/b0.json
+cd "$KIRIMA_UVM"
+python3 tools/compare_runs.py --identical "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
+```
+
+[`compare_runs.py`](../tools/compare_runs.py) は、テスト、入力、ランナー、シミュレータ、設定のどれかが違う結果を比較せず、終了コード2で止まります。
+判定と、ランナーが記録した理由をテストごとに比べ、一致が失われた場合と新しい異常終了があれば1を返します。
+`--identical` では、どの変化も1になります。パッチを適用した B ではこのオプションを外します。
+
 ### 測定記録の照合用ハッシュ
 
 元の `all.json` は3回に分けて測った結果をローカルで統合したファイルです。生ログとともにこのリポジトリには収録していません。

@@ -39,6 +39,13 @@ interpretations and execution conditions alongside M0.
 | M3 APIs and features | Investigate 262 P2 cases, starting with 27 API cases, then 38 remaining build cases and 197 functional cases. | Track runtime differences exposed after compilation. Record compatibility with existing calls and examples following the standard. Give each ID a conclusion or next discriminating experiment. |
 | M4 Development build evaluation | Rerun the full set, including the 73 parallel review cases (R). Document clause coverage, gaps and known limitations. | Another developer can reproduce the patch sequence and comparison. Each change has a rationale and controls. Unsupported cases, open questions and regressions are individually visible. Decide on publication separately. |
 
+**M0 result, 21 December 2026.** The unpatched B had the official hash. Its
+verdicts and reasons matched A on all 2,829 tests. A also matched the
+20 December run, and the rebuilt CSV was identical. The reasons compared are
+the first differences recorded by the runner. We used the same machine and
+kirimasim executable as before, so reproducibility in another environment is
+untested. See [how to compare a modified build](failures.md#comparing-a-modified-build).
+
 In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
 `MAP` and `ENDIAN`. Their patches may affect one another, so apply them in a
 set order and rerun all three tasks after each one.
@@ -93,7 +100,7 @@ repository. The full comparison and additional controls remain part of M1.
 
 ## Comparison and acceptance criteria
 
-- **Independent evaluation.** Use the [suite runner](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py) unchanged for A. It checks the official library hash when writing JSON, so run B with the same runner through the suite's [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) and a separate lock file. Give that lock a version name different from A, with the `content_sha256` and file count of B. Verify the patch list and its hashes separately. Keep the external suite's runners, lock and expectations intact.
+- **Independent evaluation.** Use the [suite runner](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py) unchanged for A. It checks the official library hash when writing JSON, so run B with the same runner through the suite's [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) and a separate lock file. [`prepare_build.py`](../tools/prepare_build.py) creates B and records in that lock a version name different from A, the `content_sha256` and file count of B, and the applied patches with their hashes. Compare the results with [`compare_runs.py`](../tools/compare_runs.py). Keep the external suite's runners, lock and expectations intact.
 - **Separate DPI procedure.** `run_with_uvm.py` supports the standard kirimasim, iverilog and Verilator runners, not the suite's dedicated DPI runners. Prepare a way to run B with DPI enabled before investigating the `DPI` task.
 - **Matched conditions.** Hold test IDs, inputs, judging rules, simulator, options, seed, DPI and timeout constant between A and B. Record runner, library and binary fingerprints. Separate the default seed from seeds 1 and 73 and keep DPI variants distinct.
 - **Multiple environments.** Run the full suite on kirimasim. Compare eligible two-state targets and controls on Verilator 5.054. Test four-state and DPI-dependent cases separately in capable environments. Identify untested conditions.

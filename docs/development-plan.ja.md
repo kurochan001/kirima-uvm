@@ -33,6 +33,11 @@ Accellera UVM 2020.3.2 を出発点に、IEEE 1800.2-2020 が求める動作に�
 | M3 API と機能 | P2 の262件。API 27件、残るビルド差38件、機能別197件の順に調べる | ビルド後の実行差も追跡し、既存 API の使用例と規格に沿う使用例の両方で互換性を記録する。各 ID に結論か次の判別実験がある |
 | M4 開発版の評価 | 並行調査 R の73件を含め、全件を再測定する。条項ごとの検証範囲、未検証の範囲、既知の制約を整理する | 第三者が同じパッチ列と比較表を再生成できる。全変更に根拠と対照例があり、未対応・保留・後退を個別に確認できる。公開の可否は別途判断する |
 
+**M0 の結果（2026年12月21日）。** パッチなしの B は公式版と同じハッシュになり、2,829件すべてで A と判定・理由が一致しました。
+12月20日の測定とも差がなく、再生成した CSV も同じでした。比べた理由は、ランナーが記録する最初の差です。
+前回と同じマシンと kirimasim の実行ファイルを使ったため、別の環境での再現性は確かめていません。
+手順は[変更版との比較](failures.ja.md#変更版との比較)にあります。
+
 M2 の `MASK`、`MAP`、`ENDIAN` の計30件は、台帳がいずれも `src/reg/uvm_reg_map.svh` を挙げています。
 パッチが互いに影響しうるため、適用順を固定し、1つ適用するたびに3項目すべてを再測定します。
 
@@ -81,7 +86,7 @@ A との差は、`FLAGS` の1件が一致に変わったことだけでした。
 
 ## 比較と採用の条件
 
-- **評価系を独立させる。** A は[既存ランナー](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py)をそのまま使います。このランナーは JSON 記録時に公式版のハッシュを照合するため、B は同じスイートの [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) に B 用の固定情報（lock）を渡し、同じランナーで測ります。lock には A と異なる版名、B の `content_sha256`、ファイル数を記録し、適用したパッチの一覧とハッシュも別に検証します。外部スイートのランナー、固定情報、期待値を上書きしません。
+- **評価系を独立させる。** A は[既存ランナー](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py)をそのまま使います。このランナーは JSON 記録時に公式版のハッシュを照合するため、B は同じスイートの [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) に B 用の固定情報（lock）を渡し、同じランナーで測ります。[`prepare_build.py`](../tools/prepare_build.py) が B を作り、A と異なる版名、B の `content_sha256`、ファイル数、適用したパッチの一覧とハッシュを lock に記録します。結果は [`compare_runs.py`](../tools/compare_runs.py) で比べます。外部スイートのランナー、固定情報、期待値を上書きしません。
 - **DPI の比較手順を別に用意する。** `run_with_uvm.py` が対応するのは kirimasim、iverilog、Verilator の標準ランナーです。スイートの DPI 専用ランナーは対象外なので、B を DPI 有効で測る手順は `DPI` の調査までに用意します。
 - **条件をそろえる。** A と B でテスト ID、入力、判定方法、シミュレータ、オプション、シード、DPI、制限時間をそろえます。ランナー、ライブラリ、バイナリの指紋を残します。既定シードの結果とシード1・73の追試、DPI 有効と無効は別々に記録します。
 - **複数環境で確かめる。** kirimasim で全件を走らせ、Verilator 5.054 で実行可能な2値の対象例・対照例を比較します。4値依存や DPI 必須の例は対応環境で別に調べ、未実行の条件を明記します。

@@ -167,6 +167,32 @@ or changed inputs for a failure. If the diff is nonempty, check the environment,
 total count, seed and changed IDs. Use both full JSON results for an all-case
 comparison because this CSV only indexes failures.
 
+### Comparing a modified build
+
+Continue in the same shell with the official result in `out/baseline.json`.
+[`prepare_build.py`](../tools/prepare_build.py) copies the official release,
+applies patches in order and writes a lock for B to the suite's `out/`. With
+no patches, B has the same content as the official release. Here `b0` is a
+suffix for the version name. For a patched build, choose another suffix and
+list the patch files after it.
+
+```sh
+python3 tools/prepare_build.py "$SUITE" b0
+cd "$SUITE"
+python3 tools/fetch_uvm.py --lock out/2020.3.2-b0.lock --check
+python3 tools/run_with_uvm.py --lock out/2020.3.2-b0.lock \
+  tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
+  --json out/b0.json
+cd "$KIRIMA_UVM"
+python3 tools/compare_runs.py --identical "$SUITE/out/baseline.json" "$SUITE/out/b0.json"
+```
+
+[`compare_runs.py`](../tools/compare_runs.py) exits with code 2 if the tests,
+inputs, runner, simulator or settings differ. Otherwise it compares the verdict
+and the reason recorded by the runner for each test. It exits with code 1 for a
+lost match or a new abnormal exit. With `--identical`, any change gives code 1.
+Omit that option for a patched build.
+
 ### Measurement fingerprints
 
 The original `all.json` was merged locally from three parts. This repository

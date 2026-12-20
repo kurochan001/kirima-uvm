@@ -51,7 +51,7 @@ shows why we measure both short tests and sustained workloads.
 
 ## Offline checks
 
-From the repository root, check the index and its [generator](tools/failure_index.py) with Python 3.10+
+From the repository root, check the index and the [tools](tools) with Git, Python 3.10+
 and the standard library. These checks run offline without a simulator.
 
 ```sh
@@ -60,7 +60,8 @@ python3 tools/failure_index.py --help
 ```
 
 The first command checks the CSV totals, agreement with both work lists,
-and detection of changed inputs. The second describes the two JSON files
+detection of changed inputs and the tools that
+[prepare and compare a modified build](docs/failures.md#comparing-a-modified-build). The second describes the two JSON files
 the generator expects. To repeat the simulation and rebuild the CSV, follow the
 [reproduction instructions](docs/failures.md#reproduction).
 
