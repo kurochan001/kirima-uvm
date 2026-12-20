@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**The [M1 FLAGS patch](checks/README.md) still needs the full comparison.** In M0 the official release and an
+**[M1 is complete](checks/README.md#full-suite). Next is MASK in M2.** In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria.
 
@@ -13,11 +13,11 @@ The [development plan](docs/development-plan.md#milestones) gives the completion
 - [x] Match the existing official release run to the cause ledger and route 381 failures.
 - [x] Reproduce the `FLAGS` [PACK + UNPACK failure](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv) and [COPY + COMPARE control](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv) on the official release with the default seed and seeds 1 and 73.
 - [x] In M0, repeat the official run and [verify that an unmodified comparison build agrees](docs/failures.md#comparing-a-modified-build) test by test.
-- [ ] Check expectations against 5.7.2.2 and select additional controls. Include `UVM_CHECK_FIELDS`, which has no operation bits and must not increment the error count.
+- [x] Check expectations against 5.7.2.2 and select additional controls. Include `UVM_CHECK_FIELDS`, which has no operation bits and must not increment the error count.
 - [x] Decide [where patches live and how to state the license](patches/README.md) of the official release lines they contain.
 - [x] Before pushing the first patch, add the official `LICENSE.txt` and `NOTICE.txt` to `patches/`. Check the patch description and the notices in modified files.
 - [x] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that the two tests still accept `UVM_RECORD` and `UVM_SET` respectively after `flush()`.
-- [ ] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
+- [x] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
 
 ## Performance work
 
@@ -42,7 +42,7 @@ the 12 cases in the `FIFO` task share one note group.
 | M2 | P1 | 7 | 45 | 10 | Unintended writes and differences in execution order |
 | M3 | P2 | 7 | 262 | 146 | API differences and behavior after compilation |
 | Parallel from M0 | R | 5 | 73 | 50 | 67 interpretation cases, 3 DPI cases and 3 documented deviations |
-| Total | | 20 | 381 | 207 | All investigations are open |
+| Total | | 20 | 381 | 207 | Historical counts, including the corrected FLAGS case |
 
 ### Checks by task
 

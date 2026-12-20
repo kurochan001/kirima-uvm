@@ -2,6 +2,8 @@
 
 [日本語](failures.ja.md) · [Development plan](development-plan.md) · [Work list](../TODO.md) · [381-case CSV](failures.csv)
 
+This page preserves the original baseline. See the [M1 full comparison](../checks/README.md#full-suite) for patch 0001.
+
 ## Where to start
 
 Accellera UVM 2020.3.2 on kirimasim gave **2,314 matches, 381 failures and

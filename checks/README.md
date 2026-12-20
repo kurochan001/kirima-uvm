@@ -41,7 +41,7 @@ in the [pinned suite](../docs/failures.md#reproduction) and the eight examples,
 with a timeout of 900 seconds per case. Only PACK + UNPACK changed to pass.
 The other 47 verdicts and recorded reasons were unchanged. An unpatched copy
 matched A on all 48. Reverse application restored the original files.
-The full 2,829-case comparison remains pending.
+See the [full suite](#full-suite) for the separate 2,829-case comparison.
 
 We checked the same model at depth 2 without assumptions using the revisions
 linked below. The fork used CaDiCaL 3.0.1 and native used slang 12.2.0 and
@@ -58,6 +58,57 @@ returned `0x854`. Both select multiple operations without COPY.
 |---|---|
 | kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
 | B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
+
+## Full suite
+
+On 21 December 2026 we ran 2,829 cases per library on Linux x86-64 using the
+[pinned suite](../docs/failures.md#reproduction) and the kirimasim 0.7.0 binary
+identified above. Both runs used four workers, the default seed, `UVM_NO_DPI`
+and a 900-second timeout per case. We checked all IDs and input hashes against
+the suite and verified matching runner, executable and judging settings.
+
+| Library | Match | Fail | Unsupported | Total |
+|---|---:|---:|---:|---:|
+| A official 2020.3.2 | 2,279 | 380 | 170 | 2,829 |
+| B with patch 0001 | 2,280 | 379 | 170 | 2,829 |
+
+Only `u05/test_field_op_rejects_combined_pack_unpack_flags` changed from fail
+to pass. The other 2,828 verdicts and recorded reasons were identical. There
+were no new failures or unsupported cases. The 170 unsupported cases include
+61 skipped for DPI and 109 involving unsupported simulator features. None
+count as matches.
+
+### Historical baseline
+
+The [macOS arm64 baseline](../docs/failures.md) had 2,314 matches, 381 failures
+and 134 unsupported cases. Both executables identify as 0.7.0, but the Linux
+release [predates the measured build by 123 commits](https://github.com/kurochan001/kirimasim/compare/2171f3d256e4...1e4bf8f73a0c08eca301e146588d5ddc4b082501).
+The unsupported count is 36 higher and includes array and container comparisons
+and assignments. The environment also changed, so we cannot isolate a cause.
+All 380 failures on A match the original CSV by ID, input hash and symptom.
+The remaining entry, `uE/test_combined_access_wrapper_honors_block_exclusion_with_direct_controls`
+(EXCLUDE), hit unsupported unpacked array assignment on both libraries.
+It stays open for M2.
+
+### Reproduce the comparison
+
+Follow the [setup](../docs/failures.md#reproduction) for `KIRIMA_UVM` and `SUITE`.
+Set `KIRIMASIM` to the [Linux x86-64 release executable](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.0).
+Start in the repository root. Skip preparation if the same `flags` build already
+exists. Both runners returned 1 and the comparison returned 0. Use fresh output
+paths when repeating the runs.
+
+```sh
+python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
+cd "$SUITE"
+python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/a-full.json
+python3 tools/run_with_uvm.py --lock out/2020.3.2-flags.lock \
+  tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/flags-full.json
+cd "$KIRIMA_UVM"
+python3 tools/compare_runs.py --expect-count 2829 \
+  --expect-fix u05/test_field_op_rejects_combined_pack_unpack_flags \
+  "$SUITE/out/a-full.json" "$SUITE/out/flags-full.json"
+```
 
 ## Check the model
 

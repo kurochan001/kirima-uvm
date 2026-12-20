@@ -9,10 +9,11 @@ conformance and simulation speed for SystemVerilog testbenches that use
 the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 
-**M1 in progress.** Of 2,829 cases in the official release baseline, 2,314
-matched expectations, 381 differed and 134 were unsupported. The [first patch](patches/README.md)
-addresses field operation flags. [Targeted checks](checks/README.md) are
-separate from the full comparison. No release or conformance claim yet.
+**M1 complete.** In the [full comparison](checks/README.md#full-suite) on Linux,
+[patch 0001](patches/README.md) corrected PACK + UNPACK. The other 2,828 verdicts
+and recorded reasons stayed the same. The patched run had 2,280 matches,
+379 failures and 170 unsupported cases. The [historical baseline](docs/failures.md)
+used a different simulator build. No release or conformance claim yet.
 
 ![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](docs/diagrams/comparison.svg)
 

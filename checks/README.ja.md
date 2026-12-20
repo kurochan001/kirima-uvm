@@ -37,7 +37,7 @@ kirimasim で A と B の予測を入れ替えた場合は、どちらも114回�
 [固定スイート](../docs/failures.ja.md#再現方法)の `tests/` で `uvm_field_op` を含む .sv ファイル42件と代表8件の和集合を実行しました。
 制限時間は各900秒です。`PACK + UNPACK` だけが一致に変わり、他47件の判定と記録された理由は同じでした。
 パッチなしのコピーでは48件全てが A と一致しました。逆適用でも公式版のファイルを復元できました。
-2,829件の全件比較は未実施です。
+別途実行した2,829件の結果は[全件比較](#全件比較)にまとめました。
 
 同じモデルを深さ2、仮定なしで検査しました。下記の固定版で、フォーク版は CaDiCaL 3.0.1、
 native 版は slang 12.2.0 と Z3 5.3.3 を使いました。両方で `ap_rule` と `ap_delta` は
@@ -52,6 +52,51 @@ VCD と JSON で確認した入力は順に `0x500`、`0x005`、`0x80002`、`0x8
 |---|---|
 | kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
 | B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
+
+## 全件比較
+
+2026年12月21日、同じ Linux x86-64 環境で両版に2,829件ずつ実行しました。
+[固定スイート](../docs/failures.ja.md#再現方法)と上表の kirimasim 0.7.0 配布版を使用し、
+両版とも4並列、既定シード、`UVM_NO_DPI`、各900秒にそろえました。
+全 ID と入力ハッシュをスイートと照合し、ランナー、実行ファイル、判定設定の一致も確認しました。
+
+| 版 | 一致 | 不一致 | 未対応 | 計 |
+|---|---:|---:|---:|---:|
+| A 公式版 2020.3.2 | 2,279 | 380 | 170 | 2,829 |
+| B パッチ 0001 適用 | 2,280 | 379 | 170 | 2,829 |
+
+変化は `u05/test_field_op_rejects_combined_pack_unpack_flags` の不一致から一致への1件だけでした。
+残り2,828件は記録された理由まで一致し、新たな失敗や未対応への後退はありません。
+未対応170件のうち61件は DPI が必要なため実行を省略し、109件はシミュレータの未対応機能です。
+未対応は一致数に含めていません。
+
+### 過去の基準値との差
+
+[過去の公式版の記録](../docs/failures.ja.md)は macOS arm64 で一致2,314件、不一致381件、未対応134件でした。
+今回の Linux 配布版は同じ 0.7.0 でも[過去の測定ビルドより123コミット前](https://github.com/kurochan001/kirimasim/compare/2171f3d256e4...1e4bf8f73a0c08eca301e146588d5ddc4b082501)です。
+未対応が36件多く、配列やコンテナの比較・代入などが含まれます。環境も異なるため原因は切り分けていません。
+今回の A の不一致380件は全て元の CSV と ID・入力ハッシュ・症状が一致しました。
+残る `uE/test_combined_access_wrapper_honors_block_exclusion_with_direct_controls`（EXCLUDE）は
+両版でアンパック配列の代入が未対応です。改善には数えず M2 の調査に残します。
+
+### 再現方法
+
+[準備手順](../docs/failures.ja.md#再現方法)で `KIRIMA_UVM` と `SUITE` を設定し、`KIRIMASIM` には
+[Linux x86-64 配布版](https://github.com/kurochan001/kirimasim/releases/tag/v0.7.0)の実行ファイルを指定します。
+リポジトリ直下から実行し、同じパッチの `flags` 版が既にある場合は作成を省きます。
+各ランナーの終了値は1、比較の終了値は0でした。再実行時は新規の出力先を使います。
+
+```sh
+python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
+cd "$SUITE"
+python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/a-full.json
+python3 tools/run_with_uvm.py --lock out/2020.3.2-flags.lock \
+  tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/flags-full.json
+cd "$KIRIMA_UVM"
+python3 tools/compare_runs.py --expect-count 2829 \
+  --expect-fix u05/test_field_op_rejects_combined_pack_unpack_flags \
+  "$SUITE/out/a-full.json" "$SUITE/out/flags-full.json"
+```
 
 ## 判定式を調べる
 

@@ -2,6 +2,8 @@
 
 [English](failures.md) · [開発計画](development-plan.ja.md) · [作業一覧](../TODO.ja.md) · [381件の CSV](failures.csv)
 
+このページは当初の公式版の測定記録です。パッチ 0001 の結果は [M1 の全件比較](../checks/README.ja.md#全件比較)にあります。
+
 ## どの差から調べるか
 
 Accellera UVM 2020.3.2 を kirimasim で測った結果は、**全2,829件のうち一致2,314件、Fail 381件、未対応134件**でした。

@@ -2,7 +2,7 @@
 
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
-**M1 の [`FLAGS` 修正](checks/README.ja.md)は全件比較が残っています。** M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
+**[M1 が完了しました](checks/README.ja.md#全件比較)。次は M2 の `MASK` です。** M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。
 
 ![M0 で入力を照合し、M1 から M3 で順に1件、45件、262件を調査。並行調査の73件を含めて M4 で全件を再測定する。](docs/diagrams/roadmap.ja.svg)
@@ -12,11 +12,11 @@
 - [x] 公式版での既存の測定結果と原因台帳を照合し、Fail 381件を振り分ける。
 - [x] 公式版で `FLAGS` の[不一致例 PACK + UNPACK](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv)と[対照例 COPY + COMPARE](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv)を既定シード・1・73で再現する。
 - [x] M0 で公式版の再実行手順を確かめ、変更を加えていない比較用ビルドで結果が一件ずつ一致することを[確認する](docs/failures.ja.md#変更版との比較)。
-- [ ] 5.7.2.2 とテストの期待値を照合し、追加の対照例を決める。操作ビットを含まない `UVM_CHECK_FIELDS` でエラー数が増えないことを必ず含める。
+- [x] 5.7.2.2 とテストの期待値を照合し、追加の対照例を決める。操作ビットを含まない `UVM_CHECK_FIELDS` でエラー数が増えないことを必ず含める。
 - [x] 公式版の行を含む[パッチの置き場所とライセンスの表示](patches/README.ja.md)を決める。
 - [x] 最初のパッチを push する前に、公式版の `LICENSE.txt` と `NOTICE.txt` を `patches/` に加え、パッチの記載項目と変更したファイルの表示を確認する。
 - [x] `uvm_field_op::set` の判定だけを変え、両方の組み合わせでエラー数が増えることを確認する。`flush()` 後に各テストで `UVM_RECORD` と `UVM_SET` をそれぞれ使えることも確かめる。
-- [ ] 全件の前後比較と第2シミュレータの対照結果を残す。M1 の完了条件を満たしてから `MASK` に進む。
+- [x] 全件の前後比較と第2シミュレータの対照結果を残す。M1 の完了条件を満たしてから `MASK` に進む。
 
 ## 性能評価の作業
 
@@ -39,7 +39,7 @@
 | M2 | P1 | 7 | 45 | 10 | 意図しない書き込みや処理順序の違い |
 | M3 | P2 | 7 | 262 | 146 | API の違いと、ビルド後に表れる動作差 |
 | M0 から並行 | R | 5 | 73 | 50 | 規格の解釈67件、DPI の条件3件、公式版の公表差異3件 |
-| 合計 | | 20 | 381 | 207 | 全項目を調査中 |
+| 合計 | | 20 | 381 | 207 | 修正済みの FLAGS を含む当初の件数 |
 
 ### 項目別の確認内容
 

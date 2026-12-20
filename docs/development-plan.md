@@ -96,7 +96,9 @@ matched. Both pairs in the table also matched on Verilator 5.054. With
 `!$onehot(flag_check)` alone, `FLAGS` still matched, but extra errors stopped
 the representative `MASK` and `FIFO` cases early. Both already failed on A, so
 the number of matches alone would hide the problem. The [first patch](../patches/README.md) and [targeted results](../checks/README.md)
-are now available. The full comparison is pending.
+are now available. The [full comparison](../checks/README.md#full-suite) on 21 December 2026
+completed M1. Only FLAGS changed from fail to pass. The other 2,828 outcomes
+and recorded reasons were identical, including 170 unsupported tests.
 
 ## Comparison and acceptance criteria
 
