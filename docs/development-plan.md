@@ -1,12 +1,13 @@
 # Kirima UVM development plan
 
-[日本語](development-plan.ja.md) · [Motivation](../README.md) · [Work list](../TODO.md) · [Failure analysis](failures.md)
+[日本語](development-plan.ja.md) · [Motivation](../README.md) · [Work list](../TODO.md) · [Failure analysis](failures.md) · [Performance](performance.md)
 
 ## Goal and approach
 
 We will investigate questions that surfaced while writing tests by comparing
 the clause, a reproducer and the implementation. Starting from Accellera UVM
-2020.3.2, we aim to follow IEEE 1800.2-2020 more closely. Our first development
+2020.3.2, we aim to follow IEEE 1800.2-2020 more closely and reduce the time
+it takes to run existing testbenches. Our first development
 build should demonstrate one change from the official release and a reproducible
 comparison showing its effect.
 
@@ -16,6 +17,14 @@ release and B from a separate working copy with the patches applied. For each
 patch record the clause, test IDs, compatibility impact, related upstream report
 and conditions for removal. When an upstream update resolves a difference on A,
 rerun the controls and full comparison before retiring the patch.
+
+## Compatibility and performance
+
+1. **Preserve existing uses.** Exercise public APIs, macros and representative testbenches unchanged. Record any reliance on Accellera extensions separately.
+2. **Resolve differences against the standard.** When compatibility and a clear requirement conflict, document the clause, old and new behavior and any migration steps. Keep disputed readings open.
+3. **Optimize one operation at a time.** Profile the workload and replace the costly part in portable SystemVerilog. Keep behavior corrections and performance changes in separate patches so each effect can be measured independently.
+4. **Compare across simulators.** Measure the same workload before and after each optimization on kirimasim and, where supported, a second simulator. Report the change within each simulator and note any slowdowns.
+5. **Explore joint optimization with kirimasim.** Once we know where time is still spent, evaluate simulator changes such as native execution of frequent operations. Keep the portable path and compare both paths with the same tests.
 
 ## Milestones
 
@@ -29,6 +38,12 @@ interpretations and execution conditions alongside M0.
 | M2 Behavior | Investigate 45 P1 cases. Start with `MASK` and `ABORT`, then separate `FIFO`, `MAP`, `ENDIAN`, `EXCLUDE` and `VIRTUAL`. | Each test across the seven tasks has a change result or reason for deferral. Controls verify observable outcomes such as DUT state, bus activity, mirrors and callback order. |
 | M3 APIs and features | Investigate 262 P2 cases, starting with 27 API cases, then 38 remaining build cases and 197 functional cases. | Track runtime differences exposed after compilation. Record compatibility with existing calls and examples following the standard. Give each ID a conclusion or next discriminating experiment. |
 | M4 Development build evaluation | Rerun the full set, including the 73 parallel review cases (R). Document clause coverage, gaps and known limitations. | Another developer can reproduce the patch sequence and comparison. Each change has a rationale and controls. Unsupported cases, open questions and regressions are individually visible. Decide on publication separately. |
+
+### Performance work alongside M0–M4
+
+- **M0–M1.** Record baseline timings alongside the correctness checks. Keep `FLAGS` as the first behavior change. The [packer experiment](performance.md) is a separate investigation.
+- **M2–M3.** Profile representative testbenches and select the next operation by its share of elapsed time. Compare builds that differ only by the optimization, with the same behavior fixes in both. Recheck the full suite and the affected controls.
+- **M4.** Publish measurements by workload and simulator with the development build evaluation. Distinguish portable gains, kirimasim-specific gains and unmeasured cases. Include timing variation and memory costs.
 
 ### What M1 should show
 
@@ -46,6 +61,7 @@ one-bit negation result may leave the outcome dependent on the low bit alone.
 - **Matched conditions.** Hold test IDs, inputs, judging rules, simulator, options, seed, DPI and timeout constant between A and B. Record runner, library and binary fingerprints. Separate the default seed from seeds 1 and 73 and keep DPI variants distinct.
 - **Multiple environments.** Run the full suite on kirimasim. Compare eligible two-state targets and controls on Verilator 5.054. Test four-state and DPI-dependent cases separately in capable environments. Identify untested conditions.
 - **Per-test transitions.** Reject missing inputs, a match turning into a failure or unsupported result, new internal errors and rejections for the wrong reason. Track failures that become unsupported or fail differently. Report known differences as observed. Count only failures that now meet expectations as fixes.
+- **Performance changes.** Check that the same work completes with the same observable results, including diagnostics, callback order and simulation time where specified. Accept a speedup only when repeated runs show a gain beyond run-to-run variation. Investigate regressions and report trade-offs using the [measurement procedure](performance.md#measurement-plan).
 
 ## When to defer a decision
 

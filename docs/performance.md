@@ -1,0 +1,66 @@
+# Kirima UVM performance evaluation
+
+[日本語](performance.ja.md) · [Development plan](development-plan.md) · [Work list](../TODO.md)
+
+Our goal is to finish the same verification work in less time on existing
+testbenches. We measure individual operations and complete testbenches
+separately to see where users can expect shorter runs.
+
+## Preliminary 32-bit packer experiment
+
+On 20 December 2026 we changed `uvm_packer::pack_field_int` and
+`uvm_packer::unpack_field_int` in a temporary copy of
+[Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
+For 32-bit values, the prototype copied a whole slice in place of the
+bit-by-bit loop. Other widths followed the original path.
+
+| 32-bit round trips | Official median (range) | Prototype median (range) | Official time ÷ prototype time |
+|---:|---:|---:|---:|
+| 64 | 0.420 s (0.411–0.422) | 0.410 s (0.399–0.417) | 1.02× |
+| 16,384 | 3.015 s (2.989–3.035) | 0.567 s (0.563–0.573) | 5.32× |
+
+The ranges overlap at 64 round trips, so the evidence for a gain there is
+inconclusive. **The 5.32× result applies only to the dedicated test with
+16,384 round trips of 32-bit values.** The effect on a complete application
+testbench is still unknown.
+
+### Conditions and checks
+
+- macOS arm64, [kirimasim 0.7.0](https://github.com/kurochan001/kirimasim/commit/1e4bf8f73a0c08eca301e146588d5ddc4b082501),
+  VM, four-state, seed 0, `UVM_NO_DPI`. The official library and simulator
+  match the [baseline fingerprints](failures.md#measurement-fingerprints).
+- Each batch called `flush()`, packed 64 distinct 32-bit values and unpacked
+  them in order. The short test ran one batch and the long test ran 256.
+  Both versions recovered every value and reported 2,048 bits available
+  after packing and zero after unpacking.
+- After a four-batch warm-up for each version, we alternated the order of
+  the two versions over five trials per condition. Times cover the entire
+  process including compilation. We did not measure individual stages or
+  memory use in this experiment.
+- A separate check added 0 to 31 leading bits and three trailing bits. We
+  compared the arrays from `get_packed_ints()` across versions and checked
+  the recovered values at all 32 offsets. All comparisons matched.
+
+The prototype patch and benchmark were temporary and are absent from this
+repository. The [`PACK` question](failures.md) about whether minimum capacity
+includes bookkeeping remains open.
+
+## Candidates for measurement
+
+Only the packer has preliminary measurements. We will prioritize operations
+by their share of the time spent in representative testbenches.
+
+| Area | Proposed change | Controls |
+|---|---|---|
+| `uvm_packer` | Copy common widths in one operation | Mixed widths, unaligned fields, capacity limits and bits remaining |
+| `uvm_config_db` and factory | Index hierarchy and type searches | Wildcards, precedence and lookups after configuration or override changes |
+| Register model (RAL) | Reduce repeated address translations and name searches | Nested maps, byte order, write masks and lookups after reconfiguration |
+| Sequences and phases | Reduce temporary allocations and waits | Arbitration under contention, callback order and end time |
+| Reporting | Avoid formatting suppressed messages | Severity changes, report catcher calls and error counts |
+
+## Measurement plan
+
+1. **Match the work.** Check behavior with [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests). Supplement isolated tests with a testbench that runs sequences, transfers and checks. Compare transfer counts, final state, diagnostics and simulation end time.
+2. **Isolate the change.** Keep behavior fixes identical and vary only the optimization. When comparing against the official release, test its defaults and, where applicable, its [existing caches](https://github.com/accellera-official/uvm-core#optional-register-block-search-optimization).
+3. **Measure time and memory.** Follow the approach of [kirimasim-bench](https://github.com/kurochan001/kirimasim-bench) to record build time, simulation time, total wall time and peak resident memory. Fix the versions, commands, host configuration, seed, DPI mode, state model and thread count for each comparison. Retain individual trials, medians and ranges.
+4. **Check portability.** Repeat the comparison on another simulator. For joint changes with [kirimasim](https://github.com/kurochan001/kirimasim), measure the library and simulator changes separately and then together.

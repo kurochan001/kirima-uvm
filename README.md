@@ -4,13 +4,15 @@
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-Kirima UVM is an independent project to bring the SystemVerilog Universal
-Verification Methodology (UVM) library closer to IEEE 1800.2-2020.
+Kirima UVM is an independent project to improve both IEEE 1800.2-2020
+conformance and simulation speed for SystemVerilog testbenches that use
+the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
 
 **Planning stage.** This repository contains a development plan, an analysis
-of the official release and a Python tool for indexing results. There is no
-Kirima UVM implementation, release or conformance assessment yet.
+of the official release, a preliminary performance study and a Python tool for
+indexing results. Kirima UVM has no implementation, release or conformance
+assessment yet.
 
 ## Why we started
 
@@ -23,6 +25,18 @@ We started Kirima UVM to explore these questions in working code. We'll run
 the same tests against the official release and each small change that
 brings behavior closer to a clear requirement. Where the standard admits
 more than one reading, we'll document the case for each and its impact on users.
+
+## Compatibility and performance
+
+We aim to keep existing testbenches working. When a correction changes
+observable behavior, we'll document the clause and the impact on users.
+We'll profile representative workloads and replace costly operations one
+at a time, keeping the public API and checking that results stay the same.
+
+We'll first test portable SystemVerilog changes on multiple simulators.
+Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)
+can accelerate further. Our [32-bit packer experiment](docs/performance.md)
+shows why we measure both short tests and sustained workloads.
 
 ## Explore the results
 

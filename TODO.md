@@ -11,6 +11,17 @@
 - [ ] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that `UVM_RECORD` works after `flush()`.
 - [ ] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
 
+## Performance work
+
+Track these experiments separately from the 381 cases in the index.
+Use the [measurement plan](docs/performance.md#measurement-plan) for comparisons.
+
+- [x] Try 32-bit packing and unpacking on a temporary copy. Record the [preliminary results](docs/performance.md) and check the packed representation at all 32 offsets.
+- [ ] Make the packer experiment reproducible with a versioned workload, patch, commands and output checks. Add mixed widths and capacity boundaries.
+- [ ] Profile a representative testbench. Record build and simulation times, total wall time and peak resident memory. Use the profile to choose the next optimization.
+- [ ] Compare the portable change on kirimasim and a second simulator. Rerun the full suite on kirimasim with the same behavior fixes on both sides.
+- [ ] Investigate any remaining simulator costs with kirimasim. Measure library-only, simulator-only and combined changes against the same baseline.
+
 ## Priorities and investigations
 
 P0 exercises the comparison process on one case. P1 prioritizes incorrect writes

@@ -4,11 +4,11 @@
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-Kirima UVM は、IEEE 1800.2-2020 への準拠を目指す SystemVerilog の
+Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高速化を目指す SystemVerilog の
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とします。
 
-**現在は計画段階です。** このリポジトリには、開発計画、公式版の測定結果の分析、
+**現在は計画段階です。** このリポジトリには、開発計画、公式版の測定結果の分析、性能の予備実験、
 テスト別一覧を作る Python ツールがあります。Kirima UVM の実装・リリースと準拠の評価はこれからです。
 
 ## 開発の動機
@@ -22,6 +22,16 @@ UVM（Universal Verification Methodology）ライブラリの独立開発プロ�
 UVM ライブラリを作りたい。そんな思いから Kirima UVM を始めました。
 規格の要求が明確な箇所は小さな単位で修正し、公式版と変更版に同じテストを走らせて効果を確かめます。
 複数の読み方ができる箇所は、それぞれの根拠と利用者への影響を残します。
+
+## 互換性と高速化
+
+既存のテストベンチをそのまま使えることを重視します。規格に合わせるために動作が変わる場合は、
+根拠となる条項と利用者への影響を明記します。高速化では、実際の負荷を測って時間のかかる処理を特定し、
+公開 API と実行結果を保ちながら内部実装を一つずつ置き換えます。
+
+まず、移植可能な SystemVerilog で改善し、複数のシミュレータで効果を確かめます。
+そのうえで [kirimasim](https://github.com/kurochan001/kirimasim) と連携して、さらに短縮できる処理を調べます。
+[パッカーの予備実験](docs/performance.ja.md)では、同じ32ビットの処理でも、繰り返し回数によって効果が変わりました。
 
 ## 測定結果の見方
 
