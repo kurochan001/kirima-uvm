@@ -91,12 +91,26 @@ and then remaining functional areas, in that order.
 Use the [suite revision](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4), [UVM lock](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)
 and [kirimasim 0.7.0 build revision](https://github.com/kurochan001/kirimasim/commit/1e4bf8f73a0c08eca301e146588d5ddc4b082501). The local run used macOS arm64,
 AppleClang 21.0.0.21000401, `UVM_NO_DPI`, the default seed and a 900-second
-timeout. Set `KIRIMASIM` to the absolute executable path. Run in the suite root.
+timeout. Use Python 3.10 or later. Follow the [build instructions at the measured revision](https://github.com/kurochan001/kirimasim/blob/1e4bf8f73a0c08eca301e146588d5ddc4b082501/README.md#building)
+and set `KIRIMASIM` to the absolute path of that executable.
+
+Start in the Kirima UVM root. Use a fresh checkout under `out/` so that
+any existing suite checkout stays on its current revision.
 
 ```sh
+KIRIMA_UVM="$PWD"
+SUITE="$KIRIMA_UVM/out/kirimasim-uvm-tests"
+git clone --no-checkout https://github.com/kurochan001/kirimasim-uvm-tests.git "$SUITE"
+git -C "$SUITE" checkout --detach c033dfd97fdb4ce859d51c1c594e62e55d55aff4
+cd "$SUITE"
 python3 tools/fetch_uvm.py
 python3 tools/fetch_uvm.py --check
 python3 tools/known_causes.py check
+```
+
+Run the full suite to rebuild the index. Exit 1 is expected for this baseline.
+
+```sh
 mkdir -p out
 python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
   --json out/baseline.json
@@ -119,10 +133,11 @@ python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 \
 ```
 
 Runner exit 1 means failures or unsupported cases. Investigate configuration
-or execution problems on exit 2 before rerunning. Set `SUITE` to the absolute
-suite path. In the Kirima UVM root, rebuild the index from the full result.
+or execution problems on exit 2 before rerunning. In the same shell, return
+to Kirima UVM to rebuild the index from the full result.
 
 ```sh
+cd "$KIRIMA_UVM"
 mkdir -p out
 python3 tools/failure_index.py "$SUITE/out/baseline.json" \
   "$SUITE/coverage/known_causes.json" > out/rebuilt.csv

@@ -1,5 +1,7 @@
 # Local settings and credentials
 .DS_Store
+.idea/
+.vscode/
 .env
 .env.*
 *.pem
@@ -10,10 +12,14 @@ credentials.json
 
 # Local dependencies and work directories
 .venv/
+.pytest_cache/
+.ruff_cache/
 __pycache__/
 *.py[cod]
 node_modules/
 /third_party/uvm/
+/third_party/*.gz
+/third_party/*.zip
 /build/
 /out/
 /obj_dir/
@@ -22,7 +28,16 @@ node_modules/
 # Simulation output
 *.vcd
 *.fst
+*.vpd
+*.wlf
+*.fsdb
 *.log
+/all.json
+/baseline.json
+/sample-*.json
+/rebuilt.csv
 
 # Local copies of standards
+*IEEE*1800*.pdf
+*IEEE*1800*.txt
 /IEEE*.pdf

@@ -1,4 +1,7 @@
-"""Join a kirimasim result to the independent suite's ledger. See docs/failures.md."""
+# Copyright (c) 2026 The kirima-uvm Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Match kirimasim failures to the suite's cause ledger and write CSV to stdout."""
 
 import argparse
 import csv
@@ -102,9 +105,11 @@ def rows(run, ledger):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("result", type=Path)
-    parser.add_argument("ledger", type=Path)
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="See docs/failures.md for the pinned inputs and procedure."
+    )
+    parser.add_argument("result", type=Path, help="JSON from run_kirimasim.py --json")
+    parser.add_argument("ledger", type=Path, help="coverage/known_causes.json from the same suite revision")
     args = parser.parse_args()
     try:
         data = rows(json.loads(args.result.read_text(encoding="utf-8")),

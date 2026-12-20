@@ -1,0 +1,29 @@
+# Copyright (c) 2026 The kirima-uvm Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Report or proposal / 報告・提案
+description: Discuss a result, the indexing tool or the documentation. / 測定結果・集計ツール・文書について
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please omit standard text, commercial simulator output and private information. Report security issues privately.
+        規格本文、商用シミュレータの出力、非公開情報は投稿しないでください。セキュリティ上の問題は非公開で報告してください。
+
+        [Contributing](https://github.com/kurochan001/kirima-uvm/blob/main/CONTRIBUTING.md) · [貢献ガイド](https://github.com/kurochan001/kirima-uvm/blob/main/CONTRIBUTING.ja.md)
+  - type: textarea
+    id: description
+    attributes:
+      label: Observation or proposal / 観測結果・提案
+      description: Explain the difference or proposed change in your own words. / 実際の動作と期待値の違い、または提案内容を自分の言葉で説明してください。
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Test ID, clause or document / テスト ID・条項番号・対象文書
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction / 再現方法
+      description: Include relevant versions, commands, seed and DPI setting. / 関連する版、コマンド、シード、DPI の有無を記載してください。

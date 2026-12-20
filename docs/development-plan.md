@@ -57,7 +57,8 @@ one-bit negation result may leave the outcome dependent on the low bit alone.
 
 After M2, review the effort to reapply patches on upstream updates, dependencies
 between changes and effects on existing users. Decide whether to keep patches
-or maintain an imported source tree. Before distribution, review the upstream
-license and notices, identification of changes, licensing of new contributions
-and publication scope. Report the tested edition, clauses and gaps. A pass rate
+or maintain an imported source tree. The [project license](../LICENSE) covers
+our contributions. Before distributing patches or a modified library, review
+the [upstream notices](../THIRD_PARTY_NOTICES.md), identify modified files and
+decide what to ship. Report the tested edition, clauses and gaps. A pass rate
 alone cannot establish conformance to the whole standard.
