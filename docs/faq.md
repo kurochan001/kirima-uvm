@@ -12,9 +12,17 @@ Kirima UVM changes the UVM library called by the testbench.
 The kirimasim simulator runs the library and testbench.
 [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) maintains the tests and expectations.
 
+### How do the compatible and fix modes differ?
+
+The compatible mode behaves like the official release, including its known defects, and only reduces run time.
+The fix mode adds corrections toward the standard to the compatible mode, each enabled by its own macro.
+Use the compatible mode to speed up an existing testbench and the fix mode to check behavior that follows the standard.
+Mode selection arrives with [stage C0 of the plan](development-plan.md#compatible-mode-stages).
+
 ### Why would we want behavior to differ from the official release?
 
-The official release provides a baseline. We derive expectations from the relevant IEEE 1800.2-2020 clauses.
+Only the fix mode differs. The compatible mode takes the official release as its reference.
+For the fix mode we derive expectations from the relevant IEEE 1800.2-2020 clauses.
 For example, [FLAGS](../checks/README.md) examines why error reporting for two simultaneous operations depended on whether the pair included COPY.
 The [development plan](development-plan.md) explains when to defer a decision if interpretations differ.
 
@@ -62,9 +70,12 @@ Checking bus byte enables also catches a stray write that happens to store the o
 
 ### Do both formal tools establish equivalence to the official library?
 
-The checks cover the operation flag and byte enable predicates.
-Both tools compared the models against the expected behavior and found counterexamples for the old rules.
+The checks so far cover the operation flag and byte enable predicates.
+Both tools compared the models against the behavior the standard expects and found counterexamples for the old rules.
 [Real UVM simulations](../checks/mask.md) exercise class execution, data packing and bus transfers.
+
+For compatible-mode speedups we plan to show that each faster function whose output depends only on its inputs is equivalent to the official one.
+The whole library is out of scope. Operations involving classes or execution order are checked by [whole-output comparison and differential tests](development-plan.md#how-to-speed-things-up).
 
 ### Does a green GitHub Actions Check mean all 2,829 cases passed?
 

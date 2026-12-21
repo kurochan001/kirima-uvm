@@ -4,7 +4,10 @@
 
 Our goal is to finish the same verification work in less time on existing
 testbenches. We measure individual operations and complete testbenches
-separately to see where users can expect shorter runs.
+separately to see where users can expect shorter runs. Performance patches
+apply to [both the compatible and fix modes](development-plan.md#goal-and-the-two-modes),
+so they must keep the output, random results and execution order of the
+official release.
 
 ## Preliminary 32-bit packer experiment
 
@@ -56,25 +59,27 @@ includes bookkeeping remains open.
 Only the packer has preliminary measurements. We will prioritize operations
 by their share of the time spent in representative testbenches.
 
-| Area | Proposed change | Controls |
-|---|---|---|
-| `uvm_packer` | Copy common widths in one operation | Mixed widths, unaligned fields, capacity limits and bits remaining |
-| `uvm_config_db` and factory | Index hierarchy and type searches | Wildcards, precedence and lookups after configuration or override changes |
-| Register model (RAL) | Reduce repeated address translations and name searches | Nested maps, byte order, write masks and lookups after reconfiguration |
-| Sequences and phases | Reduce temporary allocations and waits | Arbitration under contention, callback order and end time |
-| Reporting | Avoid formatting suppressed messages | Severity changes, report catcher calls and error counts |
+| Area | Proposed change | Controls | How to show it matches the official release |
+|---|---|---|---|
+| `uvm_packer` | Copy common widths in one operation | Mixed widths, unaligned fields, capacity limits and bits remaining | Function equivalence with formal checks |
+| `uvm_config_db` and factory | Index hierarchy and type searches | Wildcards, precedence, lookups after configuration or override changes, access records and trace output | Differential tests of API call sequences |
+| Register model (RAL) | Reduce repeated address translations and name searches | Nested maps, byte order, write masks and lookups after reconfiguration | Function equivalence for calculations, differential tests for lookups |
+| Sequences and phases | Reduce temporary allocations and waits | Arbitration under contention, callback order, end time and random results | Whole-output comparison with three seeds |
+| Reporting | Avoid formatting suppressed messages | Severity changes, report catcher calls and error counts | Whole-output comparison |
+
+Fewer temporary objects can change the user's randomize results. Always check
+the [random stability](development-plan.md#what-counts-as-identical) condition.
 
 ## Measurement plan
 
 1. **Match the work.** Check behavior with [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests). Supplement isolated tests with a testbench that runs sequences, transfers and checks. Compare transfer counts, final state, diagnostics and simulation end time.
-2. **Isolate the change.** Keep behavior fixes identical and vary only the optimization. When comparing against the official release, test its defaults and, where applicable, its [existing caches](https://github.com/accellera-official/uvm-core#optional-register-block-search-optimization).
+2. **Isolate the change.** Use builds of the same mode and vary only the optimization. Measure mainly in the compatible mode, and also compare the fix mode before and after the same performance patch. When comparing against the official release, test its defaults and, where applicable, its [existing caches](https://github.com/accellera-official/uvm-core#optional-register-block-search-optimization).
 3. **Measure time and memory.** Follow the approach of [kirimasim-bench](https://github.com/kurochan001/kirimasim-bench) to record build time, simulation time, total wall time and peak resident memory. Fix the versions, commands, host configuration, seed, DPI mode, state model and thread count for each comparison. Retain individual trials, medians and ranges.
 4. **Check portability.** Repeat the comparison on another simulator. For joint changes with [kirimasim](https://github.com/kurochan001/kirimasim), measure the library and simulator changes separately and then together.
 
 ### Separating library and simulator effects
 
-For future joint changes, run four configurations with the same behavior
-fixes in each. The packer experiment above used a single simulator build.
+For future joint changes, run four configurations in the same mode. The packer experiment above used a single simulator build.
 
 | Library | Current kirimasim | Modified kirimasim |
 |---|---|---|

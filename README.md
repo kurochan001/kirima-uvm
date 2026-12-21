@@ -10,6 +10,9 @@ Kirima UVM is an independent project to improve both IEEE 1800.2-2020
 conformance and simulation speed for SystemVerilog testbenches that use
 the Universal Verification Methodology (UVM).
 Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
+We build two modes from the same source: a compatible mode that behaves like
+the official release but runs faster, and a fix mode that adds corrections
+toward the standard.
 
 **M2 MASK fixed.** [Patch 0002](patches/README.md) preserves the low byte when writing the high byte.
 The [Linux comparison](checks/mask.md) improved one case over [M1](checks/README.md).
@@ -27,6 +30,7 @@ used a different simulator build. No release or conformance claim yet.
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
 | What can formal verification check? | [How it fits with the other checks](docs/verification-guide.md#what-formal-checks-tell-us) · [M1 predicate model and UVM simulation](checks/README.md) · [M2 MASK](checks/mask.md) |
+| How do the compatible and fix modes differ? | [The two modes](docs/development-plan.md#goal-and-the-two-modes) · [Patch kinds and mode selection](docs/development-plan.md#patch-kinds-and-mode-selection) |
 | What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
 | When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
@@ -43,14 +47,24 @@ the same tests against the official release and each small change that
 brings behavior closer to a clear requirement. Where the standard admits
 more than one reading, we'll document the case for each and its impact on users.
 
-## Compatibility and performance
+## Compatible mode and fix mode
 
-We aim to keep existing testbenches working. When a correction changes
-observable behavior, we'll document the clause and the impact on users.
-We'll profile representative workloads and replace costly operations one
-at a time, keeping the public API and checking that results stay the same.
+| Mode | Behavior | How to use |
+|---|---|---|
+| Compatible mode | Same as the official release, including known defects. Only the run time drops | Default (no macro) |
+| Fix mode | Adds corrections toward the standard to the compatible mode | `KIRIMA_UVM_FIX_ALL` or a macro per task (proposed) |
 
-We'll first test portable SystemVerilog changes on multiple simulators.
+In the compatible mode we check that not only verdicts but the whole standard
+output, random results and execution order match the official release. When
+we speed up a function whose output depends only on its inputs, formal checks
+show that it matches the official function. In the fix mode we document the
+clause and the impact on users, and each correction can be enabled by its own
+macro. [0001](patches/0001-field-op-flags.patch) and
+[0002](patches/0002-field-write-mask.patch) are fix-mode patches. Mode
+selection arrives with stage C0 of the plan. Until then, comparisons use builds
+with the fix patches applied.
+
+We'll test portable SystemVerilog changes on multiple simulators.
 Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)
 can accelerate further. Our [32-bit packer experiment](docs/performance.md)
 shows why we measure both short tests and sustained workloads.
@@ -73,8 +87,10 @@ the generator expects. To repeat the simulation and rebuild the CSV, follow the
 
 ## Verification approach
 
-We use an independent test suite with expectations derived from the standard
-and plan to compare results across simulators. For each difference we record
+In the fix mode we use an independent test suite with expectations derived
+from the standard and compare results across simulators. In the compatible
+mode we run the same tests on the official release and the compatible build
+and check that the whole output is identical. For each difference we record
 the clause, test, library and simulator versions, and run settings, then check
 the implementation, possible interpretations, the test and the environment.
 

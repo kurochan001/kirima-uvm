@@ -2,13 +2,39 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**[M1 is complete](checks/README.md#full-suite). [M2 MASK is fixed](checks/mask.md). Next is ABORT.** In M0 the official release and an
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Next are C0, which both modes need, and ABORT in the fix mode.**
+In the fix mode, [M1 is complete](checks/README.md#full-suite) and [M2 MASK is fixed](checks/mask.md). In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
-The [development plan](docs/development-plan.md#milestones) gives the completion criteria.
+The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
 ![M0 checks the inputs. M1, M2 and M3 investigate 1, 45 and 262 cases respectively. The M4 rerun includes 73 cases reviewed in parallel from M0.](docs/diagrams/roadmap.svg)
 
-## First steps
+## Compatible-mode work
+
+The [development plan](docs/development-plan.md#compatible-mode) explains how we check that a build is identical to the official release.
+Compare speedups with the [measurement plan](docs/performance.md#measurement-plan) and track them separately from the 381 cases in the index.
+
+### C0 Mode selection
+
+- [ ] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names.
+- [ ] Add a mode option to `prepare_build.py` and record the mode and the enabled macros in the lock.
+- [ ] Add a tool that captures the whole standard output with another library and compares it after normalizing only the library directory name and temporary paths. Leave the suite unchanged.
+- [ ] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today.
+
+### C1–C3 Speedups
+
+- [x] Try 32-bit packing and unpacking on a temporary copy. Record the [preliminary results](docs/performance.md) and check the packed representation at all 32 offsets.
+- [ ] Choose representative testbenches and record build and simulation times, total wall time and peak resident memory. Select targets from the time breakdown and classify them as functions or stateful operations.
+- [ ] Make the packer experiment reproducible with a versioned workload, patch, commands and output checks. Add mixed widths and capacity boundaries.
+- [ ] Extract the packer function bodies mechanically from the official and faster versions and show with formal checks that they produce the same output for every input. Compare the extracted functions with the real ones in simulation.
+- [ ] Add a random-stability control. Confirm that it detects a trial build that creates one extra object inside the library.
+- [ ] Add differential tests that generate random sequences of config database and factory calls and compare return values and output between the builds. Add controls for access records and trace output.
+- [ ] Compare the portable change on kirimasim and a second simulator. Rerun the full suite in both modes before and after each performance patch.
+- [ ] Investigate any remaining simulator costs with kirimasim. Measure library-only, simulator-only and combined changes against the same baseline.
+
+## Fix-mode work
+
+### Done in M0 and M1
 
 - [x] Match the existing official release run to the cause ledger and route 381 failures.
 - [x] Reproduce the `FLAGS` [PACK + UNPACK failure](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_pack_unpack_flags.sv) and [COPY + COMPARE control](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u05/test_field_op_rejects_combined_copy_compare_flags.sv) on the official release with the default seed and seeds 1 and 73.
@@ -19,18 +45,7 @@ The [development plan](docs/development-plan.md#milestones) gives the completion
 - [x] Change only the check in `uvm_field_op::set`. Confirm that both pairs increment the error count and that the two tests still accept `UVM_RECORD` and `UVM_SET` respectively after `flush()`.
 - [x] Save the full comparison and results for controls on a second simulator. Meet the M1 criteria before starting `MASK`.
 
-## Performance work
-
-Track these experiments separately from the 381 cases in the index.
-Use the [measurement plan](docs/performance.md#measurement-plan) for comparisons.
-
-- [x] Try 32-bit packing and unpacking on a temporary copy. Record the [preliminary results](docs/performance.md) and check the packed representation at all 32 offsets.
-- [ ] Make the packer experiment reproducible with a versioned workload, patch, commands and output checks. Add mixed widths and capacity boundaries.
-- [ ] Profile a representative testbench. Record build and simulation times, total wall time and peak resident memory. Use the profile to choose the next optimization.
-- [ ] Compare the portable change on kirimasim and a second simulator. Rerun the full suite on kirimasim with the same behavior fixes on both sides.
-- [ ] Investigate any remaining simulator costs with kirimasim. Measure library-only, simulator-only and combined changes against the same baseline.
-
-## Priorities and investigations
+### Priorities and investigations
 
 One CSV row represents one test case. Cases with the same classification and
 notes form a group. A `task` collects cases to investigate together. For example,
@@ -70,7 +85,9 @@ the 12 cases in the `FIFO` task share one note group.
 | R | `TEXT` | 11 | 9 | Compare conflicting declarations, prose and uses. Record which side follows the printed form. |
 | | Total | 381 | 207 | One assignment per test |
 
-## Working through a case
+### Working through a case
+
+Fix patches written after C0 use `` `ifdef `` blocks from the start. Also confirm that the compatible-mode build stays identical to the official release.
 
 1. Filter the CSV by `task` and `group`. Pick a representative case and a passing control. Split cases that share a note if they have different causes.
 2. Record the clause, rationale for the expectation, observation on the official release and evidence that would rule out alternative explanations. Leave decisions open where human review is needed.

@@ -2,34 +2,129 @@
 
 [日本語](development-plan.ja.md) · [Motivation](../README.md) · [Work list](../TODO.md) · [Failure analysis](failures.md) · [Performance](performance.md)
 
-## Goal and approach
+## Goal and the two modes
 
-We will investigate questions that surfaced while writing tests by comparing
-the clause, a reproducer and the implementation. Starting from Accellera UVM
-2020.3.2, we aim to follow IEEE 1800.2-2020 more closely and reduce the time
-it takes to run existing testbenches. Our first development
-build should demonstrate one change from the official release and a reproducible
-comparison showing its effect.
+Starting from Accellera UVM 2020.3.2, Kirima UVM builds a library in two modes
+from the same source. The compatible mode is a drop-in replacement that makes
+existing testbenches run faster. The fix mode checks behavior against
+IEEE 1800.2-2020 and supports reports to the upstream project. We adopted this
+two-mode plan on 21 December 2026.
 
-The proposed first approach pins the [official archive and hashes](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)
-and maintains an ordered set of small patches here. Rebuild A from the official
+| Mode | Aim | Reference for correct behavior | How to enable | Patches included |
+|---|---|---|---|---|
+| Compatible mode | Keep every observable behavior of the official release, including known defects, and only reduce run time | Output of the official release under the same conditions | Default (no macro) | Performance patches |
+| Fix mode | Add behavior corrections that follow the standard to the compatible mode | Expectations derived from the clauses of the standard | `KIRIMA_UVM_FIX_ALL`, or `KIRIMA_UVM_FIX_<task>` per task (for example `KIRIMA_UVM_FIX_FLAGS`) | Performance and fix patches |
+
+Because the compatible mode takes the official release itself as the
+reference, it can progress even where readings of the standard differ. In the
+fix mode we investigate questions that surfaced while writing tests by
+comparing the clause, a reproducer and the implementation. The macro names are
+proposals and will be settled in C0.
+
+For now we pin the [official archive and hashes](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)
+and maintain an ordered set of small patches here. Rebuild A from the official
 release and B from a separate working copy with the patches applied. For each
-patch record the clause, test IDs, compatibility impact, related upstream report
-and conditions for removal. When an upstream update resolves a difference on A,
-rerun the controls and full comparison before retiring the patch.
+patch record its kind, the clause or the operation it speeds up, test IDs,
+compatibility impact, related upstream report and conditions for removal. When
+an upstream update resolves a difference on A, rerun the controls and full
+comparison before retiring the fix.
 
-## Compatibility and performance
+## Patch kinds and mode selection
 
-1. **Preserve existing uses.** Exercise public APIs, macros and representative testbenches unchanged. Record any reliance on Accellera extensions separately.
-2. **Resolve differences against the standard.** When compatibility and a clear requirement conflict, document the clause, old and new behavior and any migration steps. Keep disputed readings open.
-3. **Optimize one operation at a time.** Profile the workload and replace the costly part in portable SystemVerilog. Keep behavior corrections and performance changes in separate patches so each effect can be measured independently.
-4. **Compare across simulators.** Measure the same workload before and after each optimization on kirimasim and, where supported, a second simulator. Report the change within each simulator and note any slowdowns.
-5. **Explore joint optimization with kirimasim.** Once we know where time is still spent, evaluate simulator changes such as native execution of frequent operations. Keep the portable path and compare both paths with the same tests.
+Patches form one numbered sequence in the order of application. The header
+states the kind, and a fix patch also names its macro.
+
+| Kind | Behavior | How it is written | Modes |
+|---|---|---|---|
+| Performance patch | Same as the official release, including output, random results and execution order | Replaces official code | Both |
+| Fix patch | Changed to follow the standard | Wraps the change in `` `ifdef KIRIMA_UVM_FIX_<task> `` and keeps the official code when the macro is undefined | Fix mode only |
+
+- **Selecting the mode for comparison builds.** We keep the suite's runners and tests unchanged, so a run cannot add macros. Add a mode option to [`prepare_build.py`](../tools/prepare_build.py). In the fix mode it writes a settings file that defines the macros into the library, and the lock records the mode and the enabled macros.
+- **Existing patches.** [0001](../patches/0001-field-op-flags.patch) and [0002](../patches/0002-field-write-mask.patch) are fix patches. C0 rewrites them in the `` `ifdef `` form.
+- **Patches that touch the same code.** When a performance patch changes a function that a fix patch also changes, either speed up both branches of the `` `ifdef `` or leave both in the official form. For example, in `src/reg/uvm_reg_map.svh` the MASK, MAP and ENDIAN fixes may overlap with RAL performance work.
+
+Check builds of both modes against these criteria each time a patch is added.
+
+| Added patch | Compatible-mode build | Fix-mode build |
+|---|---|---|
+| Performance patch | Identical to the official release on every test, including the whole output | Identical to the fix mode before the patch on every test, including the whole output |
+| Fix patch | Still identical to the official release on every test | The target tests now pass and the other verdicts and reasons are unchanged |
+
+## Compatible mode
+
+### What counts as identical
+
+The compatible mode rejects a change if any output or random result differs,
+even when the verdicts agree. We compare the following.
+
+| Observation | What must match | Main check |
+|---|---|---|
+| Verdicts and reasons | Verdicts of all 2,829 tests and the reasons the runner records | `--identical` in [`compare_runs.py`](../tools/compare_runs.py) |
+| Whole standard output | Message text, order, severity and time, printer tables and the final report summary | Whole-output comparison |
+| Random results | Results of randomize with the same seed | Whole-output comparison with the default seed and seeds 1 and 73 |
+| Execution order | The number of waits such as `#0` and the order in which waits resolve | Whole-output comparison and controls that record the order |
+| Side effects | Config database access records and trace output, values of `get_inst_id` and instance counts | Targeted controls |
+
+The whole-output comparison normalizes only the library directory name and
+temporary paths. The suite's [`full_output.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/full_output.py)
+compares the output of two simulators with the same library and cannot select
+another library. We will add a tool here that captures the output with a
+substituted lock in the same way as [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py).
+The suite stays unchanged.
+
+**Random stability.** In SystemVerilog, the random number generator of an
+object or process is seeded from the generator of the thread that creates it.
+If library code running in a user's thread changes how many objects or
+processes it creates, or how often it calls a random function, or the order
+of these steps, the user's randomize results change even with the same seed.
+One extra cache object can be enough. As a rule we keep these counts and their
+order. Where that is not possible, restore the thread's random state with
+`get_randstate` and `set_randstate` of `process` and confirm it with a control.
+
+### How to speed things up
+
+1. **Measure.** Profile representative testbenches and pick the operations with the largest share of the run time.
+2. **Classify.** Separate functions whose output depends only on their inputs from operations with state or execution order. The two need different checks.
+3. **Show functions equivalent with formal checks.** Place the official function next to the faster one and show that they produce the same output for every input.
+   The official function is the reference, so no reference formula is needed and its defects are part of the expected behavior. A counterexample is an input where the faster version differs.
+   - Extract both function bodies mechanically from the source. A hand-copied model cannot show that it matches the official code, as with the [old MASK formula](verification-guide.md#did-the-formal-checks-detect-the-errors-in-the-official-release).
+   - Give the extracted function and the real one inside the library the same random inputs and compare the outputs in simulation. This confirms that extraction did not change the meaning.
+   - Record any conditions reduced to make the problem solvable, such as buffer length. Check with both kirimasim-formal and kirimasim-formal-native.
+   - Candidates are `pack_field_int` and `unpack_field_int` of the packer, the byte enable, address and byte order calculations of the register layer, and mirror prediction for each access policy.
+4. **Check stateful and ordered operations with differential tests.** Examples are indexed config database and factory lookups, skipping string formatting for messages that are not printed, phase and objection waits and sequencer arbitration.
+   Classes, strings and scheduling are involved, so these are not targets for formal checks.
+   - Compare the whole output of the full suite with three seeds.
+   - Generate random sequences of API calls, run them on both builds and compare return values and output. Examples are config database `set` and `get` with wildcards, and factory overrides and creation.
+   - Check side effects that return values do not show with controls. For example, caching a lookup result and skipping `read` changes the access records and the `+UVM_CONFIG_DB_TRACE` output.
+5. **Decide.** Accept a change when verdicts, reasons and the whole output are identical on every test and the run time drops beyond run-to-run variation. A single difference rejects it.
+6. **Work with kirimasim.** Once we know where time is still spent, evaluate simulator changes such as native execution of frequent operations. Keep the portable path and check both paths against the same criteria.
+
+## Fix mode
+
+1. **Resolve differences against the standard.** Correct places where a clear requirement and the official behavior disagree with fix patches. Document the clause, old and new behavior and the impact on users. Keep disputed readings open.
+2. **Check one change at a time.** Reproduce the difference on the official release, then confirm that the fix patch makes the target pass and leaves the other verdicts and reasons unchanged. Also confirm that removing the patch restores the difference.
+3. **Show the range of the difference with formal checks.** Model the decision rule and compare it with a reference formula that states the requirement independently. Also check, for every input, where the fix changes the answer (`ap_rule` and `ap_delta` in [M1 FLAGS](../checks/README.md)).
+4. **Make each fix selectable.** Users can enable only the fixes they need, and the compatible mode is unaffected.
 
 ## Milestones
 
-Dates remain open. Move on when the completion criteria are met. Start reviewing
-interpretations and execution conditions alongside M0.
+Dates remain open. Move on when the completion criteria are met. M0 is shared
+by both modes. C0 comes first. After it, compatible-mode stages C1–C4 and
+fix-mode stages M2–M4 proceed in parallel.
+
+### Compatible-mode stages
+
+| Stage | Work | Completion criteria |
+|---|---|---|
+| C0 Mode selection | Rewrite 0001 and 0002 in the `` `ifdef `` form. Add a mode option to `prepare_build.py`. Add a tool that captures and compares the whole output with another library | A build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests. A fix-mode build has the same verdicts and reasons as 0001 + 0002 today (2,281 passes) |
+| C1 Baseline and targets | Choose representative testbenches and measure the baseline time and memory. Select targets from the time breakdown and classify them as functions or stateful operations | Each target has its share of time, its class and its checks |
+| C2 Faster functions | Start with the packer, then the register calculations | Each patch records the equivalence result with any reduced conditions, the extraction check and an identical whole output on every test |
+| C3 Faster stateful operations | Investigate the config database and factory, reporting, then phases and sequences | The whole output is identical with three seeds. Differential tests and side-effect controls show no difference |
+| C4 Compatible build evaluation | Summarize time and memory by workload and simulator. Also measure the fix mode | Another developer can reproduce the patch sequence and comparison. The checked and unchecked scope is documented. Decide on publication separately |
+
+### Fix-mode stages
+
+Start reviewing interpretations and execution conditions alongside M0.
 
 | Stage | Work | Completion criteria |
 |---|---|---|
@@ -38,6 +133,10 @@ interpretations and execution conditions alongside M0.
 | M2 Behavior | Investigate 45 P1 cases. Start with `MASK` and `ABORT`, then separate `FIFO`, `MAP`, `ENDIAN`, `EXCLUDE` and `VIRTUAL`. | Each test across the seven tasks has a change result or reason for deferral. Controls verify observable outcomes such as DUT state, bus activity, mirrors and callback order. |
 | M3 APIs and features | Investigate 262 P2 cases, starting with 27 API cases, then 38 remaining build cases and 197 functional cases. | Track runtime differences exposed after compilation. Record compatibility with existing calls and examples following the standard. Give each ID a conclusion or next discriminating experiment. |
 | M4 Development build evaluation | Rerun the full set, including the 73 parallel review cases (R). Document clause coverage, gaps and known limitations. | Another developer can reproduce the patch sequence and comparison. Each change has a rationale and controls. Unsupported cases, open questions and regressions are individually visible. Decide on publication separately. |
+
+Fix patches written after C0 (from M2 on) use the `` `ifdef `` form from the
+start. At every stage, confirm that the compatible-mode build stays identical
+to the official release.
 
 **M0 result, 21 December 2026.** The unpatched B had the official hash. Its
 verdicts and reasons matched A on all 2,829 tests. A also matched the
@@ -51,12 +150,6 @@ In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
 set order and rerun all three tasks after each one.
 
 [The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged and remain open.
-
-### Performance work alongside M0–M4
-
-- **M0–M1.** Record baseline timings alongside the correctness checks. Keep `FLAGS` as the first behavior change. The [packer experiment](performance.md) is a separate investigation.
-- **M2–M3.** Profile representative testbenches and select the next operation by its share of elapsed time. Compare builds that differ only by the optimization, with the same behavior fixes in both. Recheck the full suite and the affected controls.
-- **M4.** Publish measurements by workload and simulator with the development build evaluation. Distinguish portable gains, kirimasim-specific gains and unmeasured cases. Include timing variation and memory costs.
 
 ### What M1 should show
 
@@ -104,14 +197,20 @@ and recorded reasons were identical, including 170 unsupported tests.
 
 ## Comparison and acceptance criteria
 
+These conditions apply to both modes. The criteria for each mode follow the
+table in [Patch kinds and mode selection](#patch-kinds-and-mode-selection).
+
 - **Independent evaluation.** Use the [suite runner](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_kirimasim.py) unchanged for A. It checks the official library hash when writing JSON, so run B with the same runner through the suite's [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/run_with_uvm.py) and a separate lock file. [`prepare_build.py`](../tools/prepare_build.py) creates B and records in that lock a version name different from A, the `content_sha256` and file count of B, and the applied patches with their hashes. Compare the results with [`compare_runs.py`](../tools/compare_runs.py). Keep the external suite's runners, lock and expectations intact.
 - **Separate DPI procedure.** `run_with_uvm.py` supports the standard kirimasim, iverilog and Verilator runners, not the suite's dedicated DPI runners. Prepare a way to run B with DPI enabled before investigating the `DPI` task.
 - **Matched conditions.** Hold test IDs, inputs, judging rules, simulator, options, seed, DPI and timeout constant between A and B. Record runner, library and binary fingerprints. Separate the default seed from seeds 1 and 73 and keep DPI variants distinct.
 - **Multiple environments.** Run the full suite on kirimasim. Compare eligible two-state targets and controls on Verilator 5.054. Test four-state and DPI-dependent cases separately in capable environments. Identify untested conditions.
-- **Per-test transitions.** Reject missing inputs, a match turning into a failure or unsupported result, new internal errors and rejections for the wrong reason. Track failures that become unsupported or fail differently. Report known differences as observed. Count only failures that now meet expectations as fixes.
-- **Performance changes.** Check that the same work completes with the same observable results, including diagnostics, callback order and simulation time where specified. Accept a speedup only when repeated runs show a gain beyond run-to-run variation. Investigate regressions and report trade-offs using the [measurement procedure](performance.md#measurement-plan).
+- **Per-test transitions.** In the fix mode, reject missing inputs, a match turning into a failure or unsupported result, new internal errors and rejections for the wrong reason. Track failures that become unsupported or fail differently. Report known differences as observed. Count only failures that now meet expectations as fixes. In the compatible mode, accept no change at all.
+- **Performance changes.** Accept a speedup only when repeated runs show a gain beyond run-to-run variation. Investigate regressions and report trade-offs using the [measurement procedure](performance.md#measurement-plan).
 
 ## When to defer a decision
+
+Defer a decision in the fix mode in the following cases. The compatible mode
+takes the official behavior as its reference and is not held up by them.
 
 - For **67 interpretation cases**, use `PACK`, `READ` and `TEXT` to record competing readings, clauses, discriminating cases and compatibility effects. Keep the `ai` status until a person checks the wording. Record test concerns separately.
 - For **six DPI or documented deviation cases**, check supported configurations and upstream choices. Document conditions that explain a difference. Review the impact of any proposed default change.
@@ -119,16 +218,20 @@ and recorded reasons were identical, including 170 unsupported tests.
 
 ## Maintenance and publication
 
-After M2, review the effort to reapply patches on upstream updates, dependencies
-between changes and effects on existing users. Decide whether to keep patches
-or maintain an imported source tree.
+After M2 and C2, review the effort to reapply patches on upstream updates,
+dependencies between changes, the readability cost of `` `ifdef `` blocks and
+effects on existing users. Decide whether to keep patches or maintain an
+imported source tree.
 
 The [project license](../LICENSE) covers our contributions. Patches live in
 [`patches/`](../patches/README.md). The lines they contain from the official
 release stay under its license, `Apache-2.0` without the LLVM exception. This
 repository is public, so before pushing each patch, check that the official
 license files are included and that modified files are identified. Decide
-separately whether to distribute a modified library.
+separately for each mode whether to distribute a modified library and to what
+extent.
 
 Report the tested edition, clauses and gaps. A pass rate alone cannot establish
-conformance to the whole standard.
+conformance to the whole standard. Likewise, compatible-mode results show that
+the output was identical for the tests and seeds checked, not for every
+testbench.
