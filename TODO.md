@@ -19,11 +19,16 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 - [ ] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names.
 - [ ] Add a mode option to `prepare_build.py` and record the mode and the enabled macros in the lock.
 - [ ] Add a tool that captures the whole standard output with another library and compares it after normalizing only the library directory name and temporary paths. Leave the suite unchanged.
+- [ ] Recheck the relevant files in the 2020.3.2 source. Build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class.
+- [ ] Add probes that record the random state, instance count and wake-up order at fixed points, and derived classes that log calls to virtual methods.
+- [ ] Check automatically that the message macro lines in each patched file match the official release.
+- [ ] Confirm that three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are detected by the whole-output comparison or the probes.
 - [ ] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today.
 
 ### C1–C3 Speedups
 
 - [x] Try 32-bit packing and unpacking on a temporary copy. Record the [preliminary results](docs/performance.md) and check the packed representation at all 32 offsets.
+- [ ] Make the eight [decisions to make first](docs/development-plan.md#decisions-to-make-first).
 - [ ] Choose representative testbenches and record build and simulation times, total wall time and peak resident memory. Select targets from the time breakdown and classify them as functions or stateful operations.
 - [ ] Make the packer experiment reproducible with a versioned workload, patch, commands and output checks. Add mixed widths and capacity boundaries.
 - [ ] Extract the packer function bodies mechanically from the official and faster versions and show with formal checks that they produce the same output for every input. Compare the extracted functions with the real ones in simulation.

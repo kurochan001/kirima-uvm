@@ -41,6 +41,7 @@ states the kind, and a fix patch also names its macro.
 
 - **Selecting the mode for comparison builds.** We keep the suite's runners and tests unchanged, so a run cannot add macros. Add a mode option to [`prepare_build.py`](../tools/prepare_build.py). In the fix mode it writes a settings file that defines the macros into the library, and the lock records the mode and the enabled macros.
 - **Existing patches.** [0001](../patches/0001-field-op-flags.patch) and [0002](../patches/0002-field-write-mask.patch) are fix patches. C0 rewrites them in the `` `ifdef `` form.
+- **Keep line numbers.** Message macros embed `__FILE__` and `__LINE__`, and the output shows `file(line)`. For example, each `+UVM_CONFIG_DB_TRACE` line points to a fixed line of the implementation file, so adding one line before it changes the whole output. A patch keeps the number of lines in the range it replaces, or places new code in a separate file included from an existing line. Check automatically that the message macro lines in each patched file match the official release. Fix patches with `` `ifdef `` blocks follow the same rule.
 - **Patches that touch the same code.** When a performance patch changes a function that a fix patch also changes, either speed up both branches of the `` `ifdef `` or leave both in the official form. For example, in `src/reg/uvm_reg_map.svh` the MASK, MAP and ENDIAN fixes may overlap with RAL performance work.
 
 Check builds of both modes against these criteria each time a patch is added.
@@ -64,6 +65,10 @@ even when the verdicts agree. We compare the following.
 | Random results | Results of randomize with the same seed | Whole-output comparison with the default seed and seeds 1 and 73 |
 | Execution order | The number of waits such as `#0` and the order in which waits resolve | Whole-output comparison and controls that record the order |
 | Side effects | Config database access records and trace output, values of `get_inst_id` and instance counts | Targeted controls |
+| Instance ID sequence | The number and order of all `uvm_object` constructions, including temporaries inside regions where the random state is restored. They appear as `@id` in printer output and as `COMP_<n>` for unnamed components | Probes (`get_inst_count()`) |
+| Seed function calls | The number and order of `uvm_create_random_seed` calls per (name, type name). The same key returns a different seed on each call | Probes and whole-output comparison |
+| Calls into user code | Count, order and arguments of calls to overridable virtual methods (`get_full_name`, `get_type_name`, `phase_started` and others), callbacks and report catchers | Derived classes that log hooks |
+| Message line numbers | The `file(line)` shown in library messages | Automatic check of macro lines after patching and whole-output comparison |
 
 The whole-output comparison normalizes only the library directory name and
 temporary paths. The suite's [`full_output.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tools/full_output.py)
@@ -77,13 +82,29 @@ object or process is seeded from the generator of the thread that creates it.
 If library code running in a user's thread changes how many objects or
 processes it creates, or how often it calls a random function, or the order
 of these steps, the user's randomize results change even with the same seed.
-One extra cache object can be enough. As a rule we keep these counts and their
-order. Where that is not possible, restore the thread's random state with
-`get_randstate` and `set_randstate` of `process` and confirm it with a control.
+One extra cache object can be enough. We keep not only these counts and their order but also the class of each
+object, because simulators differ in which classes advance the random state on
+`new` and by how much (kirimasim on every object, Verilator only for classes
+that use randomization). We therefore do not replace a temporary object with a
+lighter class, and do not imitate a `new` with a dummy `$urandom`. The only
+portable compensation is restoring the thread's random state with
+`get_randstate` and `set_randstate` of `process`, which the official release
+itself uses. It restores only the thread's random state, not instance IDs,
+the seed function's state or scheduling, and it is no reason to remove a
+`new` that the official release performs unprotected. Build caches from
+non-class data such as associative arrays, queues, structs and strings, and
+add no objects or random calls to the static initialization of `uvm_pkg`.
+
+**Scheduling.** Keep, for each process, its sequence of blocking statements
+(`#0`, `@`, `wait`, NBA waits), the order of event triggers and of writes to
+awaited variables, and the number and creation order of forks. Removing forks,
+merging waits or deferring objection propagation can change the order in
+which user processes resume even at the same time, so the compatible mode
+rejects them.
 
 ### How to speed things up
 
-1. **Measure.** Profile representative testbenches and pick the operations with the largest share of the run time.
+1. **Measure.** Profile representative testbenches and pick the operations with the largest share of the run time. Measure the simulation stage separately rather than the total time including compilation.
 2. **Classify.** Separate functions whose output depends only on their inputs from operations with state or execution order. The two need different checks.
 3. **Show functions equivalent with formal checks.** Place the official function next to the faster one and show that they produce the same output for every input.
    The official function is the reference, so no reference formula is needed and its defects are part of the expected behavior. A counterexample is an input where the faster version differs.
@@ -98,6 +119,32 @@ order. Where that is not possible, restore the thread's random state with
    - Check side effects that return values do not show with controls. For example, caching a lookup result and skipping `read` changes the access records and the `+UVM_CONFIG_DB_TRACE` output.
 5. **Decide.** Accept a change when verdicts, reasons and the whole output are identical on every test and the run time drops beyond run-to-run variation. A single difference rejects it.
 6. **Work with kirimasim.** Once we know where time is still spent, evaluate simulator changes such as native execution of frequent operations. Keep the portable path and check both paths against the same criteria.
+   The library cannot make the official random-state save and restore or its temporary objects cheaper, so simulator cooperation is the main way to raise the limit of the compatible mode.
+   Candidates are reusing a precompiled UVM package, saving and restoring the random state without building strings, deterministic per-function profiles, and native implementations of pure functions matched by a digest of their bodies.
+
+Keep one candidate per patch and add them in the order below. Profiling may change what goes into each step.
+
+| Order | Kind | Example candidates |
+|---|---|---|
+| 1 | Stateless early returns that give the official result when nothing is configured | Report verbosity, action and file resolution, empty factory overrides, empty checks for events and locks |
+| 2 | Pure function replacements, checked for formal equivalence | Classifying and matching config database scope expressions, a table-driven `uvm_oneway_hash` |
+| 3 | Stateful caches that need invalidation rules and differential tests | Factory lookup results per requested type, removing linear scans in config database `set` and indexing scopes, phase child traversal order |
+| 4 | Simulator cooperation | The candidates in step 6 |
+
+The candidates were investigated in the research report "Kirima UVM 互換モード 高速化作戦" of 21 December 2026 (static analysis of the 2020.3.1 source, not measured).
+
+### Decisions to make first
+
+These decisions affect which candidates are acceptable. Make them by C1.
+
+1. Whether calls to overridable virtual methods count as observable. We recommend that they do. A change may only reduce one or more calls to exactly one.
+2. Whether fast paths are limited to the factory, resources and report handlers that the library itself creates. We recommend this. User-derived classes and custom implementations take the official path.
+3. Whether user code that writes public or protected internal members directly (resource name and type tables, callback pools and others) is within the compatibility scope. If not, document it as a limitation.
+4. Which build configurations to compare (`UVM_NO_DPI` and DPI, `CONFIG_STRICT`, the regex cache and others).
+5. How to keep line numbers (same line count, inclusion from a separate file, or restoring with `` `line ``).
+6. Whether to allow advancing the instance counter at the same place when a temporary object is removed. This would add a small function to `uvm_object`.
+7. No simulator-specific branches in the library.
+8. Only changes with no observable difference even when enabled by default go into the compatible mode. Anything that may differ goes into the fix mode or behind an explicit switch.
 
 ## Fix mode
 
@@ -116,8 +163,8 @@ fix-mode stages M2–M4 proceed in parallel.
 
 | Stage | Work | Completion criteria |
 |---|---|---|
-| C0 Mode selection | Rewrite 0001 and 0002 in the `` `ifdef `` form. Add a mode option to `prepare_build.py`. Add a tool that captures and compares the whole output with another library | A build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests. A fix-mode build has the same verdicts and reasons as 0001 + 0002 today (2,281 passes) |
-| C1 Baseline and targets | Choose representative testbenches and measure the baseline time and memory. Select targets from the time breakdown and classify them as functions or stateful operations | Each target has its share of time, its class and its checks |
+| C0 Mode selection and groundwork | Rewrite 0001 and 0002 in an `` `ifdef `` form that keeps line numbers. Add a mode option to `prepare_build.py`. Add a tool that captures and compares the whole output with another library. Recheck the relevant files in the 2020.3.2 source and build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class. Add probes that record the random state, instance count and wake-up order at fixed points | A build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests. A fix-mode build has the same verdicts and reasons as 0001 + 0002 today (2,281 passes). Three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are each detected by the whole-output comparison or the probes |
+| C1 Baseline and targets | Choose representative testbenches and measure the baseline time and memory. Add small workloads that vary the number of components, items, objection depth, config database and factory entries and messages. Select targets from the time breakdown and classify them as functions or stateful operations. Make the [decisions listed above](#decisions-to-make-first) | Each target has its share of time, its class and its checks. It is known whether fixed costs or costs proportional to counts dominate |
 | C2 Faster functions | Start with the packer, then the register calculations | Each patch records the equivalence result with any reduced conditions, the extraction check and an identical whole output on every test |
 | C3 Faster stateful operations | Investigate the config database and factory, reporting, then phases and sequences | The whole output is identical with three seeds. Differential tests and side-effect controls show no difference |
 | C4 Compatible build evaluation | Summarize time and memory by workload and simulator. Also measure the fix mode | Another developer can reproduce the patch sequence and comparison. The checked and unchecked scope is documented. Decide on publication separately |
