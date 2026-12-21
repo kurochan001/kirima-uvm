@@ -133,31 +133,73 @@ The PACK + UNPACK miss appeared in 2020.3.2. [In 2020.3.1 that pair also
 raised the error count](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/docs/uvm-findings.md#a-combination-of-flags-that-stops-raising-an-error-in-202032).
 [Operation bits](development-plan.md#what-m1-should-show) · [Measurements and reproduction](../checks/README.md)
 
-## How formal checks help compare against the official release
+## What formal checks tell us
+
+Simulation checks only the inputs a test supplies: 256 calls for FLAGS
+above and seven controls for MASK. A formal check extracts just the
+decision rule into a small model and examines every possible input at once.
+The standard of correctness is a reference rule that restates the
+requirement of the standard in a different form. We compare both the
+patched rule and the official rule against it.
 
 ```mermaid
 flowchart TD
-    R["Define the expected behavior"] --> P["Model the decision rule"]
-    R --> S["Exercise the same case in UVM"]
-    P --> T["Inspect counterexamples and covers in both tools"]
-    S --> U["Observe the bus, readback and reports"]
-    T --> V["Compare predictions with observations"]
-    U --> V
-    V --> W["Compare verdicts and reasons for all 2,829 tests"]
+    S["Requirement of the standard"] --> R["Reference rule"]
+    R --> Q{"Does it match the reference for every input?"}
+    P["Patched rule"] --> Q
+    O["Official rule"] --> Q
+    Q -->|"Patched"| OK["Matches ・ no violation"]
+    Q -->|"Official"| NG["Mismatch ・ concrete failing inputs"]
 ```
 
-| Method | Observations | Scope |
-|---|---|---|
-| kirimasim-formal (CaDiCaL) and kirimasim-formal-native (slang + Z3) | Each reported BOUNDED_SAFE for two FLAGS and three MASK assertions, and reached four covers per model | Decision rules at depth 2. Whole-library equivalence is outside scope |
-| kirimasim 0.7.0 and Verilator 5.054 | Both agreed on 256 FLAGS calls and the MASK high-byte write | Real library and testbench behavior for those cases |
-| Additional kirimasim checks | Two of seven MASK controls passed with 0001 only and all seven passed after 0002. Not run on the official release | Boundary cases and data placement outside the full suite |
-| Full kirimasim comparison | Checked for changes to other tests | Verdicts and reasons with matching IDs, inputs and judging settings |
+This helps the comparison with the official release in two ways. It finds
+concrete inputs where the official rule is wrong without writing a test for
+each one. It also confirms, across every input, exactly which inputs the
+fix changes.
 
-A **counterexample** gives specific inputs that violate an assertion.
-Restoring the old MASK formula produced counterexamples for all three
-assertions in both tools. A **cover witness** shows that a scenario is
-reachable in the model. For example, showing that a high-byte-only write
-can occur is separate from checking that every such write preserves the low byte.
+| Item | Inputs examined | Patched rule | Official rule |
+|---|---|---|---|
+| FLAGS | Every value of the low 20 flag bits (about 1.05 million) | Reports an error only when two or more operations are selected | Misses only multiple operations without COPY, such as `0xc00` (UNPACK + SET). The fix changes the answer for those inputs only |
+| MASK | Every combination of byte offset 0–7, shift 0–63, width 1–64 bits, byte lane 0–31 and the stored and incoming byte values | Enables only bytes that overlap the field and keeps every other byte | Gives inputs that enable an extra byte and inputs that leave a needed byte disabled |
+
+For MASK, the official rule is an old formula written to mimic the official
+calculation. It gives the same masks as the 0001-only measurements in all
+seven controls. Both models gave the same results with kirimasim-formal
+(CaDiCaL 3.0.1) and kirimasim-formal-native (slang 12.2.0, Z3 5.3.3).
+
+### Other checks cover what the models leave out
+
+The models contain only the decision rules, so three checks divide the work.
+
+| Check | Question it answers | What it cannot show alone |
+|---|---|---|
+| Formal check | Is the rule correct for every input? Where is the official rule wrong? | Execution of UVM classes, data reordering, adapter and bus behavior |
+| Simulation (kirimasim 0.7.0, Verilator 5.054) | Does the real library behave as the model predicts? | Behavior for inputs that were not tried |
+| Full comparison (2,829 tests) | Did the fix change the result of any other test? | Effects on features that no test covers |
+
+For FLAGS, the error counts predicted from the decision rules (126 for the
+official release and 240 for the patch) matched both simulators. The MASK
+model, however, assumes that the write data is already aligned. When only
+the mask had been fixed, the `4` written to [11:4] landed in [15:12].
+Simulation found that problem, not the model.
+
+### Reading the results
+
+- BOUNDED_SAFE means that no violation was found up to the given depth.
+  These models have no state, so a depth-2 check examines every input
+  value. With the patched rules, both FLAGS assertions and all three MASK
+  assertions were BOUNDED_SAFE.
+- A counterexample gives specific inputs that violate an assertion.
+  Replacing the patched rule with the official rule produced a
+  counterexample for every assertion in both FLAGS and MASK. This also
+  shows that the checks can catch the error.
+- A cover checks whether a scenario can occur in the model. For FLAGS, the
+  model reached PACK + UNPACK (`0x500`), where the official rule misses the
+  error and the patch reports it. An assertion about a scenario that can
+  never occur would pass without meaning anything.
+
+See the [glossary](glossary.md#formal-verification) for terms, and [M1 FLAGS](../checks/README.md)
+and [M2 MASK](../checks/mask.md) for the models and how to run them.
 
 ## Reading the full comparison
 

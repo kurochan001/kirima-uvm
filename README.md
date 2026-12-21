@@ -26,7 +26,7 @@ used a different simulator build. No release or conformance claim yet.
 | How can a correct mirror hide a corrupted register? | [Visual guide to MASK, FLAGS and the full comparison](docs/verification-guide.md) |
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
-| What can formal verification check? | [M1 predicate model and UVM simulation](checks/README.md) · [M2 MASK](checks/mask.md) |
+| What can formal verification check? | [How it fits with the other checks](docs/verification-guide.md#what-formal-checks-tell-us) · [M1 predicate model and UVM simulation](checks/README.md) · [M2 MASK](checks/mask.md) |
 | What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
 | When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |

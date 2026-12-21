@@ -24,7 +24,7 @@ UVM（Universal Verification Methodology）ライブラリの独立開発プロ�
 | ミラーは正しいのに DUT の値が壊れるのはなぜか | [図で読む MASK・FLAGS と全件比較](docs/verification-guide.ja.md) |
 | 公式版でどんな差が出たか | [測定結果の内訳](docs/failures.ja.md) · [381件の CSV](docs/failures.csv) |
 | 1件の差をどう調べるか | [CSV の読み方](docs/failures.ja.md#csv-の読み方) → [操作フラグのビット図](docs/development-plan.ja.md#m1-で何を確かめるか) |
-| フォーマル検証で何が分かるか | [M1 の判定式モデルと実ライブラリの検査](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) |
+| フォーマル検証で何が分かるか | [図で読む役割分担](docs/verification-guide.ja.md#フォーマル検証で何が分かるか) · [M1 の判定式モデルと実ライブラリの検査](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) |
 | 何から着手し、何をもって完了とするか | [作業一覧](TODO.ja.md) · [開発計画と完了条件](docs/development-plan.ja.md#開発の順序) |
 | パッカーの高速化はどんな条件で効いたか | [処理時間の比較と測定条件](docs/performance.ja.md) |
 | 手元で結果を確認するには | [オフラインの検査](#オフラインの検査) · [シミュレーションの再現方法](docs/failures.ja.md#再現方法) |
