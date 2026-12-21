@@ -190,13 +190,44 @@ Simulation found that problem, not the model.
   value. With the patched rules, both FLAGS assertions and all three MASK
   assertions were BOUNDED_SAFE.
 - A counterexample gives specific inputs that violate an assertion.
-  Replacing the patched rule with the official rule produced a
-  counterexample for every assertion in both FLAGS and MASK. This also
-  shows that the checks can catch the error.
+  [The next section](#did-the-formal-checks-detect-the-errors-in-the-official-release)
+  describes the counterexamples for the official rules.
 - A cover checks whether a scenario can occur in the model. For FLAGS, the
   model reached PACK + UNPACK (`0x500`), where the official rule misses the
   error and the patch reports it. An assertion about a scenario that can
   never occur would pass without meaning anything.
+
+### Did the formal checks detect the errors in the official release?
+
+Yes. The checks ran on models that restate the official decision rules,
+not on the official source itself. When the patched rule was replaced with
+the official rule, every FLAGS and MASK assertion FAILED in both tools and
+produced counterexamples.
+
+| Item | Official rule in the model | Result |
+|---|---|---|
+| FLAGS | A direct restatement of the official `flag_check & !$onehot(flag_check)` | Both assertions FAILED. The `ap_rule` counterexamples differed by tool: `0xc00` (UNPACK + SET) and `0x854` (COMPARE + PRINT + RECORD + SET) |
+| MASK | An old formula written to mimic the official calculation. It matches the measured masks in all seven controls | All three assertions FAILED, with counterexamples that enable an extra byte and others that leave a needed byte disabled |
+
+For FLAGS, the checks also show exactly where the official release is
+wrong. `ap_rule` shows that the patched rule follows the standard, and
+`ap_delta` shows that the official and patched rules differ only for
+multiple operations without COPY. So for every input, the official rule is
+wrong exactly for multiple operations without COPY and right otherwise.
+
+The old MASK formula was written by hand. It gives the measured masks in
+all seven controls, but we have not proven that it equals the official code.
+
+The formal checks also have limits.
+
+- Simulation in [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests)
+  found the problems first. We used the formal checks afterwards to find,
+  across every input, where each error occurs.
+- The MASK model assumes that the write data is already aligned, so it
+  cannot detect the [8:7] case where part of the value lands in bit 9. The
+  mask itself is correct for that input. The 0001-only simulation of the
+  seven controls found this error, and we infer that the official release
+  has it too. The data placement change in 0002 fixes it.
 
 See the [glossary](glossary.md#formal-verification) for terms, and [M1 FLAGS](../checks/README.md)
 and [M2 MASK](../checks/mask.md) for the models and how to run them.
