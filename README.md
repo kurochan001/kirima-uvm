@@ -52,7 +52,7 @@ more than one reading, we'll document the case for each and its impact on users.
 | Mode | Behavior | How to use |
 |---|---|---|
 | Compatible mode | Same as the official release, including known defects. Only the run time drops | Default (no macro) |
-| Fix mode | Adds corrections toward the standard to the compatible mode | `KIRIMA_UVM_FIX_ALL` or a macro per task (proposed) |
+| Fix mode | Adds corrections toward the standard to the compatible mode | `KIRIMA_UVM_FIX_ALL`, or `KIRIMA_UVM_FIX_<task>` per task |
 
 In the compatible mode we check that not only verdicts but the whole standard
 output, random results and execution order match the official release. When
@@ -60,9 +60,9 @@ we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
 macro. [0001](patches/0001-field-op-flags.patch) and
-[0002](patches/0002-field-write-mask.patch) are fix-mode patches. Mode
-selection arrives with stage C0 of the plan. Until then, comparisons use builds
-with the fix patches applied.
+[0002](patches/0002-field-write-mask.patch) are fix patches. Without a macro
+they compile the official code; see [how to select the mode](patches/README.md)
+and [the C0 checks](checks/compat.md).
 
 We'll test portable SystemVerilog changes on multiple simulators.
 Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)

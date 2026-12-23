@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tools.prepare_build import digest, prepare
+from tools.prepare_build import MODE_FILE, digest, prepare
 
 PATCH = """Clause: example
 
@@ -24,6 +24,24 @@ diff --git a/src/example.svh b/src/example.svh
 -{old}
 +{new}
  last
+"""
+
+MODE = """Kind: fix
+
+diff --git a/src/kirima/mode.svh b/src/kirima/mode.svh
+new file mode 100644
+--- /dev/null
++++ b/src/kirima/mode.svh
+@@ -0,0 +1,3 @@
++`ifndef KIRIMA_UVM_MODE_SVH
++`define KIRIMA_UVM_MODE_SVH
++`endif
+diff --git a/src/kirima/fix_example.svh b/src/kirima/fix_example.svh
+new file mode 100644
+--- /dev/null
++++ b/src/kirima/fix_example.svh
+@@ -0,0 +1 @@
++`include "kirima/mode.svh"
 """
 
 
@@ -44,6 +62,12 @@ class PrepareBuildTest(unittest.TestCase):
     def patch(self, name, old, new):
         path = self.suite.parent / name
         path.write_text(PATCH.format(old=old, new=new), encoding="utf-8")
+        return path
+
+    def longer(self):
+        path = self.suite.parent / "longer.patch"
+        path.write_text(PATCH.format(old="old", new="new\n+more").replace("+1,3", "+1,4"),
+                        encoding="utf-8")
         return path
 
     def test_no_patches_give_the_official_content(self):
@@ -115,3 +139,43 @@ class PrepareBuildTest(unittest.TestCase):
         (self.official / "src/example.svh").write_text("changed\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "differs from the official release"):
             prepare(self.suite, "b1", [])
+
+    def test_compatible_mode_defines_nothing(self):
+        mode = self.suite.parent / "mode.patch"
+        mode.write_text(MODE, encoding="utf-8")
+        _, lock = prepare(self.suite, "c", [mode])
+        self.assertEqual((lock["mode"], lock["macros"]), ("compat", []))
+        text = (self.suite / "third_party/uvm/1.0-c" / MODE_FILE).read_text(encoding="utf-8")
+        self.assertNotIn("KIRIMA_UVM_FIX", text)
+
+    def test_fix_mode_defines_all_fixes_or_the_selected_ones(self):
+        mode = self.suite.parent / "mode.patch"
+        mode.write_text(MODE, encoding="utf-8")
+        for name, fixes, macros in (("all", [], ["KIRIMA_UVM_FIX_ALL"]),
+                                    ("one", ["EXAMPLE"], ["KIRIMA_UVM_FIX_EXAMPLE"])):
+            with self.subTest(name=name):
+                _, lock = prepare(self.suite, name, [mode], "fix", fixes)
+                self.assertEqual((lock["mode"], lock["macros"]), ("fix", macros))
+                text = (self.suite / f"third_party/uvm/1.0-{name}" / MODE_FILE).read_text(encoding="utf-8")
+                self.assertEqual(text, "`ifndef KIRIMA_UVM_MODE_SVH\n`define KIRIMA_UVM_MODE_SVH\n"
+                                 + f"`define {macros[0]}\n`endif\n")
+                self.assertEqual((lock["content_sha256"], lock["files"]),
+                                 digest(self.suite / f"third_party/uvm/1.0-{name}"))
+
+    def test_rejects_an_impossible_mode(self):
+        mode = self.suite.parent / "mode.patch"
+        mode.write_text(MODE, encoding="utf-8")
+        for patches, mode_name, fixes, message in (
+                ([], "fix", [], "needs a patch that provides"),
+                ([mode], "compat", ["EXAMPLE"], "needs --mode fix"),
+                ([mode], "fix", ["OTHER"], "no patch provides"),
+                ([mode], "fix", ["example"], "capitals"),
+                ([mode], "fast", [], "unknown mode")):
+            with self.subTest(fixes=fixes, mode=mode_name), self.assertRaisesRegex(ValueError, message):
+                prepare(self.suite, "b1", patches, mode_name, fixes)
+        self.assertEqual([p.name for p in self.official.parent.iterdir()], ["1.0"])
+
+    def test_rejects_a_patch_that_moves_lines(self):
+        with self.assertRaisesRegex(ValueError, "moves message lines: src/example.svh: 3 lines became 4"):
+            prepare(self.suite, "b1", [self.longer()])
+        self.assertFalse((self.suite / "out/1.0-b1.lock").exists())

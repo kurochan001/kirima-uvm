@@ -59,6 +59,12 @@ returned `0x854`. Both select multiple operations without COPY.
 | kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
 | B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
 
+These results used the [earlier form of 0001](https://github.com/kurochan001/kirima-uvm/blob/c30fd19/patches/0001-field-op-flags.patch),
+which added a line and was always active. In C0 it became a fix-mode patch
+that keeps every line number; build B with `--mode fix --fix FLAGS` as below.
+Its content SHA-256 is now `c7c246a4eb2ddfd3106a8514e667ecd5ca3ac91c23ae13f96ca4729efe165ff8`.
+The [C0 comparison](compat.md) shows that the verdicts and reasons did not change.
+
 ## Full suite
 
 On 21 December 2026 we ran 2,829 cases per library on Linux x86-64 using the
@@ -99,7 +105,7 @@ exists. Both runners returned 1 and the comparison returned 0. Use fresh output
 paths when repeating the runs.
 
 ```sh
-python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" flags patches/0001-field-op-flags.patch
 cd "$SUITE"
 python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/a-full.json
 python3 tools/run_with_uvm.py --lock out/2020.3.2-flags.lock \
@@ -151,7 +157,7 @@ run_field_op_sweep() {
     -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv "$@"
 }
 run_field_op_sweep 2020.3.2 +EXPECT_OFFICIAL
-python3 tools/prepare_build.py "$SUITE" b1 patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" b1 patches/0001-field-op-flags.patch
 python3 "$SUITE/tools/fetch_uvm.py" --lock "$SUITE/out/2020.3.2-b1.lock" --check
 run_field_op_sweep 2020.3.2-b1
 ```

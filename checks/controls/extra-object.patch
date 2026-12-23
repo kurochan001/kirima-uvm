@@ -1,0 +1,21 @@
+Add one new outside a restored region: uvm_sequencer_base::wait_for_grant creates its request twice.
+
+Kind: control, never part of a release
+Purpose: checks/compat.md. A compatible-mode build with this patch must be
+reported as different from the official release.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 80ffba1..93773e3 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -1023,7 +1023,7 @@ task uvm_sequencer_base::wait_for_grant(uvm_sequence_base sequence_ptr,
+   end
+
+   // Push the request onto the queue
+-  req_s = new();
++  req_s = new(); req_s = new();
+   req_s.grant = 0;
+   req_s.request = SEQ_TYPE_REQ;
+   req_s.sequence_id = my_seq_id;

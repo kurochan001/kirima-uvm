@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Next is C0, which both modes need.** Investigate ABORT in the fix mode alongside C0 and write its patch after C0 in the `` `ifdef `` form.
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). C0, which both modes need, lacks only the whole-output comparison of the compatible-mode build.** Investigate ABORT in the fix mode alongside C0 and write its patch after C0 in the `` `ifdef `` form.
 In the fix mode, [M1 is complete](checks/README.md#full-suite) and [M2 MASK is fixed](checks/mask.md). In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
@@ -16,14 +16,14 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 
 ### C0 Mode selection
 
-- [ ] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names. Put the change notice on an existing blank or comment line instead of adding one.
-- [ ] Add a mode option to `prepare_build.py` and record the mode and the enabled macros in the lock.
-- [ ] Add a tool that captures the whole standard output with another library and compares it after normalizing only the library directory name and temporary paths. Leave the suite unchanged.
-- [ ] Recheck the relevant files in the 2020.3.2 source. Build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class.
-- [ ] Add probes that record the random state, instance count and wake-up order at fixed points, and derived classes that log calls to virtual methods.
-- [ ] Check automatically that the message macro lines in each patched file match the official release.
-- [ ] Confirm that three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are detected by the whole-output comparison or the probes.
-- [ ] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today.
+- [x] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names. Put the change notice on an existing blank or comment line instead of adding one. [How a fix patch keeps the official code](patches/README.md#how-a-fix-patch-keeps-the-official-code)
+- [x] Add a mode option to `prepare_build.py` and record the mode and the enabled macros in the lock.
+- [x] Add a tool that captures the whole standard output with another library and compares it after normalizing only the library directory name and temporary paths. Leave the suite unchanged. [`full_output_uvm.py`](tools/full_output_uvm.py)
+- [x] Build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class. [Ledger](docs/compat-ledger.csv) from the 2020.3.2 source. The files named by the speedup report are rechecked in C1.
+- [x] Add probes that record the random state, instance count and wake-up order at fixed points, and derived classes that log calls to virtual methods. [Probe](checks/compat_probe.sv)
+- [x] Check automatically that the message macro lines in each patched file match the official release. [`check_lines.py`](tools/check_lines.py), run by `prepare_build.py`
+- [x] Confirm that three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are detected by the whole-output comparison or the probes. [The probe detected all three](checks/compat.md#deliberately-incompatible-builds) on three seeds.
+- [ ] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today. [Verdicts and reasons agree in both modes](checks/compat.md#full-suite); the whole-output comparison remains.
 
 ### C1–C3 Speedups
 

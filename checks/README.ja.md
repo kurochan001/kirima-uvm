@@ -53,6 +53,11 @@ VCD と JSON で確認した入力は順に `0x500`、`0x005`、`0x80002`、`0x8
 | kirimasim 0.7.0 Linux x86-64 | `c20cbe610f47766eed6e649af08620c7546619a7f4b1af62853283411baa0cb3` |
 | B `content_sha256` | `4ac259d956578900cce788342997f967072dd90d0fa00900702cb1dc45192678` |
 
+この結果は、1行足して常に有効だった[以前の 0001](https://github.com/kurochan001/kirima-uvm/blob/c30fd19/patches/0001-field-op-flags.patch)によるものです。
+C0 で 0001 は行番号を変えない修正モードのパッチになりました。B は下のように `--mode fix --fix FLAGS` で作ります。
+現在の内容の SHA-256 は `c7c246a4eb2ddfd3106a8514e667ecd5ca3ac91c23ae13f96ca4729efe165ff8` です。
+判定と理由が変わらないことは [C0 の比較](compat.ja.md)で確かめています。
+
 ## 全件比較
 
 2026年12月21日、同じ Linux x86-64 環境で両版に2,829件ずつ実行しました。
@@ -87,7 +92,7 @@ VCD と JSON で確認した入力は順に `0x500`、`0x005`、`0x80002`、`0x8
 各ランナーの終了値は1、比較の終了値は0でした。再実行時は新規の出力先を使います。
 
 ```sh
-python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" flags patches/0001-field-op-flags.patch
 cd "$SUITE"
 python3 tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 4 --timeout 900 --json out/a-full.json
 python3 tools/run_with_uvm.py --lock out/2020.3.2-flags.lock \
@@ -134,7 +139,7 @@ run_field_op_sweep() {
     -DUVM_NO_DPI "$src/uvm_pkg.sv" checks/field_op_sweep.sv "$@"
 }
 run_field_op_sweep 2020.3.2 +EXPECT_OFFICIAL
-python3 tools/prepare_build.py "$SUITE" b1 patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" b1 patches/0001-field-op-flags.patch
 python3 "$SUITE/tools/fetch_uvm.py" --lock "$SUITE/out/2020.3.2-b1.lock" --check
 run_field_op_sweep 2020.3.2-b1
 ```

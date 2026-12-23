@@ -1,28 +1,101 @@
 Detect multiple operations even when UVM_COPY is absent.
 
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FLAGS, also set by KIRIMA_UVM_FIX_ALL
 Clause: IEEE 1800.2-2020 5.7.2.2
 Tests: u05/test_field_op_rejects_combined_pack_unpack_flags
        u05/test_field_op_rejects_combined_copy_compare_flags
        checks/field_op_sweep.sv
-Impact: Previously silent multi-operation calls without COPY now report
-UVM_ERROR. Zero and single operations keep their behavior.
+Impact: In the fix mode, multi-operation calls without COPY report
+UVM_ERROR. Zero and single operations keep their behavior. Without the
+macro the official expression is compiled and the output is unchanged.
+Lines: uvm_field_op.svh keeps its line count. The change notice and the
+include replace two blank lines, and the check becomes one macro call.
+Provides: src/kirima/mode.svh, which tools/prepare_build.py --mode fix
+fills and later fix patches include.
 Upstream: No report linked. See the pinned suite's docs/uvm-findings.md.
 Remove when the official release passes the two tests and the sweep
 without this patch, after checking the full comparison.
 Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
-Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
 
+diff --git a/src/base/uvm_field_op.svh b/src/base/uvm_field_op.svh
+index c20a404..a9fcac1 100644
 --- a/src/base/uvm_field_op.svh
 +++ b/src/base/uvm_field_op.svh
-@@ -21,4 +21,5 @@
+@@ -20,7 +20,7 @@
+ //   the License for the specific language governing
  //   permissions and limitations under the License.
  //----------------------------------------------------------------------
-+// Modified by Kirima UVM in 2026 to detect multiple operations without UVM_COPY.
-
+-
++// Modified by Kirima UVM in 2026: FLAGS, see src/kirima/fix_flags.svh.
  //----------------------------------------------------------------------
-@@ -71,4 +72,4 @@
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ //
+ //----------------------------------------------------------------------
+
+-
++`include "kirima/fix_flags.svh"
+ //------------------------------------------------------------------------------
+ // Class - uvm_field_op
+ //
+@@ -70,7 +70,7 @@ class uvm_field_op extends uvm_object;
+
        flag_check = (op_type & ( UVM_COPY | UVM_COMPARE | UVM_PRINT | UVM_RECORD | UVM_PACK | UVM_UNPACK | UVM_SET));
 
 -      if (flag_check & !$onehot(flag_check)) begin
-+      if (flag_check && !$onehot(flag_check)) begin
++      if (`KIRIMA_UVM_FIELD_OP_MULTIPLE(flag_check)) begin
           string msg_queue[$];
+
+          msg_queue.push_back("(");
+diff --git a/src/kirima/fix_flags.svh b/src/kirima/fix_flags.svh
+new file mode 100644
+index 0000000..8629db2
+--- /dev/null
++++ b/src/kirima/fix_flags.svh
+@@ -0,0 +1,25 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FLAGS, IEEE 1800.2-2020 5.7.2.2: uvm_field_op::set reports an error when
++// the operation bits of op_type select more than one operation. The official
++// expression is kept unless KIRIMA_UVM_FIX_FLAGS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FLAGS_SVH
++`define KIRIMA_UVM_FIX_FLAGS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FLAGS
++`define KIRIMA_UVM_FIX_FLAGS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FLAGS
++`define KIRIMA_UVM_FIELD_OP_MULTIPLE(flags) ((flags) && !$onehot(flags))
++`else
++// Accellera UVM 2020.3.2. The bitwise AND keeps only bit 0, UVM_COPY.
++`define KIRIMA_UVM_FIELD_OP_MULTIPLE(flags) ((flags) & !$onehot(flags))
++`endif
++
++`endif
+diff --git a/src/kirima/mode.svh b/src/kirima/mode.svh
+new file mode 100644
+index 0000000..fb38dc1
+--- /dev/null
++++ b/src/kirima/mode.svh
+@@ -0,0 +1,11 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// Kirima UVM build mode. The default compatible mode defines nothing here.
++// For the fix mode, define KIRIMA_UVM_FIX_ALL, or KIRIMA_UVM_FIX_<task> for
++// single corrections, on the command line or below the guard.
++// tools/prepare_build.py --mode fix writes its definitions below the guard.
++
++`ifndef KIRIMA_UVM_MODE_SVH
++`define KIRIMA_UVM_MODE_SVH
++`endif

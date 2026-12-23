@@ -7,9 +7,20 @@ This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.
 
 Apply [0002](0002-field-write-mask.patch) after 0001 to correct the byte enables and data alignment for individual field writes. [Checks and results](../checks/mask.md)
 
-0001 and 0002 are fix-mode patches. For now they are always active, without a
-macro. [Stage C0 of the plan](../docs/development-plan.md#compatible-mode-stages)
-rewrites them with `` `ifdef `` blocks.
+0001 and 0002 are fix patches. Without a macro they compile the official code,
+so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every fix,
+or `KIRIMA_UVM_FIX_FLAGS` and `KIRIMA_UVM_FIX_MASK` for one. Pass `+define+` on
+the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
+the definitions into `src/kirima/mode.svh` for the suite's runners:
+
+```sh
+python3 tools/prepare_build.py "$SUITE" compat patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
+python3 tools/prepare_build.py --mode fix "$SUITE" fix patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" flags patches/0001-field-op-flags.patch
+```
+
+The lock records the mode and the macros. Every build must keep the line of each
+message, which the tool checks with [`check_lines.py`](../tools/check_lines.py).
 
 ## License
 
@@ -27,11 +38,24 @@ rewrites them with `` `ifdef `` blocks.
 | Performance patch | Same as the official release, including output, random results and execution order | Replaces official code | Compatible and fix modes |
 | Fix patch | Changed to follow the standard | Wraps the change in `` `ifdef KIRIMA_UVM_FIX_<task> `` and keeps the official code when the macro is undefined | Fix mode only |
 
-The [development plan](../docs/development-plan.md#patch-kinds-and-mode-selection) gives the acceptance criteria. The macro names will be settled in C0.
+The [development plan](../docs/development-plan.md#patch-kinds-and-mode-selection) gives the acceptance criteria.
+
+### How a fix patch keeps the official code
+
+A fix patch adds `src/kirima/fix_<task>.svh`, where `` `ifdef `` chooses
+between macros for the corrected code and macros that expand to the official
+code. `KIRIMA_UVM_FIX_ALL` also sets the task's macro there. The official file
+includes that file on an existing blank or comment line and calls the macros
+in place of the original expressions or statements. Without the macro the
+compiled code is the official code, and every line keeps its number.
+[0002](0002-field-write-mask.patch) shows how to add a statement on a blank
+line. A replaced line must not contain a message macro. 0001 also adds
+`src/kirima/mode.svh`, which every fix file includes, so later fix patches
+need 0001.
 
 ## Writing a patch
 
 - Use one file per change, numbered in the order of application, such as `0001-<summary>.patch`. Both kinds share one sequence. Never mix a behavior correction and an optimization in one patch.
-- Before the diff, state the kind, the macro name for a fix patch, the clause or the operation sped up, test IDs, compatibility impact, related upstream report, conditions for removal and the licenses in the table above.
+- Before the diff, state the kind (`Kind: fix` or `Kind: performance`), the macro for a fix patch (`Macro:`), the clause or the operation sped up, test IDs, compatibility impact, how the lines are kept (`Lines:`), related upstream report, conditions for removal and the licenses in the table above.
 - For a performance patch, state how it was shown to match the official release, such as equivalence checks, whole-output comparison and seeds.
-- Keep the copyright and license notices in each official file you change. Replace a blank or comment-only line directly below them with a comment stating that Kirima UVM changed the file, with the year and a summary. Adding a line would shift the line numbers of later messages. 0001 and 0002 add one line each and are rewritten in C0.
+- Keep the copyright and license notices in each official file you change. Replace a blank or comment-only line directly below them with a comment stating that Kirima UVM changed the file, with the year and a summary. Adding a line would shift the line numbers of later messages.

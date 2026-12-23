@@ -88,14 +88,15 @@ MAP 17件と ENDIAN 12件の不一致を含む他の2,828件は、判定と記�
 [スイートの準備](../docs/failures.ja.md#再現方法)と [Linux 版の設定](README.ja.md#全件比較)を済ませ、
 絶対パスを指定してリポジトリ直下から実行します。同じビルドがあれば作成を省き、出力先は毎回新しくします。
 全件実行は両方とも不一致が残るため終了コード1です。続く比較は0、追加7条件は flags で1、aligned で0が期待値です。
-aligned の UVM 内容の SHA-256 は `3c238226d8e28cbf1aac2e29ac70ad7125d5ed73dd3b62de38542d563e65c6ce` です。
+aligned の UVM 内容の SHA-256 は、行を足していた[以前のパッチ](https://github.com/kurochan001/kirima-uvm/tree/c30fd19/patches)では `3c238226d8e28cbf1aac2e29ac70ad7125d5ed73dd3b62de38542d563e65c6ce` でした。
+現在の修正モードのパッチでは `e48ad21d60669e2b528cbadacddd23bb59a745dfbc57d532bbd66317583a85d0` です。[C0 の比較](compat.ja.md)を見てください。
 
 ```sh
 mkdir -p out
 kirimasim-formal field_write_mask 2 checks/field_write_mask.sv out/mask-fork
 kirimasim-formal-native field_write_mask 2 checks/field_write_mask.sv out/mask-native
-python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
-python3 tools/prepare_build.py "$SUITE" aligned patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" flags patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix "$SUITE" aligned patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
 
 top=test_rtl_field_frontdoor_write_preserves_unmodeled_byte
 for tag in flags aligned; do

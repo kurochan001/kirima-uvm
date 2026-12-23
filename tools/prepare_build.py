@@ -5,6 +5,11 @@
 
 With no patches the copy is identical to the official release. Run the suite on
 the result with its tools/run_with_uvm.py and the lock that this tool names.
+
+The default compatible mode leaves every fix disabled. --mode fix defines
+KIRIMA_UVM_FIX_ALL, or KIRIMA_UVM_FIX_<task> for each --fix, in the
+src/kirima/mode.svh that the patches provide, because the suite's runners cannot
+add macros. Every build must keep the line numbers of the library's messages.
 """
 
 import argparse
@@ -17,6 +22,14 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+try:
+    from tools.check_lines import check as check_lines
+except ImportError:  # run as a script from tools/
+    from check_lines import check as check_lines
+
+MODE_FILE = "src/kirima/mode.svh"
+GUARD = "`define KIRIMA_UVM_MODE_SVH\n"
 
 
 def digest(tree):
@@ -47,7 +60,35 @@ def apply(patch, tree):
     return {"file": patch.name, "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def prepare(suite, name, patches):
+def set_mode(tree, mode, fixes):
+    """Define the macros of the mode in the build. Return their names."""
+    if mode not in ("compat", "fix"):
+        raise ValueError(f"unknown mode {mode}")
+    if mode == "compat":
+        if fixes:
+            raise ValueError("--fix needs --mode fix")
+        return []
+    path = tree / MODE_FILE
+    if not path.is_file():
+        raise ValueError(f"the fix mode needs a patch that provides {MODE_FILE}")
+    macros = []
+    for task in fixes:
+        if not re.fullmatch(r"[A-Z][A-Z0-9-]*", task):
+            raise ValueError(f"{task}: a task is named in capitals, such as FLAGS")
+        stem = task.replace("-", "_")
+        if not (tree / f"src/kirima/fix_{stem.lower()}.svh").is_file():
+            raise ValueError(f"{task}: no patch provides this fix")
+        macros.append(f"KIRIMA_UVM_FIX_{stem}")
+    macros = macros or ["KIRIMA_UVM_FIX_ALL"]
+    text = path.read_text(encoding="utf-8")
+    if text.count(GUARD) != 1:
+        raise ValueError(f"{MODE_FILE} does not have the expected guard")
+    path.write_text(text.replace(GUARD, GUARD + "".join(f"`define {m}\n" for m in macros)),
+                    encoding="utf-8")
+    return macros
+
+
+def prepare(suite, name, patches, mode="compat", fixes=()):
     """Create the library and its lock. Return the lock path and contents."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
         raise ValueError("the name may contain lowercase letters, digits and hyphens")
@@ -67,9 +108,14 @@ def prepare(suite, name, patches):
         if digest(tree) != (lock["content_sha256"], lock["files"]):
             raise ValueError(f"{official} differs from the official release")
         applied = [apply(patch, tree) for patch in patches]
+        macros = set_mode(tree, mode, list(fixes))
+        problems = check_lines(official, tree)
+        if problems:
+            raise ValueError("the build moves message lines: " + "; ".join(problems[:3]))
         content, files = digest(tree)
         lock.update(version=version, content_sha256=content, files=files,
-                    base_content_sha256=lock["content_sha256"], patches=applied)
+                    base_content_sha256=lock["content_sha256"], patches=applied,
+                    mode=mode, macros=macros)
         # Keep the build temporary until its lock is written and closed.
         output.parent.mkdir(exist_ok=True)
         stream = output.open("x", encoding="utf-8")
@@ -88,14 +134,19 @@ def main():
     parser.add_argument("suite", type=Path, help="kirimasim-uvm-tests checkout with the library fetched")
     parser.add_argument("name", help="suffix of the new library version, such as b0")
     parser.add_argument("patches", nargs="*", type=Path, help="patch files in the order of application")
+    parser.add_argument("--mode", choices=("compat", "fix"), default="compat",
+                        help="compat (default) keeps every fix disabled")
+    parser.add_argument("--fix", action="append", default=[], metavar="TASK",
+                        help="with --mode fix, enable only this fix, such as FLAGS (repeatable)")
     args = parser.parse_args()
     try:
-        output, lock = prepare(args.suite, args.name, args.patches)
+        output, lock = prepare(args.suite, args.name, args.patches, args.mode, args.fix)
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))
     same = lock["content_sha256"] == lock["base_content_sha256"]
-    print(f"{lock['version']}: {len(lock['patches'])} patches, "
-          f"{'identical to' if same else 'differs from'} the official release")
+    print(f"{lock['version']}: {len(lock['patches'])} patches, {lock['mode']} mode"
+          + (f" ({', '.join(lock['macros'])})" if lock["macros"] else "")
+          + f", {'identical to' if same else 'differs from'} the official release")
     print(output)
 
 

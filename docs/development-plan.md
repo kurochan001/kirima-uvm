@@ -18,8 +18,10 @@ two-mode plan on 21 December 2026.
 Because the compatible mode takes the official release itself as the
 reference, it can progress even where readings of the standard differ. In the
 fix mode we investigate questions that surfaced while writing tests by
-comparing the clause, a reproducer and the implementation. The macro names are
-proposals and will be settled in C0.
+comparing the clause, a reproducer and the implementation. C0 settled the
+macro names: `KIRIMA_UVM_FIX_ALL`, and `KIRIMA_UVM_FIX_` followed by the CSV
+task name with hyphens as underscores (`KIRIMA_UVM_FIX_FLAGS`,
+`KIRIMA_UVM_FIX_MASK`, `KIRIMA_UVM_FIX_SEQ_API`).
 
 For now we pin the [official archive and hashes](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)
 and maintain an ordered set of small patches here. Rebuild A from the official
@@ -40,7 +42,7 @@ states the kind, and a fix patch also names its macro.
 | Fix patch | Changed to follow the standard | Wraps the change in `` `ifdef KIRIMA_UVM_FIX_<task> `` and keeps the official code when the macro is undefined | Fix mode only |
 
 - **Selecting the mode for comparison builds.** We keep the suite's runners and tests unchanged, so a run cannot add macros. Add a mode option to [`prepare_build.py`](../tools/prepare_build.py). In the fix mode it writes a settings file that defines the macros into the library, and the lock records the mode and the enabled macros.
-- **Existing patches.** [0001](../patches/0001-field-op-flags.patch) and [0002](../patches/0002-field-write-mask.patch) are fix patches. C0 rewrites them in the `` `ifdef `` form.
+- **Existing patches.** [0001](../patches/0001-field-op-flags.patch) and [0002](../patches/0002-field-write-mask.patch) are fix patches. Since C0 they keep the official code unless their macro is defined; [the patch guide](../patches/README.md#how-a-fix-patch-keeps-the-official-code) shows the form.
 - **Keep line numbers.** Message macros embed `__FILE__` and `__LINE__`, and the output shows `file(line)`. For example, each `+UVM_CONFIG_DB_TRACE` line points to a fixed line of the implementation file, so adding one line before it changes the whole output. A patch keeps the number of lines in the range it replaces, or places new code in a separate file included from an existing line. Check automatically that the message macro lines in each patched file match the official release. Fix patches with `` `ifdef `` blocks follow the same rule. The change notice that the license requires also adds no line: it replaces a blank or comment-only line directly below the copyright notice.
 - **Patches that touch the same code.** When a performance patch changes a function that a fix patch also changes, either speed up both branches of the `` `ifdef `` or leave both in the official form. For example, in `src/reg/uvm_reg_map.svh` the MASK, MAP and ENDIAN fixes may overlap with RAL performance work.
 
@@ -170,6 +172,14 @@ during C0, but new fix patches are written after C0 in the `` `ifdef `` form.
 | C2 Faster functions | Start with the packer, then the register calculations | Each patch records the equivalence result with any reduced conditions, the extraction check and an identical whole output on every test |
 | C3 Faster stateful operations | Investigate the config database and factory, reporting, then phases and sequences | The whole output is identical with three seeds. Differential tests and side-effect controls show no difference |
 | C4 Compatible build evaluation | Summarize time and memory by workload and simulator. Also measure the fix mode | Another developer can reproduce the patch sequence and comparison. The checked and unchecked scope is documented. Decide on publication separately |
+
+**C0 progress, 24 December 2026.** 0001 and 0002 now keep every line number
+and the official code unless their macro is defined. On the M0 baseline build
+the compatible-mode build matched the official release in verdicts and reasons
+on all 2,829 tests, and the fix-mode build matched the earlier 0001 + 0002
+(2,316 passes). The probe saw no difference in either mode on three seeds and
+detected all three deliberately incompatible builds. The whole-output
+comparison remains. See [the C0 checks](../checks/compat.md).
 
 ### Fix-mode stages
 

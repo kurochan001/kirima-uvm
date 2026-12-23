@@ -1,64 +1,102 @@
 Limit individually accessible field writes to the bytes touched by the field.
 
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MASK, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
 Clauses: IEEE 1800.2-2020 18.5.5.9 and 18.5.5.16
 Test: u18/test_rtl_field_frontdoor_write_preserves_unmodeled_byte
-Impact: Adapters no longer receive enables for padding before a field or
-an extra trailing byte when the field ends on a byte boundary. No changes
-to addressing, reads, full register or memory writes. Align write data
-when the shift leaves a partial byte.
+Impact: In the fix mode, adapters no longer receive enables for padding
+before a field or an extra trailing byte when the field ends on a byte
+boundary, and write data is aligned when the shift leaves a partial byte.
+No changes to addressing, reads, full register or memory writes. Without
+the macro the official statements are compiled and the output is unchanged.
+Lines: uvm_reg_map.svh keeps its line count. The change notice and the
+include replace a comment line and a blank line. Two statements become
+macro calls and a blank line holds the padding macro.
 Upstream: https://github.com/accellera-official/uvm-core/issues/43
 Remove after upstream passes the mask controls and full regression without
 this patch. Recheck MAP and ENDIAN when changing the address mapping.
 Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
-Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
 
+diff --git a/src/kirima/fix_mask.svh b/src/kirima/fix_mask.svh
+new file mode 100644
+index 0000000..ae3f8b3
+--- /dev/null
++++ b/src/kirima/fix_mask.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MASK, IEEE 1800.2-2020 18.5.5.9 and 18.5.5.16: an individually accessible
++// field write enables only the bytes that the field touches, and write data
++// that ends inside a byte is padded before the byte order is reversed. The
++// official statements are kept unless KIRIMA_UVM_FIX_MASK or
++// KIRIMA_UVM_FIX_ALL is set. The macros expand inside uvm_reg_map::do_bus_access.
++
++`ifndef KIRIMA_UVM_FIX_MASK_SVH
++`define KIRIMA_UVM_FIX_MASK_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MASK
++`define KIRIMA_UVM_FIX_MASK
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MASK
++`define KIRIMA_UVM_MASK_FIELD_WRITE(rw) (rw.get_element_kind() == UVM_FIELD && rw.get_kind() == UVM_WRITE)
++// A field write streams only the bytes that the field touches.
++`define KIRIMA_UVM_MASK_STREAM_BYTES(rw, bytes, extra, shift, width) \
++  if (`KIRIMA_UVM_MASK_FIELD_WRITE(rw)) bytes = ceil(((shift) % 8) + (width), 8); else bytes += (extra)
++// Whole bytes before the field are padding, not write targets.
++`define KIRIMA_UVM_MASK_ENABLE_OFFSET(rw, offset, shift) \
++  ((offset) + (`KIRIMA_UVM_MASK_FIELD_WRITE(rw) ? (shift) / 8 : 0))
++// Complete the last byte so that a partial byte is padded on the right side.
++`define KIRIMA_UVM_MASK_PAD_LAST_BYTE(rw, bits, shift) \
++  if (rw.get_kind() == UVM_WRITE && (shift) % 8 != 0) repeat (8 - (shift) % 8) bits.push_back(1'b0);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MASK_STREAM_BYTES(rw, bytes, extra, shift, width) bytes+=extra
++`define KIRIMA_UVM_MASK_ENABLE_OFFSET(rw, offset, shift) offset
++`define KIRIMA_UVM_MASK_PAD_LAST_BYTE(rw, bits, shift)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index 892a11a..f84b060 100644
 --- a/src/reg/uvm_reg_map.svh
 +++ b/src/reg/uvm_reg_map.svh
-@@ -26,6 +26,7 @@
+@@ -26,8 +26,8 @@
  //    the License for the specific language governing
  //    permissions and limitations under the License.
  // -------------------------------------------------------------
-+// Modified by Kirima UVM in 2026 to align field writes and restrict byte enables.
- //
-
+-//
+-
++// Modified by Kirima UVM in 2026: MASK, see src/kirima/fix_mask.svh.
++`include "kirima/fix_mask.svh"
  //----------------------------------------------------------------------
-@@ -2118,13 +2119,21 @@
-       uvm_reg_data_t values[];
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -2119,9 +2119,9 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
        typedef bit bit_q_t[$];
 
--      // adjust bytes if there is a leading bit shift
+       // adjust bytes if there is a leading bit shift
 -      num_stream_bytes+=extra_byte;
--
++      `KIRIMA_UVM_MASK_STREAM_BYTES(rw, num_stream_bytes, extra_byte, bit_shift, n_bits);
+
 -      repeat(byte_offset) begin
-+      int unsigned enable_offset;
-+
-+      enable_offset = byte_offset;
-+      if (rw.get_element_kind() == UVM_FIELD && rw.get_kind() == UVM_WRITE) begin
-+        // Whole bytes before the field are padding, not write targets.
-+        enable_offset += bit_shift / 8;
-+        num_stream_bytes = ceil((bit_shift % 8) + n_bits, 8);
-+      end
-+      else begin
-+        num_stream_bytes += extra_byte;
-+      end
-+
-+      repeat(enable_offset) begin
++      repeat(`KIRIMA_UVM_MASK_ENABLE_OFFSET(rw, byte_offset, bit_shift)) begin
          be.push_back(1'b0);
        end
--      // TODO rewrite
-       repeat(num_stream_bytes) begin
-         be.push_back(1'b1);
-       end
-@@ -2162,6 +2171,12 @@
-         repeat(bit_shift) begin
+       // TODO rewrite
+@@ -2163,7 +2163,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
 
            bits.push_front(1'b0);
-+        end
-+
-+        // Complete the last byte before reversing byte order. Otherwise
-+        // a partial byte may be padded on the wrong side.
-+        if (rw.get_kind() == UVM_WRITE && bit_shift % 8 != 0) begin
-+          repeat(8 - (bit_shift % 8)) bits.push_back(1'b0);
          end
-
+-
++        `KIRIMA_UVM_MASK_PAD_LAST_BYTE(rw, bits, bit_shift)
          // This operation is the exact opposite of above, converting the
+         // bitstream into a byte stream, and then reversing the endianness of
+         // the byte stream.

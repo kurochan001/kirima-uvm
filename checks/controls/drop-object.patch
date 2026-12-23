@@ -1,0 +1,21 @@
+Remove one temporary object: uvm_reg::predict reuses a static uvm_reg_item.
+
+Kind: control, never part of a release
+Purpose: checks/compat.md. A compatible-mode build with this patch must be
+reported as different from the official release.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 4ed0df5..ac8b882 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -1622,7 +1622,7 @@ function bit uvm_reg::predict (uvm_reg_data_t    value,
+                                uvm_reg_map       map = null,
+                                string            fname = "",
+                                int               lineno = 0);
+-  uvm_reg_item rw = new;
++  static uvm_reg_item rw = new;
+   rw.set_value(value,0);
+   rw.set_door(path);
+   rw.set_map(map);

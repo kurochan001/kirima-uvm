@@ -1,0 +1,21 @@
+Drop one #0: the last process to reach a uvm_barrier no longer lets the others resume first.
+
+Kind: control, never part of a release
+Purpose: checks/compat.md. A compatible-mode build with this patch must be
+reported as different from the official release.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions: Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_barrier.svh b/src/base/uvm_barrier.svh
+index f09e262..797b901 100644
+--- a/src/base/uvm_barrier.svh
++++ b/src/base/uvm_barrier.svh
+@@ -206,7 +206,7 @@ class uvm_barrier extends uvm_object;
+   local task m_trigger();
+     m_event.trigger();
+     num_waiters=0;
+-    #0; //this process was last to wait; allow other procs to resume first
++    ; //this process was last to wait; allow other procs to resume first
+   endtask
+
+   virtual function void do_print (uvm_printer printer);

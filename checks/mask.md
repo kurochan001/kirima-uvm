@@ -101,14 +101,16 @@ Start at the repository root with absolute paths. Skip existing identical
 builds and use fresh output paths. Both full runners exit 1 for remaining
 failures. Continue to the comparison, which should exit 0. The control
 script should exit 1 for flags and 0 for aligned. The aligned UVM content
-SHA-256 is `3c238226d8e28cbf1aac2e29ac70ad7125d5ed73dd3b62de38542d563e65c6ce`.
+SHA-256 was `3c238226d8e28cbf1aac2e29ac70ad7125d5ed73dd3b62de38542d563e65c6ce` with the
+[earlier patches](https://github.com/kurochan001/kirima-uvm/tree/c30fd19/patches), which added lines. With the
+current fix-mode patches it is `e48ad21d60669e2b528cbadacddd23bb59a745dfbc57d532bbd66317583a85d0`; see the [C0 comparison](compat.md).
 
 ```sh
 mkdir -p out
 kirimasim-formal field_write_mask 2 checks/field_write_mask.sv out/mask-fork
 kirimasim-formal-native field_write_mask 2 checks/field_write_mask.sv out/mask-native
-python3 tools/prepare_build.py "$SUITE" flags patches/0001-field-op-flags.patch
-python3 tools/prepare_build.py "$SUITE" aligned patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
+python3 tools/prepare_build.py --mode fix --fix FLAGS "$SUITE" flags patches/0001-field-op-flags.patch
+python3 tools/prepare_build.py --mode fix "$SUITE" aligned patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch
 
 top=test_rtl_field_frontdoor_write_preserves_unmodeled_byte
 for tag in flags aligned; do
