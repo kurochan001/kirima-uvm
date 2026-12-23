@@ -34,4 +34,4 @@ The [development plan](../docs/development-plan.md#patch-kinds-and-mode-selectio
 - Use one file per change, numbered in the order of application, such as `0001-<summary>.patch`. Both kinds share one sequence. Never mix a behavior correction and an optimization in one patch.
 - Before the diff, state the kind, the macro name for a fix patch, the clause or the operation sped up, test IDs, compatibility impact, related upstream report, conditions for removal and the licenses in the table above.
 - For a performance patch, state how it was shown to match the official release, such as equivalence checks, whole-output comparison and seeds.
-- Keep the copyright and license notices in each official file you change. Directly below them, add a comment stating that Kirima UVM changed the file, with the year and a summary.
+- Keep the copyright and license notices in each official file you change. Replace a blank or comment-only line directly below them with a comment stating that Kirima UVM changed the file, with the year and a summary. Adding a line would shift the line numbers of later messages. 0001 and 0002 add one line each and are rewritten in C0.

@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Next are C0, which both modes need, and ABORT in the fix mode.**
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Next is C0, which both modes need.** Investigate ABORT in the fix mode alongside C0 and write its patch after C0 in the `` `ifdef `` form.
 In the fix mode, [M1 is complete](checks/README.md#full-suite) and [M2 MASK is fixed](checks/mask.md). In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
@@ -16,7 +16,7 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 
 ### C0 Mode selection
 
-- [ ] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names.
+- [ ] Rewrite 0001 and 0002 with `` `ifdef KIRIMA_UVM_FIX_<task> `` blocks and add the kind and macro name to their headers. Settle the macro names. Put the change notice on an existing blank or comment line instead of adding one.
 - [ ] Add a mode option to `prepare_build.py` and record the mode and the enabled macros in the lock.
 - [ ] Add a tool that captures the whole standard output with another library and compares it after normalizing only the library directory name and temporary paths. Leave the suite unchanged.
 - [ ] Recheck the relevant files in the 2020.3.2 source. Build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class.

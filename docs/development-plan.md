@@ -41,7 +41,7 @@ states the kind, and a fix patch also names its macro.
 
 - **Selecting the mode for comparison builds.** We keep the suite's runners and tests unchanged, so a run cannot add macros. Add a mode option to [`prepare_build.py`](../tools/prepare_build.py). In the fix mode it writes a settings file that defines the macros into the library, and the lock records the mode and the enabled macros.
 - **Existing patches.** [0001](../patches/0001-field-op-flags.patch) and [0002](../patches/0002-field-write-mask.patch) are fix patches. C0 rewrites them in the `` `ifdef `` form.
-- **Keep line numbers.** Message macros embed `__FILE__` and `__LINE__`, and the output shows `file(line)`. For example, each `+UVM_CONFIG_DB_TRACE` line points to a fixed line of the implementation file, so adding one line before it changes the whole output. A patch keeps the number of lines in the range it replaces, or places new code in a separate file included from an existing line. Check automatically that the message macro lines in each patched file match the official release. Fix patches with `` `ifdef `` blocks follow the same rule.
+- **Keep line numbers.** Message macros embed `__FILE__` and `__LINE__`, and the output shows `file(line)`. For example, each `+UVM_CONFIG_DB_TRACE` line points to a fixed line of the implementation file, so adding one line before it changes the whole output. A patch keeps the number of lines in the range it replaces, or places new code in a separate file included from an existing line. Check automatically that the message macro lines in each patched file match the official release. Fix patches with `` `ifdef `` blocks follow the same rule. The change notice that the license requires also adds no line: it replaces a blank or comment-only line directly below the copyright notice.
 - **Patches that touch the same code.** When a performance patch changes a function that a fix patch also changes, either speed up both branches of the `` `ifdef `` or leave both in the official form. For example, in `src/reg/uvm_reg_map.svh` the MASK, MAP and ENDIAN fixes may overlap with RAL performance work.
 
 Check builds of both modes against these criteria each time a patch is added.
@@ -84,8 +84,9 @@ processes it creates, or how often it calls a random function, or the order
 of these steps, the user's randomize results change even with the same seed.
 One extra cache object can be enough. We keep not only these counts and their order but also the class of each
 object, because simulators differ in which classes advance the random state on
-`new` and by how much (kirimasim on every object, Verilator only for classes
-that use randomization). We therefore do not replace a temporary object with a
+`new` and by how much (kirimasim 0.7.0 once for every object; Verilator 5.054
+only for classes with constraints or calls to `randomize()`, not for classes
+that merely declare `rand` members or call `$urandom`). We therefore do not replace a temporary object with a
 lighter class, and do not imitate a `new` with a dummy `$urandom`. The only
 portable compensation is restoring the thread's random state with
 `get_randstate` and `set_randstate` of `process`, which the official release
@@ -131,13 +132,13 @@ Keep one candidate per patch and add them in the order below. Profiling may chan
 | 3 | Stateful caches that need invalidation rules and differential tests | Factory lookup results per requested type, removing linear scans in config database `set` and indexing scopes, phase child traversal order |
 | 4 | Simulator cooperation | The candidates in step 6 |
 
-The candidates were investigated in the research report "Kirima UVM 互換モード 高速化作戦" of 21 December 2026 (static analysis of the 2020.3.1 source, not measured).
+The candidates were investigated in the research report "Kirima UVM 互換モード 高速化作戦" of 21 December 2026 (static analysis of the 2020.3.1 source, not measured). The report is not in this repository, so C0 and C1 recheck every candidate against the 2020.3.2 source and measurements.
 
 ### Decisions to make first
 
 These decisions affect which candidates are acceptable. Make them by C1.
 
-1. Whether calls to overridable virtual methods count as observable. We recommend that they do. A change may only reduce one or more calls to exactly one.
+1. Whether calls to overridable virtual methods count as observable. We recommend that they do. A change that reduces the number of calls is then observable from a user's derived class and stays out of the compatible mode (see 8).
 2. Whether fast paths are limited to the factory, resources and report handlers that the library itself creates. We recommend this. User-derived classes and custom implementations take the official path.
 3. Whether user code that writes public or protected internal members directly (resource name and type tables, callback pools and others) is within the compatibility scope. If not, document it as a limitation.
 4. Which build configurations to compare (`UVM_NO_DPI` and DPI, `CONFIG_STRICT`, the regex cache and others).
@@ -157,13 +158,14 @@ These decisions affect which candidates are acceptable. Make them by C1.
 
 Dates remain open. Move on when the completion criteria are met. M0 is shared
 by both modes. C0 comes first. After it, compatible-mode stages C1–C4 and
-fix-mode stages M2–M4 proceed in parallel.
+fix-mode stages M2–M4 proceed in parallel. Fix-mode investigations may continue
+during C0, but new fix patches are written after C0 in the `` `ifdef `` form.
 
 ### Compatible-mode stages
 
 | Stage | Work | Completion criteria |
 |---|---|---|
-| C0 Mode selection and groundwork | Rewrite 0001 and 0002 in an `` `ifdef `` form that keeps line numbers. Add a mode option to `prepare_build.py`. Add a tool that captures and compares the whole output with another library. Recheck the relevant files in the 2020.3.2 source and build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class. Add probes that record the random state, instance count and wake-up order at fixed points | A build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests. A fix-mode build has the same verdicts and reasons as 0001 + 0002 today (2,281 passes). Three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are each detected by the whole-output comparison or the probes |
+| C0 Mode selection and groundwork | Rewrite 0001 and 0002 in an `` `ifdef `` form that keeps line numbers. Add a mode option to `prepare_build.py`. Add a tool that captures and compares the whole output with another library. Recheck the relevant files in the 2020.3.2 source and build a ledger of every `new`, `fork` and random call in `src/` with the enclosing function, whether it lies inside a region where the random state is restored, and the class. Add probes that record the random state, instance count and wake-up order at fixed points | A build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests. A fix-mode build has the same verdicts and reasons as 0001 + 0002 today (2,281 passes on the Linux release used in M1 and M2, 2,316 on the M0 baseline build). Three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are each detected by the whole-output comparison or the probes |
 | C1 Baseline and targets | Choose representative testbenches and measure the baseline time and memory. Add small workloads that vary the number of components, items, objection depth, config database and factory entries and messages. Select targets from the time breakdown and classify them as functions or stateful operations. Make the [decisions listed above](#decisions-to-make-first) | Each target has its share of time, its class and its checks. It is known whether fixed costs or costs proportional to counts dominate |
 | C2 Faster functions | Start with the packer, then the register calculations | Each patch records the equivalence result with any reduced conditions, the extraction check and an identical whole output on every test |
 | C3 Faster stateful operations | Investigate the config database and factory, reporting, then phases and sequences | The whole output is identical with three seeds. Differential tests and side-effect controls show no difference |
@@ -197,6 +199,16 @@ In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
 set order and rerun all three tasks after each one.
 
 [The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged and remain open.
+
+**Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
+full suite on the Linux release, which is 123 commits older than the M0
+baseline build and leaves 36 more tests unsupported. Those 36 tests had not
+been checked for regressions. We therefore also ran 0001 and 0001 + 0002 on
+all 2,829 tests with the macOS arm64 baseline build of M0 (executable SHA-256
+starting with `fccb8b97`). 0001 changed only `FLAGS` from the official release,
+and 0002 changed only `MASK` from 0001. The other 2,828 tests kept their
+verdicts and reasons in both steps. Matches went from 2,314 to 2,315 and
+2,316, and 134 tests stayed unsupported.
 
 ### What M1 should show
 
