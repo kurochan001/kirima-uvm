@@ -1,0 +1,158 @@
+Call run-test pre_abort callbacks after the component hooks in die.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ABORT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.7.3.2 and F.6.2.4
+Test: uF/test_run_test_pre_abort_callbacks_follow_component_cleanup_and_precede_final_aborted_state
+Impact: In the fix mode, a uvm_run_test_callback notified of
+UVM_CORE_PRE_ABORT waits until die has called uvm_component::pre_abort on
+the hierarchy, then runs in the order of notification, before
+report_summarize. The callbacks still observe UVM_CORE_PRE_ABORT, and one
+deleted through uvm_run_test_callback::delete before its turn is skipped. Other
+core state callbacks are notified as before. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_run_test_callback.svh and uvm_test_runner.svh keep their line
+counts. The change notices and includes replace blank lines, the members
+go on a blank line, the notification becomes a macro call and the call of
+the callbacks follows the component hooks on the same line. The deletion
+of a pending callback is a macro call on the line of the official return.
+Upstream: No report linked. The official die documents the order without
+the callbacks (steps a to e), while F.7.3.2 lists them as step c.
+Remove when the official release passes the test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_run_test_callback.svh b/src/base/uvm_run_test_callback.svh
+index c558f46..940aaa8 100644
+--- a/src/base/uvm_run_test_callback.svh
++++ b/src/base/uvm_run_test_callback.svh
+@@ -18,7 +18,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: ABORT, see src/kirima/fix_abort.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -27,11 +27,11 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_abort.svh"
+
+ // @uvm-ieee 1800.2-2020 auto F.6.1
+ virtual class uvm_run_test_callback extends uvm_core_state_callback;
+-
++  `KIRIMA_UVM_ABORT_MEMBERS
+   // @uvm-ieee 1800.2-2020 auto F.6.2.1
+   extern function new( string name="uvm_run_test_callback");
+
+@@ -66,7 +66,7 @@ function void uvm_run_test_callback::core_state_change(uvm_core_state state, uvm
+   case ( state )
+     UVM_CORE_PRE_RUN: pre_run_test();
+     UVM_CORE_POST_RUN: post_run_test();
+-    UVM_CORE_PRE_ABORT: pre_abort();
++    UVM_CORE_PRE_ABORT: `KIRIMA_UVM_ABORT_NOTIFY
+   endcase
+ endfunction
+
+@@ -75,7 +75,7 @@ function bit uvm_run_test_callback::add( uvm_run_test_callback cb );
+ endfunction
+
+ function bit uvm_run_test_callback::delete( uvm_run_test_callback cb );
+-  return uvm_core_state_callback::delete( cb );
++  `KIRIMA_UVM_ABORT_FORGET(cb) return uvm_core_state_callback::delete( cb );
+ endfunction
+
+
+diff --git a/src/base/uvm_test_runner.svh b/src/base/uvm_test_runner.svh
+index afadb14..797171d 100644
+--- a/src/base/uvm_test_runner.svh
++++ b/src/base/uvm_test_runner.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: ABORT, see src/kirima/fix_abort.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@ typedef class uvm_object_registry;
+ typedef class uvm_shared;
+ typedef class uvm_process_guard_base;
+ typedef class uvm_objection;
+-
++`include "kirima/fix_abort.svh"
+ // Class: uvm_test_runner
+ //
+ // The UVM test runner is responsible for the execution of the UVM test.
+@@ -315,7 +315,7 @@ function void uvm_test_runner::die();
+   rs = uvm_report_server::get_server();
+
+   cs.set_core_state(UVM_CORE_PRE_ABORT);
+-  top.m_do_pre_abort();
++  top.m_do_pre_abort(); `KIRIMA_UVM_ABORT_CALLBACKS
+   rs.report_summarize();
+   cs.set_core_state(UVM_CORE_ABORTED);
+
+diff --git a/src/kirima/fix_abort.svh b/src/kirima/fix_abort.svh
+new file mode 100644
+index 0000000..81c0ede
+--- /dev/null
++++ b/src/kirima/fix_abort.svh
+@@ -0,0 +1,49 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ABORT, IEEE 1800.2-2020 F.7.3.2 and F.6.2.4: die calls the pre_abort method
++// of the component hierarchy, then the pre_abort method of the registered
++// uvm_run_test_callback instances, then report_summarize. The official
++// release calls the callbacks as soon as the core state becomes
++// UVM_CORE_PRE_ABORT, before the components. The official order is kept
++// unless KIRIMA_UVM_FIX_ABORT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ABORT_SVH
++`define KIRIMA_UVM_FIX_ABORT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ABORT
++`define KIRIMA_UVM_FIX_ABORT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ABORT
++typedef class uvm_run_test_callback;
++// Members of uvm_run_test_callback. A callback notified of
++// UVM_CORE_PRE_ABORT waits in m_abort_pending, in the order of notification,
++// until die has called the component hooks. A callback deleted before its
++// turn is skipped, as the official notification skips it.
++`define KIRIMA_UVM_ABORT_MEMBERS \
++  local static uvm_run_test_callback m_abort_pending[$]; \
++  static function void m_do_pre_abort(); \
++    uvm_run_test_callback cb; \
++    while (m_abort_pending.size() > 0) begin \
++      cb = m_abort_pending.pop_front(); \
++      cb.pre_abort(); \
++    end \
++  endfunction
++`define KIRIMA_UVM_ABORT_NOTIFY m_abort_pending.push_back(this);
++// In uvm_run_test_callback::delete, before the official statement.
++`define KIRIMA_UVM_ABORT_FORGET(cb) m_abort_pending = m_abort_pending.find(item) with (item != cb);
++// In uvm_test_runner::die, after the component hooks.
++`define KIRIMA_UVM_ABORT_CALLBACKS uvm_run_test_callback::m_do_pre_abort();
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ABORT_MEMBERS
++`define KIRIMA_UVM_ABORT_NOTIFY pre_abort();
++`define KIRIMA_UVM_ABORT_FORGET(cb)
++`define KIRIMA_UVM_ABORT_CALLBACKS
++`endif
++
++`endif

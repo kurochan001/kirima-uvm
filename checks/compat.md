@@ -36,8 +36,12 @@ earlier form of 0001 and 0002 on all 2,829 tests (2,316 matches). Between the
 two modes only the two target tests changed, both to a match. Each run used
 six workers, the default seed, `UVM_NO_DPI` and 900 seconds per test.
 
-The whole-output comparison of the compatible-mode build with the official
-release has not been run yet.
+The whole standard output of the compatible-mode build matched the official
+release on all 2,517 tests that print output, after replacing only the
+library directory name. The other 212 tests printed nothing in either
+library. The capture leaves out the 100 tests that expect a compile error,
+whose verdicts and reasons matched above. Each capture used four workers and
+the default seed.
 
 ### Probe
 

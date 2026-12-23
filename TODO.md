@@ -2,8 +2,8 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). C0, which both modes need, lacks only the whole-output comparison of the compatible-mode build.** Investigate ABORT in the fix mode alongside C0 and write its patch after C0 in the `` `ifdef `` form.
-In the fix mode, [M1 is complete](checks/README.md#full-suite) and [M2 MASK is fixed](checks/mask.md). In M0 the official release and an
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** Next come the C1 decisions and the remaining M2 tasks.
+In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md) and [ABORT](checks/abort.md) are fixed. In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
@@ -23,7 +23,7 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 - [x] Add probes that record the random state, instance count and wake-up order at fixed points, and derived classes that log calls to virtual methods. [Probe](checks/compat_probe.sv)
 - [x] Check automatically that the message macro lines in each patched file match the official release. [`check_lines.py`](tools/check_lines.py), run by `prepare_build.py`
 - [x] Confirm that three deliberately incompatible builds (one temporary object removed, one `#0` dropped, one `new` added outside a restored region) are detected by the whole-output comparison or the probes. [The probe detected all three](checks/compat.md#deliberately-incompatible-builds) on three seeds.
-- [ ] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today. [Verdicts and reasons agree in both modes](checks/compat.md#full-suite); the whole-output comparison remains.
+- [x] Confirm that a build without macros is identical to the official release in verdicts, reasons and the whole output on all 2,829 tests, and that a fix-mode build has the same verdicts and reasons as 0001 + 0002 today. [Both agree](checks/compat.md#full-suite); the whole output matched on all 2,517 tests that print output.
 
 ### C1–C3 Speedups
 
@@ -70,7 +70,7 @@ the 12 cases in the `FIFO` task share one note group.
 |---|---|---:|---:|---|
 | P0 | `FLAGS` | 1 | 1 | Test a minimal change to the 5.7.2.2 combined flag check. Verify error counts and object reuse. |
 | P1 | `MASK` | 1 | 1 | [Fixed](checks/mask.md). Checked the write mask, DUT value and mirror independently. |
-| P1 | `ABORT` | 1 | 1 | Trace child, parent, callback and final state under F.7.3.2. Count notifications. |
+| P1 | `ABORT` | 1 | 1 | [Fixed](checks/abort.md). Traced child, parent, callback and final state under F.7.3.2 and counted the summaries. |
 | P1 | `FIFO` | 12 | 1 | Exercise a newly constructed `uvm_reg_fifo`. Check for duplicate registration when existing code calls `build()`. |
 | P1 | `MAP` | 17 | 2 | Check the return value and address array of `get_physical_addresses` for nested maps, nonzero indices and word addressing. |
 | P1 | `ENDIAN` | 12 | 3 | Compare 48/64-bit split register and memory transfers in both byte orders. Check each beat's order, address and data. |

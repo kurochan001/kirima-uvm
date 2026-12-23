@@ -7,9 +7,12 @@ This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.
 
 Apply [0002](0002-field-write-mask.patch) after 0001 to correct the byte enables and data alignment for individual field writes. [Checks and results](../checks/mask.md)
 
-0001 and 0002 are fix patches. Without a macro they compile the official code,
-so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every fix,
-or `KIRIMA_UVM_FIX_FLAGS` and `KIRIMA_UVM_FIX_MASK` for one. Pass `+define+` on
+Apply [0003](0003-run-test-abort-order.patch) after 0002 to call the run-test `pre_abort` callbacks after the component hooks in `die`. [Checks and results](../checks/abort.md)
+
+0001, 0002 and 0003 are fix patches. Without a macro they compile the official
+code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
+fix, or `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK` or `KIRIMA_UVM_FIX_ABORT`
+for one. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

@@ -7,8 +7,10 @@
 
 [0002](0002-field-write-mask.patch) は 0001 の後に適用します。個別フィールド書き込みのバイトイネーブルと書き込みデータの位置を修正します。[検査手順と結果](../checks/mask.ja.md)
 
-0001 と 0002 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS` か `KIRIMA_UVM_FIX_MASK` を定義します。
+[0003](0003-run-test-abort-order.patch) は 0002 の後に適用します。`die` で、run_test コールバックの `pre_abort` をコンポーネントのフックの後に呼ぶよう修正します。[検査手順と結果](../checks/abort.ja.md)
+
+0001、0002、0003 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

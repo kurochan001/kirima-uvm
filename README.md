@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [Performance](docs/performance.md)
+[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [Performance](docs/performance.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -13,6 +13,9 @@ Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloa
 We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
+
+**C0 complete and M2 ABORT fixed.** A compatible-mode build matched the official release in verdicts, reasons and the whole standard output on the full suite ([C0 checks](checks/compat.md)).
+[Patch 0003](patches/0003-run-test-abort-order.patch) calls the run-test `pre_abort` callbacks after the component hooks, in the order of F.7.3.2 ([checks](checks/abort.md)).
 
 **M2 MASK fixed.** [Patch 0002](patches/README.md) preserves the low byte when writing the high byte.
 The [Linux comparison](checks/mask.md) improved one case over [M1](checks/README.md).
@@ -59,8 +62,9 @@ output, random results and execution order match the official release. When
 we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
-macro. [0001](patches/0001-field-op-flags.patch) and
-[0002](patches/0002-field-write-mask.patch) are fix patches. Without a macro
+macro. [0001](patches/0001-field-op-flags.patch),
+[0002](patches/0002-field-write-mask.patch) and
+[0003](patches/0003-run-test-abort-order.patch) are fix patches. Without a macro
 they compile the official code; see [how to select the mode](patches/README.md)
 and [the C0 checks](checks/compat.md).
 

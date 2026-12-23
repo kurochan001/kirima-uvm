@@ -178,8 +178,10 @@ and the official code unless their macro is defined. On the M0 baseline build
 the compatible-mode build matched the official release in verdicts and reasons
 on all 2,829 tests, and the fix-mode build matched the earlier 0001 + 0002
 (2,316 passes). The probe saw no difference in either mode on three seeds and
-detected all three deliberately incompatible builds. The whole-output
-comparison remains. See [the C0 checks](../checks/compat.md).
+detected all three deliberately incompatible builds. The whole standard
+output of the compatible-mode build matched the official release on all
+2,517 tests that print output. C0 is complete. See
+[the C0 checks](../checks/compat.md).
 
 ### Fix-mode stages
 
