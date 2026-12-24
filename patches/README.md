@@ -37,15 +37,22 @@ Apply [0016](0016-abstract-type-ids.patch) after 0001 to declare `type_id` in `u
 
 Apply [0017](0017-predictor-bus-type.patch) after 0001 to let `uvm_reg_predictor` take a bus type without a registration of its own. [Checks and results](../checks/predictor-name.md)
 
-0001 to 0017 are fix patches. Without a macro they compile the official
+Apply [0018](0018-printer-root-name.patch) after 0001 to print the full name of the first object by default. [Checks and results](../checks/root-name.md)
+
+Apply [0019](0019-printer-radix-enabled.patch) after 0018, which changes the same file, to leave out radix strings when the printer's radix setting is disabled. [Checks and results](../checks/radix-enabled.md)
+
+Apply [0020](0020-copier-default-name.patch) after 0001 to leave a `uvm_copier` constructed without a name unnamed. [Checks and results](../checks/copier-name.md)
+
+0001 to 0020 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
 `KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP`, `KIRIMA_UVM_FIX_ENDIAN`,
 `KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY`,
 `KIRIMA_UVM_FIX_DECLS`, `KIRIMA_UVM_FIX_ABSTRACT`, `KIRIMA_UVM_FIX_UNPACK_ENUM`,
-`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`, `KIRIMA_UVM_FIX_TYPE_ID` and
-`KIRIMA_UVM_FIX_PREDICTOR_NAME`. Pass `+define+` on
+`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`, `KIRIMA_UVM_FIX_TYPE_ID`,
+`KIRIMA_UVM_FIX_PREDICTOR_NAME`, `KIRIMA_UVM_FIX_ROOT_NAME`,
+`KIRIMA_UVM_FIX_RADIX_ENABLED` and `KIRIMA_UVM_FIX_COPIER_NAME`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

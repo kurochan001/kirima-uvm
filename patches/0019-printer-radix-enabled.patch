@@ -1,0 +1,95 @@
+Leave out the radix string of printed integral values when the printer's
+radix setting is disabled, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RADIX_ENABLED, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh; 0018, whose lines
+uvm_printer.svh keeps
+Clauses: IEEE 1800.2-2020 16.2.5.5
+Tests: the test of the RECORD group L104
+Impact: In the fix mode print_field and print_field_int of uvm_printer pass
+an empty radix string when get_radix_enabled() returns 0, so values are
+printed without a prefix such as 'h. With the default setting, 1, the
+output is unchanged. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_printer.svh keeps its line count. The change notice and the
+include go on blank lines; each radix string is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index dbf313d..1bc5969 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -36,8 +36,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_root_name.svh"
+-
+-
++// Modified by Kirima UVM in 2026: RADIX-ENABLED, see src/kirima/fix_radix_enabled.svh.
++`include "kirima/fix_radix_enabled.svh"
+ typedef class m_uvm_printer_knobs;
+ typedef class uvm_printer_element;
+ typedef class uvm_structure_proxy;
+@@ -899,7 +899,7 @@ function void uvm_printer::print_field (string name,
+     radix = get_default_radix();
+   end
+
+-  val_str = uvm_bit_vector_utils#(uvm_bitstream_t)::to_string(value, size, radix, get_radix_string(radix));
++  val_str = uvm_bit_vector_utils#(uvm_bitstream_t)::to_string(value, size, radix, `KIRIMA_UVM_PRINTER_RADIX_PREFIX(radix));
+
+   name = adjust_name(name,scope_separator);
+
+@@ -946,7 +946,7 @@ function void uvm_printer::print_field_int (string name,
+     radix = get_default_radix();
+   end
+
+-  val_str = uvm_bit_vector_utils#(uvm_integral_t)::to_string(value, size, radix, get_radix_string(radix));
++  val_str = uvm_bit_vector_utils#(uvm_integral_t)::to_string(value, size, radix, `KIRIMA_UVM_PRINTER_RADIX_PREFIX(radix));
+
+   name = adjust_name(name,scope_separator);
+
+diff --git a/src/kirima/fix_radix_enabled.svh b/src/kirima/fix_radix_enabled.svh
+new file mode 100644
+index 0000000..9af282d
+--- /dev/null
++++ b/src/kirima/fix_radix_enabled.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RADIX-ENABLED: the radix-enabled setting of a printer.
++//
++// IEEE 1800.2-2020 16.2.5.5 says that print_field and print_field_int prepend
++// the radix string to the value only when get_radix_enabled returns 1. The
++// official methods prepend it whatever the setting, so set_radix_enabled(0)
++// has no effect on them.
++//
++// In the fix mode the two methods pass an empty radix string when the
++// setting is 0. With the default setting, 1, the output is unchanged. The
++// official code is kept unless KIRIMA_UVM_FIX_RADIX_ENABLED or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RADIX_ENABLED_SVH
++`define KIRIMA_UVM_FIX_RADIX_ENABLED_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RADIX_ENABLED
++`define KIRIMA_UVM_FIX_RADIX_ENABLED
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RADIX_ENABLED
++`define KIRIMA_UVM_PRINTER_RADIX_PREFIX(RADIX) (get_radix_enabled() ? get_radix_string(RADIX) : "")
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PRINTER_RADIX_PREFIX(RADIX) get_radix_string(RADIX)
++`endif
++
++`endif

@@ -14,7 +14,7 @@ We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
 
-**M3 continues.** Patches 0013 to 0017 make five more groups of tests build in the fix mode: classes that the standard does not declare abstract, the enum type of `uvm_unpack_enum`, the default type of the sequencer interface, `type_id` of four library classes and the bus type of the register predictor. With 0001 to 0017 the fix mode matches 2,409 tests, 95 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/predictor-name.md#full-suite)).
+**M3 continues.** Patches 0013 to 0017 make five more groups of tests build in the fix mode: classes that the standard does not declare abstract, the enum type of `uvm_unpack_enum`, the default type of the sequencer interface, `type_id` of four library classes and the bus type of the register predictor. Patches 0018 to 0020 correct three printing and copying defaults: the name of the first printed object, the radix setting of printers and the name of a copier. With 0001 to 0020 the fix mode matches 2,412 tests, 98 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/copier-name.md#full-suite)).
 
 **M3 has begun.** Patches 0009 to 0012 add the standard accessors of `uvm_sequence_library` and `uvm_hdl_path_concat`, the stack of active policies of `uvm_object` and six declarations of the standard. With 0001 to 0012 the fix mode matches 2,397 tests, 83 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/decls.md#full-suite)). kirimasim does not support two constructs of the sequence library, so its 14 tests were checked with Verilator ([SEQ-API](checks/seq-api.md)).
 
@@ -72,7 +72,7 @@ we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
 macro. [0001](patches/0001-field-op-flags.patch) to
-[0017](patches/0017-predictor-bus-type.patch) are fix patches. Without a macro
+[0020](patches/0020-copier-default-name.patch) are fix patches. Without a macro
 they compile the official code; see [how to select the mode](patches/README.md)
 and [the C0 checks](checks/compat.md).
 

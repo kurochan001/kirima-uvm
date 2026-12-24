@@ -234,7 +234,10 @@ the standard does not make them so, the type argument of `uvm_unpack_enum`,
 the default of `uvm_sqr_if_base`, four missing `type_id`s and predictors of
 unregistered bus types. The other 11 build cases wait for a decision, since a
 change would break code written for the official release or depends on how a
-clause is read.
+clause is read. In the RECORD task, [0018](../checks/root-name.md) to
+[0020](../checks/copier-name.md) fixed three cases: printers name the first
+object by its full name by default, leave out radix strings when the radix
+setting is disabled, and a copier constructed without a name is unnamed.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

@@ -1,0 +1,90 @@
+Leave a uvm_copier constructed without a name unnamed, as the standard
+declares.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_COPIER_NAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.6.2.1
+Tests: the test of the RECORD group L102
+Impact: In the fix mode the name argument of uvm_copier::new defaults to ""
+instead of "uvm_copier". Only copiers constructed without a name change;
+the default copier of the core service is named "uvm_default_copier" in
+both modes. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_copier.svh keeps its line count. The change notice and the
+include go on blank lines; the default is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_copier.svh b/src/base/uvm_copier.svh
+index 02e65eb..2baf2b9 100644
+--- a/src/base/uvm_copier.svh
++++ b/src/base/uvm_copier.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: COPIER-NAME, see src/kirima/fix_copier_name.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -28,7 +28,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_copier_name.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -58,7 +58,7 @@ class uvm_copier extends uvm_policy;
+
+
+    // @uvm-ieee 1800.2-2020 auto 16.6.2.1
+-   function new(string name="uvm_copier") ; 
++   function new(string name=`KIRIMA_UVM_COPIER_DEFAULT_NAME) ; 
+     super.new(name);
+    endfunction
+     
+diff --git a/src/kirima/fix_copier_name.svh b/src/kirima/fix_copier_name.svh
+new file mode 100644
+index 0000000..1d3b88e
+--- /dev/null
++++ b/src/kirima/fix_copier_name.svh
+@@ -0,0 +1,31 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// COPIER-NAME: the default name of uvm_copier.
++//
++// IEEE 1800.2-2020 16.6.2.1 declares new(string name = "") for uvm_copier,
++// so a copier constructed without a name is unnamed. The official default is
++// "uvm_copier". The default copier of the core service passes its own name,
++// "uvm_default_copier", and is unaffected.
++//
++// In the fix mode the default is "". The official code is kept unless
++// KIRIMA_UVM_FIX_COPIER_NAME or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_COPIER_NAME_SVH
++`define KIRIMA_UVM_FIX_COPIER_NAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_COPIER_NAME
++`define KIRIMA_UVM_FIX_COPIER_NAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_COPIER_NAME
++`define KIRIMA_UVM_COPIER_DEFAULT_NAME ""
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_COPIER_DEFAULT_NAME "uvm_copier"
++`endif
++
++`endif

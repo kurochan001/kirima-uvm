@@ -1,0 +1,94 @@
+Name the object passed to print or sprint by its full name by default, as
+the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ROOT_NAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.2.5.8
+Tests: the test of the RECORD group L106
+Impact: In the fix mode a printer starts with get_root_enabled() returning
+1 instead of 0, so the first object printed is named by get_full_name
+instead of get_name. This changes the printed name of components and of
+sequence items that run on a sequencer, which then show their hierarchical
+path. Other objects have the same full name and leaf name. Call
+set_root_enabled(0) on the printer to keep the old names. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_printer.svh keeps its line count. The change notice and the
+include go on blank lines; the default is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index 1f309d9..dbf313d 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -26,7 +26,7 @@
+ //   the License or the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: ROOT-NAME, see src/kirima/fix_root_name.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_root_name.svh"
+
+
+ typedef class m_uvm_printer_knobs;
+@@ -701,7 +701,7 @@ class m_uvm_printer_knobs;
+   // (when current depth is 0) prints the full path name. By default, the first
+   // object is treated like all other objects and only the leaf name is printed.
+
+-  bit show_root = 0;
++  bit show_root = `KIRIMA_UVM_PRINTER_SHOW_ROOT_DEFAULT;
+
+
+   // Variable -- NODOCS -- mcd
+diff --git a/src/kirima/fix_root_name.svh b/src/kirima/fix_root_name.svh
+new file mode 100644
+index 0000000..4f43bc7
+--- /dev/null
++++ b/src/kirima/fix_root_name.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ROOT-NAME: the default of the root-enabled setting of a printer.
++//
++// IEEE 1800.2-2020 16.2.5.8 says that get_root_enabled returns 1 until
++// set_root_enabled is called, so the object passed to print or sprint is
++// named by get_full_name. The official release starts with 0 and names it by
++// get_name.
++//
++// In the fix mode the setting starts at 1. Objects other than components and
++// sequence items have the same full name and leaf name, so only their
++// printed names change. The official code is kept unless
++// KIRIMA_UVM_FIX_ROOT_NAME or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ROOT_NAME_SVH
++`define KIRIMA_UVM_FIX_ROOT_NAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ROOT_NAME
++`define KIRIMA_UVM_FIX_ROOT_NAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ROOT_NAME
++`define KIRIMA_UVM_PRINTER_SHOW_ROOT_DEFAULT 1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PRINTER_SHOW_ROOT_DEFAULT 0
++`endif
++
++`endif
