@@ -19,11 +19,21 @@ Apply [0007](0007-map-effective-width.patch) after 0006 to correct the effective
 
 Apply [0008](0008-big-endian-data.patch) after 0007 to keep big-endian bus data in value order and assemble reads in address order. An adapter that reversed the official data on a 64-bit big-endian bus receives different data in the fix mode. [Checks and results](../checks/endian.md)
 
-0001 to 0008 are fix patches. Without a macro they compile the official
+Apply [0009](0009-sequence-library-accessors.patch) after 0001 to add the standard accessors of `uvm_sequence_library`. kirimasim does not elaborate the class, so the tests were checked with Verilator. [Checks and results](../checks/seq-api.md)
+
+Apply [0010](0010-hdl-path-concat-methods.patch) after 0001 to add the constructor with a name, `set_slices` and `get_slices` of `uvm_hdl_path_concat`. [Checks and results](../checks/hdl-api.md)
+
+Apply [0011](0011-active-policy-stack.patch) after 0001 to give each `uvm_object` the stack of active policies, which every policy then updates as it works on the object. [Checks and results](../checks/active-policy.md)
+
+Apply [0012](0012-standard-declarations.patch) after 0001 to declare six items as the standard does, such as `uvm_time::set_default_time_resolution` and a public `uvm_mem::backdoor_read`. [Checks and results](../checks/decls.md)
+
+0001 to 0012 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
-`KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP` and `KIRIMA_UVM_FIX_ENDIAN`. Pass `+define+` on
+`KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP`, `KIRIMA_UVM_FIX_ENDIAN`,
+`KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY` and
+`KIRIMA_UVM_FIX_DECLS`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

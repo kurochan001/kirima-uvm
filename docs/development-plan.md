@@ -222,6 +222,14 @@ set order and rerun all three tasks after each one.
 
 [The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged. [0007](../checks/map.md) then fixed all 17 MAP tests and left the MASK and ENDIAN verdicts unchanged, and [0008](../checks/endian.md) fixed all 12 ENDIAN tests and left the MASK and MAP verdicts unchanged.
 
+M3 began with the 27 API cases. [0009](../checks/seq-api.md) and
+[0010](../checks/hdl-api.md) add the missing accessors. kirimasim cannot
+elaborate the sequence library, so the SEQ-API tests were checked with
+Verilator, and one HDL-API test now waits for the decision on READ I032. Of
+the build cases, [0011](../checks/active-policy.md) and
+[0012](../checks/decls.md) fixed the 15 cases that only need declarations of
+the standard.
+
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
 baseline build and leaves 36 more tests unsupported. Those 36 tests had not

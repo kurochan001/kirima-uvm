@@ -175,6 +175,21 @@ class CompareRunsTest(unittest.TestCase):
         self.change("u05/target", "fail", "crashed (signal 11)")
         self.assertEqual(self.run_cli(*fix, "--expect-reason", "u05/target").returncode, 1)
 
+    def test_expect_unsupported_allows_only_the_named_failures_to_become_unsupported(self):
+        fix = ("--expect-fix", "u05/control")
+        self.a["tests"]["u05/control"].update(status="fail", reason="output differs: line 2")
+        self.change("u05/control", "pass")
+        self.change("u05/target", "unsupported", "unsupported: randc variable")
+        self.assertEqual(self.run_cli(*fix).returncode, 1)
+        self.assertEqual(self.run_cli(*fix, "--expect-reason", "u05/target").returncode, 1)
+        self.assertEqual(self.run_cli(*fix, "--expect-unsupported", "u05/target").returncode, 0)
+        self.assertEqual(self.run_cli("--expect-unsupported", "u05/target").returncode, 2)
+        self.assertEqual(self.run_cli(*fix, "--expect-unsupported", "u05/control").returncode, 2)
+        self.assertEqual(self.run_cli(*fix, "--expect-reason", "u05/target",
+                                      "--expect-unsupported", "u05/target").returncode, 2)
+        self.change("u05/target", "fail", "output differs: line 1 is missing")
+        self.assertEqual(self.run_cli(*fix, "--expect-unsupported", "u05/target").returncode, 1)
+
     def test_same_subset_is_not_a_full_run(self):
         self.assertEqual(self.run_cli("--identical", "--expect-count", "3").returncode, 0)
         for run in (self.a, self.b):

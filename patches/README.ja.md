@@ -19,8 +19,16 @@
 
 [0008](0008-big-endian-data.patch) は 0007 の後に適用します。ビッグエンディアンのバスのデータを値の順のまま渡し、読み出しをアドレスの順で組み立てます。64ビットのビッグエンディアンのバスで公式版のデータを反転していたアダプタは、修正モードでは異なるデータを受け取ります。[検査手順と結果](../checks/endian.ja.md)
 
-0001 から 0008 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN` のいずれかを定義します。
+[0009](0009-sequence-library-accessors.patch) は 0001 の後に適用します。`uvm_sequence_library` に規格のアクセサを加えます。kirimasim はこのクラスを展開できないので、テストは Verilator で確かめました。[検査手順と結果](../checks/seq-api.ja.md)
+
+[0010](0010-hdl-path-concat-methods.patch) は 0001 の後に適用します。`uvm_hdl_path_concat` に名前を取るコンストラクタ、`set_slices`、`get_slices` を加えます。[検査手順と結果](../checks/hdl-api.ja.md)
+
+[0011](0011-active-policy-stack.patch) は 0001 の後に適用します。各 `uvm_object` にアクティブなポリシーのスタックを持たせ、ポリシーはオブジェクトに作用するたびにそれを更新します。[検査手順と結果](../checks/active-policy.ja.md)
+
+[0012](0012-standard-declarations.patch) は 0001 の後に適用します。`uvm_time::set_default_time_resolution` や public の `uvm_mem::backdoor_read` など、6つの項目を規格どおりに宣言します。[検査手順と結果](../checks/decls.ja.md)
+
+0001 から 0012 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

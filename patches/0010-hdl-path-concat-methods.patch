@@ -1,0 +1,106 @@
+Add the standard constructor and slice accessors of uvm_hdl_path_concat.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HDL_API, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 17.2.3.3.1 to 17.2.3.3.3
+Tests: 12 of the 13 tests of the HDL-API task. The thirteenth then prints the
+same line as its control that reads the public array (READ I032), which also
+differs from the expectation on the official release.
+Impact: In the fix mode, uvm_hdl_path_concat has new(string name =
+"unnamed"), set_slices and get_slices. set_slices and get_slices copy the
+array of slices in and out. The official set, add_slice, add_path and the
+public slices array are unchanged, so existing code is unaffected. Without
+the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_model.svh keeps its line count. The change notice, the
+include and the methods go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes the HDL-API tests without this
+patch, after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_hdl_api.svh b/src/kirima/fix_hdl_api.svh
+new file mode 100644
+index 0000000..98615ec
+--- /dev/null
++++ b/src/kirima/fix_hdl_api.svh
+@@ -0,0 +1,46 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HDL-API, IEEE 1800.2-2020 17.2.3.3: uvm_hdl_path_concat has a constructor
++// that takes an instance name, set_slices, which initializes the array of
++// slices, and get_slices, which returns it.
++//
++// The official release has only the implicit constructor without arguments
++// and the method set in place of set_slices, so code that names the instance
++// or calls set_slices or get_slices does not compile.
++//
++// In the fix mode the class has the constructor with a name, which defaults
++// to "unnamed", and set_slices and get_slices copy the array in and out. set,
++// add_slice, add_path and the public slices array are unchanged. The official
++// code is kept unless KIRIMA_UVM_FIX_HDL_API or KIRIMA_UVM_FIX_ALL is set.
++// The macro expands inside uvm_hdl_path_concat.
++
++`ifndef KIRIMA_UVM_FIX_HDL_API_SVH
++`define KIRIMA_UVM_FIX_HDL_API_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HDL_API
++`define KIRIMA_UVM_FIX_HDL_API
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HDL_API
++// In the class body, after the slices array.
++`define KIRIMA_UVM_HDL_CONCAT_METHODS \
++  local string m_kirima_name; \
++  function new(string name = "unnamed"); \
++    m_kirima_name = name; \
++  endfunction \
++  function void set_slices(uvm_hdl_path_slice t[]); \
++    slices = t; \
++  endfunction \
++  function void get_slices(output uvm_hdl_path_slice t[]); \
++    t = slices; \
++  endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HDL_CONCAT_METHODS
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_model.svh b/src/reg/uvm_reg_model.svh
+index 0d336f6..1dbb4d8 100644
+--- a/src/reg/uvm_reg_model.svh
++++ b/src/reg/uvm_reg_model.svh
+@@ -26,7 +26,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: HDL-API, see src/kirima/fix_hdl_api.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_hdl_api.svh"
+ //------------------------------------------------------------------------------
+ // TITLE -- NODOCS -- Global Declarations for the Register Layer
+ //------------------------------------------------------------------------------
+@@ -374,7 +374,7 @@ class uvm_hdl_path_concat extends uvm_void;
+    // Array of individual slices,
+    // stored in most-to-least significant order
+    uvm_hdl_path_slice slices[];
+-
++   `KIRIMA_UVM_HDL_CONCAT_METHODS
+    // Function -- NODOCS -- set
+    // Initialize the concatenation using an array literal
+    function void set(uvm_hdl_path_slice t[]);

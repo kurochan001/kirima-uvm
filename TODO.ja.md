@@ -3,7 +3,7 @@
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
 **[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** C1 では[方針](docs/development-plan.ja.md#先に決める方針)を決め、[負荷の測定から高速化の対象を選びました](docs/load.ja.md)。次は 2020.3.2 での測り直し、最初の高速化パッチ、M3 です。
-修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`ENDIAN`](checks/endian.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。これで M2 は完了です。7課題のすべてのテストに結果があり、FIFO の1件は理由を付けて保留しました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
+修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`ENDIAN`](checks/endian.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。これで M2 は完了です。7課題のすべてのテストに結果があり、FIFO の1件は理由を付けて保留しました。M3 は [SEQ-API](checks/seq-api.ja.md)、[HDL-API](checks/hdl-api.ja.md)、[ACTIVE-POLICY](checks/active-policy.ja.md)、[DECLS](checks/decls.ja.md) から始めました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。下の図は修正モードの段階です。
 
 ![M0 で入力を照合し、M1 から M3 で順に1件、45件、262件を調査。並行調査の73件を含めて M4 で全件を再測定する。](docs/diagrams/roadmap.ja.svg)
@@ -77,9 +77,9 @@
 | P1 | `ENDIAN` | 12 | 3 | [修正済み](checks/endian.ja.md)。分割、全幅、フィールドのアクセスで、データ、アドレス、読み出しの順序を両方のバイト順で確認。 |
 | P1 | `EXCLUDE` | 1 | 1 | [修正済み](checks/exclude.ja.md)。除外の種類ごとに、レジスタとメモリへのアクセスと `reset_blk` の呼び出しを数えた。 |
 | P1 | `VIRTUAL` | 1 | 1 | [修正済み](checks/virtual.ja.md)。修正モードでは直接生成がコンパイルエラーになり、派生クラスとファクトリの上書きは使えることを確認。 |
-| P2 | `SEQ-API` | 14 | 1 | `uvm_sequence_library` の選択モード、乱数の上下限、実行数の API を照合し、値の反映まで試す。 |
-| P2 | `HDL-API` | 13 | 1 | `uvm_hdl_path_concat` の名前付き生成、`set_slices`、`get_slices` を確認し、置換・追記と既存の呼び方を試す。 |
-| P2 | `BUILD` | 38 | 17 | 記録マクロの引数に関する7件から着手し、宣言・型・展開の差を分ける。ビルド後の出力も必ず確認する。 |
+| P2 | `SEQ-API` | 14 | 1 | [修正済み](checks/seq-api.ja.md)。Verilator で確認。kirimasim はこのクラスの2つの構文に対応していない。 |
+| P2 | `HDL-API` | 13 | 1 | 12件を[修正済み](checks/hdl-api.ja.md)。13件目は READ I032 の対照と同じ失敗になり、その判断を待つ。 |
+| P2 | `BUILD` | 38 | 17 | [L008](checks/active-policy.ja.md) と[宣言の6グループ](checks/decls.ja.md)の15件を修正済み。次は `uvm_coreservice_t` と `uvm_resource_base` の規格外の純粋仮想メソッド（L156、L148）、virtual の `uvm_vreg_cbs`（L131）、その後に記録マクロの引数の7件と型パラメータの既定値（L088、L093）。 |
 | P2 | `RAL` | 73 | 49 | 予測ミラー、FIFO の更新、名前検索、メモリ割り当てを分ける。各転送のマスクと割り当て履歴をシードごとに記録する。 |
 | P2 | `SEQ` | 28 | 13 | `finish_item` から呼ばれるオーバーライドと transaction ID を追跡し、並行する要求を区別する。 |
 | P2 | `RECORD` | 32 | 21 | 記録、比較、マクロの動作を分ける。解放済み recorder を含むリンクの6件ではエラーと副作用を確認する。 |

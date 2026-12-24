@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [Performance](docs/performance.md)
+[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -13,6 +13,8 @@ Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloa
 We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
+
+**M3 has begun.** Patches 0009 to 0012 add the standard accessors of `uvm_sequence_library` and `uvm_hdl_path_concat`, the stack of active policies of `uvm_object` and six declarations of the standard. With 0001 to 0012 the fix mode matches 2,397 tests, 83 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/decls.md#full-suite)). kirimasim does not support two constructs of the sequence library, so its 14 tests were checked with Verilator ([SEQ-API](checks/seq-api.md)).
 
 **M2 complete.** [Patch 0008](checks/endian.md) keeps big-endian bus data in value order and makes 17 more tests match in the fix mode. With 0001 to 0008 the fix mode matches 2,370 tests, 56 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/endian.md#full-suite)).
 
@@ -68,7 +70,7 @@ we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
 macro. [0001](patches/0001-field-op-flags.patch) to
-[0008](patches/0008-big-endian-data.patch) are fix patches. Without a macro
+[0012](patches/0012-standard-declarations.patch) are fix patches. Without a macro
 they compile the official code; see [how to select the mode](patches/README.md)
 and [the C0 checks](checks/compat.md).
 

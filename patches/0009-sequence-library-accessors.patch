@@ -1,0 +1,123 @@
+Add the standard accessors of uvm_sequence_library.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SEQ_API, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.4.4.1 to 14.4.4.4
+Tests: the 14 tests of the SEQ-API task, on Verilator 5.054. kirimasim 0.7.0
+does not support two constructs of uvm_sequence_library, an assignment
+pattern for an associative array and a 16-bit randc variable, so on kirimasim
+these tests become unsupported instead.
+Impact: In the fix mode, uvm_sequence_library has get_selection_mode,
+set_selection_mode, get_min_random_count, set_min_random_count,
+get_max_random_count, set_max_random_count and get_num_sequences_executed.
+They read and write the public variables selection_mode, min_random_count
+and max_random_count and the protected counter sequences_executed, which
+stay as they are, so existing code that uses the variables is unaffected. A
+derived class that already declares a method with one of these names must
+match its signature. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_sequence_library.svh keeps its line count. The change notice, the
+include and the methods go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes the SEQ-API tests without this
+patch, after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_seq_api.svh b/src/kirima/fix_seq_api.svh
+new file mode 100644
+index 0000000..f401c3a
+--- /dev/null
++++ b/src/kirima/fix_seq_api.svh
+@@ -0,0 +1,58 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SEQ-API, IEEE 1800.2-2020 14.4.4.1 to 14.4.4.4: uvm_sequence_library has
++// accessors for its selection mode and its minimum and maximum random counts,
++// and get_num_sequences_executed. Until a setter is called, the getters
++// return UVM_SEQ_LIB_RAND, 10 and 10.
++//
++// The official release has only the public variables selection_mode,
++// min_random_count and max_random_count and the protected counter
++// sequences_executed, so code that calls the accessors does not compile.
++//
++// In the fix mode the accessors read and write the same variables, which
++// stay public, and the configuration that the library reads before
++// randomization still sets them. The official code is kept unless
++// KIRIMA_UVM_FIX_SEQ_API or KIRIMA_UVM_FIX_ALL is set. The macro expands
++// inside uvm_sequence_library.
++
++`ifndef KIRIMA_UVM_FIX_SEQ_API_SVH
++`define KIRIMA_UVM_FIX_SEQ_API_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SEQ_API
++`define KIRIMA_UVM_FIX_SEQ_API
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SEQ_API
++// In the class body, after the variables.
++`define KIRIMA_UVM_SEQ_LIB_ACCESSORS \
++  virtual function uvm_sequence_lib_mode get_selection_mode(); \
++    return selection_mode; \
++  endfunction \
++  virtual function void set_selection_mode(uvm_sequence_lib_mode m); \
++    selection_mode = m; \
++  endfunction \
++  virtual function int unsigned get_min_random_count(); \
++    return min_random_count; \
++  endfunction \
++  virtual function void set_min_random_count(int unsigned count); \
++    min_random_count = count; \
++  endfunction \
++  virtual function int unsigned get_max_random_count(); \
++    return max_random_count; \
++  endfunction \
++  virtual function void set_max_random_count(int unsigned count); \
++    max_random_count = count; \
++  endfunction \
++  function int unsigned get_num_sequences_executed(); \
++    return sequences_executed; \
++  endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SEQ_LIB_ACCESSORS
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_library.svh b/src/seq/uvm_sequence_library.svh
+index e38c3e7..c3c551e 100644
+--- a/src/seq/uvm_sequence_library.svh
++++ b/src/seq/uvm_sequence_library.svh
+@@ -21,7 +21,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SEQ-API, see src/kirima/fix_seq_api.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ //
+ //----------------------------------------------------------------------
+
+-
++`include "kirima/fix_seq_api.svh"
+
+ typedef class uvm_sequence_library_cfg;
+
+@@ -160,7 +160,7 @@ class uvm_sequence_library #(type REQ=uvm_sequence_item,RSP=REQ) extends uvm_seq
+    // currently executing sequence, if any.
+    //
+    protected int unsigned sequences_executed;
+-
++   `KIRIMA_UVM_SEQ_LIB_ACCESSORS
+
+    // Variable -- NODOCS -- sequence_count
+    //

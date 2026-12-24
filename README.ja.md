@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [M2 ENDIAN](checks/endian.ja.md) · [性能評価](docs/performance.ja.md)
+[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [M2 ENDIAN](checks/endian.ja.md) · [M3 の検査](TODO.ja.md#項目別の確認内容) · [性能評価](docs/performance.ja.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -10,6 +10,10 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とし、同じソースから二つのモードを作ります。
 互換モードは公式版と同じ動作のまま速くする版、修正モードは規格に合わせる修正を加えた版です。
+
+**M3 を始めました。** パッチ 0009 から 0012 は、`uvm_sequence_library` と `uvm_hdl_path_concat` の規格のアクセサ、`uvm_object` の有効なポリシーのスタック、規格の6つの宣言を加えます。
+0001 から 0012 までで修正モードは2,397件が一致し、公式版より83件多くなりました。互換モードのビルドは引き続き、判定、理由、出力全体が公式版と一致しました（[結果](checks/decls.ja.md#全件比較)）。
+kirimasim はシーケンスライブラリの2つの構文に対応していないので、その14件は Verilator で確かめました（[SEQ-API](checks/seq-api.ja.md)）。
 
 **M2 を終えました。** [パッチ 0008](checks/endian.ja.md) はビッグエンディアンのバスのデータを値の順のまま渡し、修正モードでさらに17件が期待値と一致しました。
 0001 から 0008 までで修正モードは2,370件が一致し、公式版より56件多くなりました。互換モードのビルドは引き続き、判定、理由、出力全体が公式版と一致しました（[結果](checks/endian.ja.md#全件比較)）。
@@ -62,7 +66,7 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 互換モードでは、判定だけでなく、標準出力の全体、乱数の結果、実行順まで公式版と同じであることを確かめます。
 入力だけで出力が決まる関数を速くするときは、公式版の関数と同じ出力になることをフォーマル検証で確かめます。
 修正モードでは、根拠となる条項と利用者への影響を明記し、修正ごとにマクロで有効にできるようにします。
-[0001](patches/0001-field-op-flags.patch) から [0008](patches/0008-big-endian-data.patch) は修正パッチです。
+[0001](patches/0001-field-op-flags.patch) から [0012](patches/0012-standard-declarations.patch) は修正パッチです。
 マクロがなければ公式版のコードがコンパイルされます。[モードの選び方](patches/README.ja.md)と [C0 の検査](checks/compat.ja.md)を見てください。
 
 高速化は、移植可能な SystemVerilog で改善し、複数のシミュレータで効果を確かめます。

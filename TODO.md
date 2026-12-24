@@ -3,7 +3,7 @@
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
 **We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** In C1 we made the [decisions](docs/development-plan.md#decisions-to-make-first) and [chose what to speed up from measured loads](docs/load.md). Next come the measurement with 2020.3.2, the first performance patch and M3.
-In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [ENDIAN](checks/endian.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. This completes M2: every test of the seven tasks has a result, and one FIFO test is deferred with its reason. In M0 the official release and an
+In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [ENDIAN](checks/endian.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. This completes M2: every test of the seven tasks has a result, and one FIFO test is deferred with its reason. M3 has begun with [SEQ-API](checks/seq-api.md), [HDL-API](checks/hdl-api.md), [ACTIVE-POLICY](checks/active-policy.md) and [DECLS](checks/decls.md). In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
@@ -79,9 +79,9 @@ the 12 cases in the `FIFO` task share one note group.
 | P1 | `ENDIAN` | 12 | 3 | [Fixed](checks/endian.md). Checked the data, addresses and read order of split, wide and field accesses in both byte orders. |
 | P1 | `EXCLUDE` | 1 | 1 | [Fixed](checks/exclude.md). Counted register and memory accesses and `reset_blk` calls under each exclusion. |
 | P1 | `VIRTUAL` | 1 | 1 | [Fixed](checks/virtual.md). Direct construction no longer compiles in the fix mode; subclasses and factory overrides still work. |
-| P2 | `SEQ-API` | 14 | 1 | Verify `uvm_sequence_library` selection, random count bounds and executed count through the specified API and behavior. |
-| P2 | `HDL-API` | 13 | 1 | Check named construction, `set_slices` and `get_slices` on `uvm_hdl_path_concat`. Test replacement, append and existing calls. |
-| P2 | `BUILD` | 38 | 17 | Start with seven recording macro argument cases. Separate declaration, type and expansion issues and check output after the build. |
+| P2 | `SEQ-API` | 14 | 1 | [Fixed](checks/seq-api.md) and checked with Verilator; kirimasim does not support two constructs of the class. |
+| P2 | `HDL-API` | 13 | 1 | [Fixed](checks/hdl-api.md) in 12 cases. The thirteenth now fails like its control in READ I032 and waits for that decision. |
+| P2 | `BUILD` | 38 | 17 | Fixed [L008](checks/active-policy.md) and [six declaration groups](checks/decls.md), 15 cases. Next: the non-standard pure virtual methods of `uvm_coreservice_t` and `uvm_resource_base` (L156, L148), the virtual `uvm_vreg_cbs` (L131), then the seven recording macro argument cases and the type parameter defaults (L088, L093). |
 | P2 | `RAL` | 73 | 49 | Separate mirror prediction, FIFO updates, lookup and memory allocation. Record per-beat masks and allocation histories by seed. |
 | P2 | `SEQ` | 28 | 13 | Trace the overrides called by `finish_item` and their transaction IDs. Distinguish concurrent requests. |
 | P2 | `RECORD` | 32 | 21 | Separate recording, comparison and macro behavior. Check errors and side effects in six link cases involving freed recorders. |

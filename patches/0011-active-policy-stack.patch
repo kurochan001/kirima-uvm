@@ -1,0 +1,157 @@
+Keep the stack of active policies of each uvm_object.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ACTIVE_POLICY, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 5.3.14.1 to 5.3.14.3, 16.1.3.1 and 16.1.3.2
+Tests: the 5 tests of the BUILD group L008
+Impact: In the fix mode, uvm_object has push_active_policy,
+pop_active_policy and get_active_policy over a local stack, and
+uvm_policy::push_active_object and pop_active_object push and pop the policy
+on that stack as well as the object on their own. Every print, copy,
+comparison, pack, unpack and record therefore also pushes and pops the
+policy on the object. A derived class that already declares one of the three
+methods must match its signature. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_object.svh and uvm_policy.svh keep their line counts. The change
+notices, the includes, the methods and the push go on blank lines, and the
+pop goes before the return statement on its line.
+Upstream: The official push_active_object refers to Mantis 6438.
+Remove when the official release passes the L008 tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_object.svh b/src/base/uvm_object.svh
+index ed0a58f..3bb1e1e 100644
+--- a/src/base/uvm_object.svh
++++ b/src/base/uvm_object.svh
+@@ -34,8 +34,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: ACTIVE-POLICY, see src/kirima/fix_active_policy.svh.
++`include "kirima/fix_active_policy.svh"
+
+ typedef class uvm_report_object;
+ typedef class uvm_object_wrapper;
+@@ -726,7 +726,7 @@ virtual class uvm_object extends uvm_void;
+
+   // @uvm-ieee 1800.2-2020 auto 5.3.13
+   extern virtual function void do_execute_op ( uvm_field_op op);
+-
++`KIRIMA_UVM_OBJECT_ACTIVE_POLICY
+   // Group -- NODOCS -- Configuration
+  
+   // @uvm-ieee 1800.2-2020 auto 5.3.12
+diff --git a/src/base/uvm_policy.svh b/src/base/uvm_policy.svh
+index 5571595..8ed5cef 100644
+--- a/src/base/uvm_policy.svh
++++ b/src/base/uvm_policy.svh
+@@ -27,8 +27,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: ACTIVE-POLICY, see src/kirima/fix_active_policy.svh.
++`include "kirima/fix_active_policy.svh"
+ typedef class uvm_root;
+
+ //------------------------------------------------------------------------------
+@@ -165,7 +165,7 @@ endfunction
+ // @uvm-ieee 1800.2-2020 auto 16.1.3.1
+ virtual function void push_active_object( uvm_object obj );
+     if(obj != null) begin 
+-    
++      `KIRIMA_UVM_POLICY_PUSH(obj)
+       m_policy_stack.push_front(obj);
+     end
+
+@@ -187,7 +187,7 @@ virtual function uvm_object pop_active_object();
+ uvm_object  m_tmp;
+     if(m_policy_stack.size() != 0) begin
+       m_tmp = m_policy_stack.pop_front();
+-      return m_tmp;
++      `KIRIMA_UVM_POLICY_POP(m_tmp) return m_tmp;
+     end
+     else begin
+       `uvm_info("UVM_POLICY_EMPTY_POPACTIVE_OBJECT", "Attempting to pop an empty policy stack",UVM_DEBUG)
+diff --git a/src/kirima/fix_active_policy.svh b/src/kirima/fix_active_policy.svh
+new file mode 100644
+index 0000000..ef35e1f
+--- /dev/null
++++ b/src/kirima/fix_active_policy.svh
+@@ -0,0 +1,69 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ACTIVE-POLICY, IEEE 1800.2-2020 5.3.14 and 16.1.3.1 to 16.1.3.2: every
++// uvm_object has a stack of the policies that are operating on it.
++// push_active_policy pushes a policy and reports an error for null,
++// pop_active_policy pops one and get_active_policy returns the top, both
++// returning null when the stack is empty. A policy pushes itself onto the
++// stack of an object when it pushes the object onto its own stack, and pops
++// itself when it pops the object.
++//
++// The official release has neither the methods nor the stack; the call in
++// uvm_policy::push_active_object is commented out.
++//
++// In the fix mode uvm_object has the stack and the three methods, and
++// uvm_policy pushes and pops itself as the standard says. The official code
++// is kept unless KIRIMA_UVM_FIX_ACTIVE_POLICY or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ACTIVE_POLICY_SVH
++`define KIRIMA_UVM_FIX_ACTIVE_POLICY_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ACTIVE_POLICY
++`define KIRIMA_UVM_FIX_ACTIVE_POLICY
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ACTIVE_POLICY
++typedef class uvm_policy;
++
++// Reported here so that no line of the official files gains a message.
++function automatic void kirima_uvm_active_policy_null();
++  `uvm_error("UVM/OBJ/ACTIVE_POLICY/NULL",
++             "push_active_policy was called with a null policy; the request is ignored")
++endfunction
++
++// In the class body of uvm_object.
++`define KIRIMA_UVM_OBJECT_ACTIVE_POLICY \
++  local uvm_policy m_kirima_active_policies[$]; \
++  virtual function void push_active_policy(uvm_policy policy); \
++    if (policy == null) begin \
++      kirima_uvm_active_policy_null(); \
++      return; \
++    end \
++    m_kirima_active_policies.push_front(policy); \
++  endfunction \
++  virtual function uvm_policy pop_active_policy(); \
++    if (m_kirima_active_policies.size() == 0) return null; \
++    return m_kirima_active_policies.pop_front(); \
++  endfunction \
++  virtual function uvm_policy get_active_policy(); \
++    if (m_kirima_active_policies.size() == 0) return null; \
++    return m_kirima_active_policies[0]; \
++  endfunction
++
++// In uvm_policy::push_active_object, after a non-null object is pushed.
++`define KIRIMA_UVM_POLICY_PUSH(obj) obj.push_active_policy(this);
++
++// In uvm_policy::pop_active_object, after an object is popped.
++`define KIRIMA_UVM_POLICY_POP(obj) if (obj != null) void'(obj.pop_active_policy());
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_OBJECT_ACTIVE_POLICY
++`define KIRIMA_UVM_POLICY_PUSH(obj)
++`define KIRIMA_UVM_POLICY_POP(obj)
++`endif
++
++`endif

@@ -145,9 +145,13 @@ def main():
     parser.add_argument("--expect-reason", action="append", metavar="ID",
                         help="with --expect-fix, also require exactly these failing tests to "
                              "fail with a different, normal reason (repeatable)")
+    parser.add_argument("--expect-unsupported", action="append", metavar="ID",
+                        help="with --expect-fix, also require exactly these failing tests to "
+                             "become unsupported (repeatable)")
     args = parser.parse_args()
-    if args.expect_reason and not args.expect_fix:
-        parser.error("--expect-reason needs --expect-fix")
+    for option in ("expect_reason", "expect_unsupported"):
+        if getattr(args, option) and not args.expect_fix:
+            parser.error(f"--{option.replace('_', '-')} needs --expect-fix")
     try:
         a, b = (json.loads(p.read_text(encoding="utf-8")) for p in (args.a, args.b))
         changes = compare(a, b)
@@ -155,9 +159,11 @@ def main():
             raise ValueError(f"expected {args.expect_count} tests, found {len(a['tests'])}")
         expected = set(args.expect_fix or [])
         reasons = set(args.expect_reason or [])
-        if expected & reasons:
-            raise ValueError(f"expected both fixed and failing: {', '.join(sorted(expected & reasons))}")
-        missing = (expected | reasons) - a["tests"].keys()
+        unsupported = set(args.expect_unsupported or [])
+        twice = (expected & reasons) | (expected & unsupported) | (reasons & unsupported)
+        if twice:
+            raise ValueError(f"expected to change in two ways: {', '.join(sorted(twice))}")
+        missing = (expected | reasons | unsupported) - a["tests"].keys()
         if missing:
             raise ValueError(f"expected test not in the runs: {', '.join(sorted(missing))}")
     except (OSError, ValueError, KeyError) as error:
@@ -166,11 +172,15 @@ def main():
     if expected:
         fixed = {test for test, *_ in changes.get("fixed", [])}
         changed = {test for test, *_ in changes.get("different reason", [])}
-        if fixed != expected or changed != reasons or changes.keys() - {"same", "fixed",
-                                                                         "different reason"}:
+        stopped = {test for test, *_ in changes.get("fail to unsupported", [])}
+        allowed = {"same", "fixed", "different reason", "fail to unsupported"}
+        if (fixed, changed, stopped) != (expected, reasons, unsupported) or changes.keys() - allowed:
             print("expected only these fixes: " + ", ".join(sorted(expected)), file=sys.stderr)
             if reasons or changed:
                 print("and these changed reasons: " + ", ".join(sorted(reasons)), file=sys.stderr)
+            if unsupported or stopped:
+                print("and these newly unsupported tests: " + ", ".join(sorted(unsupported)),
+                      file=sys.stderr)
             return 1
         return 0
     rejected = changes.keys() - {"same"} if args.identical else changes.keys() & set(REGRESSIONS)
