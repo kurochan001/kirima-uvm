@@ -189,6 +189,8 @@ CORE の課題では、[0029](../checks/queue-empty.ja.md) から [0033](../chec
 [0039](../checks/port-base.ja.md) から [0046](../checks/cb-next.ja.md) でさらに16件を修正しました。ポートの型の名前・接続の検査・既定の番号、リソースプールの検索と優先度、コンポーネントのストリームの解放、FIFO の peek、実数フィールドの基数、ドメインの一覧、最後の callback の後のイテレーターです。
 [0047](../checks/abstract-parent.ja.md)、[0048](../checks/phase-ready-limit.ja.md)、[0050](../checks/phase-find.ja.md)、[0051](../checks/phase-wait.ja.md) でさらに5件を修正しました。親のない抽象コンポーネントの生成、`ready_to_end` の繰り返しの既定の上限、探すフェーズのノードでの `find`、`UVM_EQ` と `UVM_NE` での `UVM_PHASE_UNINITIALIZED` の待ちです。
 [0049](../checks/root-guard.ja.md) はルートのエラー検査を自分の `end_of_elaboration_phase` に移します。L066 の2件は期待どおりの行を出しますが、入れたエラーをスイートが宣言していません。
+[0052](../checks/objection-totals.ja.md) から [0055](../checks/phase-rte-threads.ja.md) でさらに5件を修正しました。伝播モード0での中間のオブジェクトの合計、トランザクションの開始時の記録、入れ子の passthrough initiator ソケットを通る後ろ向きの経路、`phase_ready_to_end` で作ったスレッドです。
+SEQ のタスクでは、[0056](../checks/start-item-error.ja.md) から [0058](../checks/finish-item-calls.ja.md) で10件を修正しました。`start_item` の引数の検査の重大度、`finish_item` の引数の検査、`finish_item` が item のトランザクション番号で呼ぶシーケンスのメソッドです。
 
 **基準ビルドでの再確認（2026年12月24日）。** M1・M2 の全件比較は Linux 配布版で行いました。この版は M0 の基準ビルドより123コミット前で、未対応が36件多いため、その36件では後退を確かめていませんでした。
 そこで M0 と同じ macOS arm64 の基準ビルド（実行ファイルの SHA-256 が `fccb8b97` で始まる版）でも、0001 と 0001 + 0002 の2,829件を実行しました。

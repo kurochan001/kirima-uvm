@@ -1,0 +1,99 @@
+Connect the backward exports of nested nonblocking passthrough initiator
+sockets in the direction of the backward calls.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TLM2_PT_BW, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 12.3.5.5, 12.3.5.5.4
+Tests: the test of the CORE group L085
+Impact: In the fix mode, when a nonblocking passthrough initiator socket
+connects to another one, the backward export of the provider, the outer
+socket, connects to the backward export of the inner socket. Backward calls
+from the target then reach the initiator, and the connection check no
+longer reports the outer export as unbound. Other connections are
+unchanged. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_tlm2_sockets.svh keeps its line count. The change notice and the
+include go on blank lines; the connection is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_tlm2_pt_bw.svh b/src/kirima/fix_tlm2_pt_bw.svh
+new file mode 100644
+index 0000000..8d10617
+--- /dev/null
++++ b/src/kirima/fix_tlm2_pt_bw.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TLM2-PT-BW: the backward path through nested nonblocking passthrough
++// initiator sockets.
++//
++// IEEE 1800.2-2020 12.3.5.5 says that a nonblocking passthrough initiator
++// socket has a backward export, and 12.3.5.5.4 lets it connect to another
++// passthrough initiator socket. The backward call comes from the target and
++// reaches the outer socket first, so the export of the outer socket has to
++// lead to the export of the inner one. When the inner socket connects to the
++// outer one, the official method connects the two exports the other way, so
++// the export of the outer socket stays unbound and the connection check
++// reports errors.
++//
++// In the fix mode the export of the outer socket, the provider, connects to
++// the export of the inner one, as the nonblocking initiator socket already
++// does with its backward imp. The official code is kept unless
++// KIRIMA_UVM_FIX_TLM2_PT_BW or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TLM2_PT_BW_SVH
++`define KIRIMA_UVM_FIX_TLM2_PT_BW_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TLM2_PT_BW
++`define KIRIMA_UVM_FIX_TLM2_PT_BW
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TLM2_PT_BW
++`define KIRIMA_UVM_TLM2_PT_BW(OWN, PROVIDER) PROVIDER.connect(OWN)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TLM2_PT_BW(OWN, PROVIDER) OWN.connect(PROVIDER)
++`endif
++
++`endif
+diff --git a/src/tlm2/uvm_tlm2_sockets.svh b/src/tlm2/uvm_tlm2_sockets.svh
+index 5c2143d..51115de 100644
+--- a/src/tlm2/uvm_tlm2_sockets.svh
++++ b/src/tlm2/uvm_tlm2_sockets.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TLM2-PT-BW, see src/kirima/fix_tlm2_pt_bw.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -28,7 +28,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_tlm2_pt_bw.svh"
+
+ //----------------------------------------------------------------------
+ // Title -- NODOCS -- UVM TLM Sockets
+@@ -399,7 +399,7 @@ class uvm_tlm_nb_passthrough_initiator_socket #(type T=uvm_tlm_generic_payload,
+     super.connect(provider);
+
+     if($cast(initiator_pt_socket, provider)) begin
+-      bw_export.connect(initiator_pt_socket.bw_export);
++      `KIRIMA_UVM_TLM2_PT_BW(bw_export, initiator_pt_socket.bw_export);
+       return;
+     end
+

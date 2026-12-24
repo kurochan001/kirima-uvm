@@ -263,10 +263,19 @@ callback. [0047](../checks/abstract-parent.md),
 [0051](../checks/phase-wait.md) fixed five more: creating an abstract
 component without a parent, the default limit of `ready_to_end` iterations,
 `find` on the node of the phase looked up, and waits with `UVM_EQ` and
-`UVM_NE` for `UVM_PHASE_UNINITIALIZED`. [0049](../checks/root-guard.md) moves the error
-check of the root to its own `end_of_elaboration_phase`; the two L066 tests
-then print their expected lines, but the suite does not declare the errors
-they inject.
+`UVM_NE` for `UVM_PHASE_UNINITIALIZED`. [0049](../checks/root-guard.md)
+moves the error check of the root to its own `end_of_elaboration_phase`; the
+two L066 tests then print their expected lines, but the suite does not
+declare the errors they inject. [0052](../checks/objection-totals.md) to
+[0055](../checks/phase-rte-threads.md) fixed five more: the totals of
+intermediate objects in propagation mode 0, recording the transaction when it
+begins, the backward path through nested passthrough initiator sockets, and
+threads spawned in `phase_ready_to_end`. In the SEQ task,
+[0056](../checks/start-item-error.md) to
+[0058](../checks/finish-item-calls.md) fixed ten cases: the severity of the
+argument checks of `start_item`, the argument checks of `finish_item`, and
+the sequence methods that `finish_item` calls with the transaction id of the
+item.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

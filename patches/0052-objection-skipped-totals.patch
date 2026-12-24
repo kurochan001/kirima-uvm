@@ -1,0 +1,148 @@
+Count the objections of descendants in the totals of intermediate objects
+when the propagation mode is 0, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_OBJECTION_TOTALS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0032, which
+changes the same file
+Clauses: IEEE 1800.2-2020 10.5.1.3.2, 10.5.1.5.4
+Tests: the test of the CORE group L082
+Impact: In the fix mode, with propagation mode 0, each raise and drop that
+the source passes straight to the top also changes the totals of the
+objects between them, so get_objection_total and wait_for_total_count of
+those objects count the objections of their descendants. Their hooks are
+still skipped. Propagation mode 1 is unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_objection.svh keeps its line count. The change notice, the
+include and the new method go on blank lines and a line of spaces; the
+other changes are macros added at the end of five lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_objection.svh b/src/base/uvm_objection.svh
+index 5307d39..afac56d 100644
+--- a/src/base/uvm_objection.svh
++++ b/src/base/uvm_objection.svh
+@@ -35,10 +35,10 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_objectors.svh"
+-
++// Modified by Kirima UVM in 2026: OBJECTION-TOTALS, see src/kirima/fix_objection_totals.svh.
+ `ifndef UVM_OBJECTION_SVH
+ `define UVM_OBJECTION_SVH
+-
++`include "kirima/fix_objection_totals.svh"
+ typedef class uvm_objection_context_object;
+ typedef class uvm_objection;
+ typedef class uvm_sequence_base;
+@@ -87,7 +87,7 @@ class uvm_objection extends uvm_report_object;
+   /*protected*/ bit     m_top_all_dropped;
+
+   protected uvm_root m_top;
+-     
++  `KIRIMA_UVM_OBJECTION_TOTALS_DECL
+   static uvm_objection m_objections[$];
+
+   //// Drain Logic
+@@ -471,7 +471,7 @@ class uvm_objection extends uvm_report_object;
+         // If there were no drains, just propagate as usual
+
+         if (!m_prop_mode && obj != m_top)
+-        begin
++        begin `KIRIMA_UVM_OBJECTION_TOTALS_SKIP(obj, count)
+           m_raise(m_top,source_obj,description,count);
+         end
+
+@@ -499,7 +499,7 @@ class uvm_objection extends uvm_report_object;
+           begin
+             // we're looking at an increase in the total
+             if (!m_prop_mode && obj != m_top)
+-            begin
++            begin `KIRIMA_UVM_OBJECTION_TOTALS_SKIP(obj, diff_count)
+               m_raise(m_top, source_obj, description, diff_count);
+             end
+
+@@ -515,7 +515,7 @@ class uvm_objection extends uvm_report_object;
+             // The count field is always positive...
+             diff_count = -diff_count;
+             if (!m_prop_mode && obj != m_top)
+-            begin
++            begin `KIRIMA_UVM_OBJECTION_TOTALS_SKIP(obj, -diff_count)
+               m_drop(m_top, source_obj, description, diff_count);
+             end
+
+@@ -664,7 +664,7 @@ class uvm_objection extends uvm_report_object;
+     if (m_total_count[obj] != 0) 
+       begin
+         if (!m_prop_mode && obj != m_top)
+-        begin
++        begin `KIRIMA_UVM_OBJECTION_TOTALS_SKIP(obj, -count)
+           m_drop(m_top,source_obj,description, count, in_top_thread);
+         end
+
+@@ -900,7 +900,7 @@ class uvm_objection extends uvm_report_object;
+
+
+       if (!m_prop_mode && obj != m_top)
+-        begin
++        begin `KIRIMA_UVM_OBJECTION_TOTALS_SKIP(obj, -count)
+           m_drop(m_top,source_obj,description, count, 1);
+         end
+
+diff --git a/src/kirima/fix_objection_totals.svh b/src/kirima/fix_objection_totals.svh
+new file mode 100644
+index 0000000..1499f71
+--- /dev/null
++++ b/src/kirima/fix_objection_totals.svh
+@@ -0,0 +1,46 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// OBJECTION-TOTALS: totals of intermediate objects in propagation mode 0.
++//
++// IEEE 1800.2-2020 10.5.1.3.2 says that with propagation mode 0 all the
++// intermediate callbacks between the source and the top are skipped, and
++// 10.5.1.5.4 says that get_objection_total returns the number of objections
++// raised by an object and all its descendants. In mode 0 the official
++// methods pass each raise and drop of the source straight to the top, so
++// the objects between them keep a total of 0.
++//
++// In the fix mode each such raise or drop also changes the totals of the
++// objects between the source and the top, without calling their hooks. The
++// official code is kept unless KIRIMA_UVM_FIX_OBJECTION_TOTALS or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_OBJECTION_TOTALS_SVH
++`define KIRIMA_UVM_FIX_OBJECTION_TOTALS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_OBJECTION_TOTALS
++`define KIRIMA_UVM_FIX_OBJECTION_TOTALS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_OBJECTION_TOTALS
++`define KIRIMA_UVM_OBJECTION_TOTALS_DECL \
++  function void m_kirima_skip_totals(uvm_object obj, int count); \
++    uvm_object p; \
++    if (obj == m_top) return; \
++    for (p = m_get_parent(obj); p != m_top; p = m_get_parent(p)) begin \
++      if (m_total_count.exists(p)) m_total_count[p] += count; \
++      else if (count > 0) m_total_count[p] = count; \
++      if (m_total_count.exists(p) && m_total_count[p] <= 0) m_total_count.delete(p); \
++    end \
++  endfunction
++`define KIRIMA_UVM_OBJECTION_TOTALS_SKIP(OBJ, COUNT) m_kirima_skip_totals(OBJ, COUNT);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_OBJECTION_TOTALS_DECL
++`define KIRIMA_UVM_OBJECTION_TOTALS_SKIP(OBJ, COUNT)
++`endif
++
++`endif

@@ -1,0 +1,109 @@
+Report the argument checks of start_item as errors instead of fatal
+messages, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_START_ITEM_ERROR, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.2.6.2
+Tests: the tests of the SEQ group L018
+Impact: In the fix mode uvm_sequence_base::start_item reports a null item,
+a sequence passed as the item, and a missing sequencer with UVM_ERROR
+instead of UVM_FATAL, and returns as before. The ids and texts of the
+messages are unchanged. Without the macro the official code is compiled
+and the output is unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice and
+the include go on blank lines; the report function is a macro in place on
+three lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_start_item_error.svh b/src/kirima/fix_start_item_error.svh
+new file mode 100644
+index 0000000..bd238bc
+--- /dev/null
++++ b/src/kirima/fix_start_item_error.svh
+@@ -0,0 +1,32 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// START-ITEM-ERROR: the severity of the argument checks of start_item.
++//
++// IEEE 1800.2-2020 14.2.6.2 says that start_item generates an error message
++// and returns immediately when the item is null, when it is a sequence, and
++// when no sequencer can be found for it. The official task reports these
++// three cases as fatal.
++//
++// In the fix mode start_item reports them as errors and returns, as
++// before. The ids and texts of the messages are unchanged. The official code
++// is kept unless KIRIMA_UVM_FIX_START_ITEM_ERROR or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_START_ITEM_ERROR_SVH
++`define KIRIMA_UVM_FIX_START_ITEM_ERROR_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_START_ITEM_ERROR
++`define KIRIMA_UVM_FIX_START_ITEM_ERROR
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_START_ITEM_ERROR
++`define KIRIMA_UVM_START_ITEM_REPORT uvm_report_error
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_START_ITEM_REPORT uvm_report_fatal
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index ea27fee..d45ba56 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -26,7 +26,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: START-ITEM-ERROR, see src/kirima/fix_start_item_error.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_start_item_error.svh"
+
+
+ //------------------------------------------------------------------------------
+@@ -1079,14 +1079,14 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+                            uvm_sequencer_base sequencer=null);
+
+     if(item == null) begin
+-      uvm_report_fatal("NULLITM",
++      `KIRIMA_UVM_START_ITEM_REPORT("NULLITM",
+          {"attempting to start a null item from sequence '",
+           get_full_name(), "'"}, UVM_NONE);
+       return;
+     end
+
+     if ( ! item.is_item() ) begin
+-      uvm_report_fatal("SEQNOTITM",
++      `KIRIMA_UVM_START_ITEM_REPORT("SEQNOTITM",
+          {"attempting to start a sequence using start_item() from sequence '",
+           get_full_name(), "'. Use seq.start() instead."}, UVM_NONE);
+       return;
+@@ -1105,7 +1105,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+
+
+     if(sequencer == null) begin
+-      uvm_report_fatal("SEQ",{"neither the item's sequencer nor dedicated sequencer has been supplied to start item in ",get_full_name()},UVM_NONE);
++      `KIRIMA_UVM_START_ITEM_REPORT("SEQ",{"neither the item's sequencer nor dedicated sequencer has been supplied to start item in ",get_full_name()},UVM_NONE);
+       return;
+     end
+

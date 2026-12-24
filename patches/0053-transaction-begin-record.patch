@@ -1,0 +1,96 @@
+Record the transaction in begin_tr, right after opening its recorder, as
+the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TR_BEGIN_RECORD, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0016 and 0036,
+which change the same file
+Clauses: IEEE 1800.2-2020 5.4.2.4
+Tests: the tests of the CORE group L031
+Impact: In the fix mode, when recording is enabled, uvm_transaction::begin_tr
+calls record with the recorder it opened, before it links the recorder to
+the parent. The begin values of the transaction are then recorded too, and
+end_tr still records the final values. Without the macro the official code
+is compiled and the output is unchanged.
+Lines: uvm_transaction.svh keeps its line count. The change notice and the
+include go on two blank lines; the record calls are macros added at the
+end of the two open_recorder calls.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_transaction.svh b/src/base/uvm_transaction.svh
+index de7b8b6..2dce0ed 100644
+--- a/src/base/uvm_transaction.svh
++++ b/src/base/uvm_transaction.svh
+@@ -145,8 +145,8 @@ virtual class uvm_transaction extends uvm_object;
+   
+   // @uvm-ieee 1800.2-2020 auto 5.4.2.1
+   extern function new (string name="", uvm_component initiator=null);
+-
+-
++  // Modified by Kirima UVM in 2026: TR-BEGIN-RECORD, see src/kirima/fix_tr_begin_record.svh.
++  `include "kirima/fix_tr_begin_record.svh"
+   // Function -- NODOCS -- accept_tr
+   //
+   // Calling ~accept_tr~ indicates that the transaction item has been received by
+@@ -778,14 +778,14 @@ function uvm_tr_handle_t uvm_transaction::m_begin_tr (time begin_time=0,
+        begin
+          tr_recorder = stream_handle.open_recorder(get_type_name(),
+                                                   this.begin_time,
+-                                                  "Begin_No_Parent, Link");
++                                                  "Begin_No_Parent, Link"); `KIRIMA_UVM_TR_BEGIN_RECORD(tr_recorder)
+        end
+
+        else 
+        begin
+          tr_recorder = stream_handle.open_recorder(get_type_name(),
+                                                    this.begin_time,
+-                                                   "Begin_End, Link");
++                                                   "Begin_End, Link"); `KIRIMA_UVM_TR_BEGIN_RECORD(tr_recorder)
+
+          if (tr_recorder != null)
+          begin
+diff --git a/src/kirima/fix_tr_begin_record.svh b/src/kirima/fix_tr_begin_record.svh
+new file mode 100644
+index 0000000..223e989
+--- /dev/null
++++ b/src/kirima/fix_tr_begin_record.svh
+@@ -0,0 +1,34 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TR-BEGIN-RECORD: recording the transaction when it begins.
++//
++// IEEE 1800.2-2020 5.4.2.4 says that when recording is enabled, begin_tr
++// opens a new database transaction with uvm_tr_stream::open_recorder and
++// then calls the record method inherited from uvm_object, which records the
++// current property values. The official method opens the recorder but
++// records the transaction only in end_tr.
++//
++// In the fix mode begin_tr also calls record with the recorder it opened,
++// right after opening it and before linking it to the parent. end_tr still
++// records the final values. The official code is kept unless
++// KIRIMA_UVM_FIX_TR_BEGIN_RECORD or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TR_BEGIN_RECORD_SVH
++`define KIRIMA_UVM_FIX_TR_BEGIN_RECORD_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TR_BEGIN_RECORD
++`define KIRIMA_UVM_FIX_TR_BEGIN_RECORD
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TR_BEGIN_RECORD
++`define KIRIMA_UVM_TR_BEGIN_RECORD(RECORDER) record(RECORDER);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TR_BEGIN_RECORD(RECORDER)
++`endif
++
++`endif

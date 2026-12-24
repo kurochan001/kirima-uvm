@@ -1,0 +1,147 @@
+Keep the threads spawned in phase_ready_to_end running after the phase
+ends, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PHASE_RTE_THREADS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 13.1.4.3, 13.1.4.3.2
+Tests: the test of the CORE group L090
+Impact: In the fix mode the phase hopper starts a helper process next to
+the fork that waits for the end of a task phase, and the helper calls
+phase_ready_to_end when that fork asks it to. The threads spawned in the
+callbacks are then no longer killed by the disable fork that ends the wait.
+The callbacks run in the same time step as before, and the fork still waits
+for them to return. Function phases are unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_phase_hopper.svh keeps its line count. The change notice, the
+include, the helper and its stop go on blank lines and lines of spaces; the
+flags are a macro added at the end of a declaration, and the call is a
+macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_phase_hopper.svh b/src/base/uvm_phase_hopper.svh
+index 8d89049..daae10f 100644
+--- a/src/base/uvm_phase_hopper.svh
++++ b/src/base/uvm_phase_hopper.svh
+@@ -21,7 +21,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PHASE-RTE-THREADS, see src/kirima/fix_phase_rte_threads.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_phase_rte_threads.svh"
+
+
+ // Class: uvm_phase_hopper
+@@ -470,7 +470,7 @@ task uvm_phase_hopper::execute_phase(uvm_phase phase);
+   else begin
+     uvm_root top;
+     uvm_phase imp;
+-    uvm_task_phase task_phase;
++    uvm_task_phase task_phase; `KIRIMA_UVM_PHASE_RTE_DECL
+     top = uvm_root::get();
+     imp = phase.get_imp();
+     if (!$cast(task_phase, imp)) begin
+@@ -493,7 +493,7 @@ task uvm_phase_hopper::execute_phase(uvm_phase phase);
+
+       // Give sequences, etc. a chance to object
+       uvm_wait_for_nba_region();
+-
++      `KIRIMA_UVM_PHASE_RTE_START(imp, phase)
+       // Wait for one of three criterion to end-of-phase:
+       // - JUMP (Premature end)
+       // - ALL DROPPED
+@@ -541,7 +541,7 @@ task uvm_phase_hopper::execute_phase(uvm_phase phase);
+                 this.set_phase_state(phase, UVM_PHASE_READY_TO_END);
+                 if (imp != null) begin
+                   
+-                  traverse_on(imp, null, phase, UVM_PHASE_READY_TO_END);
++                  `KIRIMA_UVM_PHASE_RTE_CALL(imp, phase)
+                 end
+
+                 
+@@ -609,7 +609,7 @@ task uvm_phase_hopper::execute_phase(uvm_phase phase);
+         end // fork begin
+         
+       join // guard
+-      
++      `KIRIMA_UVM_PHASE_RTE_STOP
+     end // else: !if(!$cast(task_phase, imp))
+     
+   end // else: !if(phase.get_type() != UVM_PHASE_NODE)
+diff --git a/src/kirima/fix_phase_rte_threads.svh b/src/kirima/fix_phase_rte_threads.svh
+new file mode 100644
+index 0000000..3f287f9
+--- /dev/null
++++ b/src/kirima/fix_phase_rte_threads.svh
+@@ -0,0 +1,57 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PHASE-RTE-THREADS: threads spawned in phase_ready_to_end.
++//
++// IEEE 1800.2-2020 13.1.4.3 says that threads spawned in the phase_started,
++// phase_ready_to_end and phase_ended callbacks are not affected when the
++// phase ends. The official phase hopper calls phase_ready_to_end of a task
++// phase from inside the fork that waits for the end of the phase, and ends
++// that fork with disable fork, which also kills every thread the callbacks
++// spawned.
++//
++// In the fix mode a helper process, started next to that fork, calls
++// phase_ready_to_end when the fork asks it to, and the fork waits until the
++// call returns. The threads spawned in the callbacks then belong to the
++// helper, so disable fork leaves them running. The helper stops after the
++// fork ends. The official code is kept unless KIRIMA_UVM_FIX_PHASE_RTE_THREADS
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PHASE_RTE_THREADS_SVH
++`define KIRIMA_UVM_FIX_PHASE_RTE_THREADS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PHASE_RTE_THREADS
++`define KIRIMA_UVM_FIX_PHASE_RTE_THREADS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PHASE_RTE_THREADS
++`define KIRIMA_UVM_PHASE_RTE_DECL bit m_kirima_rte_req, m_kirima_rte_stop;
++`define KIRIMA_UVM_PHASE_RTE_START(IMP, PHASE) \
++  fork \
++    begin \
++      forever begin \
++        wait (m_kirima_rte_req || m_kirima_rte_stop); \
++        if (m_kirima_rte_stop) break; \
++        traverse_on(IMP, null, PHASE, UVM_PHASE_READY_TO_END); \
++        m_kirima_rte_req = 0; \
++      end \
++    end \
++  join_none
++`define KIRIMA_UVM_PHASE_RTE_CALL(IMP, PHASE) \
++  begin \
++    m_kirima_rte_req = 1; \
++    wait (!m_kirima_rte_req); \
++  end
++`define KIRIMA_UVM_PHASE_RTE_STOP m_kirima_rte_stop = 1;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PHASE_RTE_DECL
++`define KIRIMA_UVM_PHASE_RTE_START(IMP, PHASE)
++`define KIRIMA_UVM_PHASE_RTE_CALL(IMP, PHASE) traverse_on(IMP, null, PHASE, UVM_PHASE_READY_TO_END);
++`define KIRIMA_UVM_PHASE_RTE_STOP
++`endif
++
++`endif

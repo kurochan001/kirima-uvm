@@ -1,0 +1,105 @@
+Make finish_item call send_request and wait_for_item_done of the sequence,
+with the transaction id of the item, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FINISH_ITEM_CALLS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0056 and 0057,
+which change the same file
+Clauses: IEEE 1800.2-2020 14.2.6.3
+Tests: the tests of the SEQ group L012
+Impact: In the fix mode, when the sequencer of the item is the sequencer of
+the sequence, uvm_sequence_base::finish_item calls send_request(item, 0)
+and wait_for_item_done(item.get_transaction_id()) of the sequence instead
+of the methods of the sequencer, so overrides of the two sequence methods
+are called and the wait is for that item. An item sent to another
+sequencer still goes there directly. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice and
+the include go on blank lines; the two calls are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_finish_item_calls.svh b/src/kirima/fix_finish_item_calls.svh
+new file mode 100644
+index 0000000..28aa917
+--- /dev/null
++++ b/src/kirima/fix_finish_item_calls.svh
+@@ -0,0 +1,45 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FINISH-ITEM-CALLS: the sequence methods that finish_item calls.
++//
++// IEEE 1800.2-2020 14.2.6.3 says that finish_item calls mid_do, then
++// send_request of this sequence with rerandomize 0, then wait_for_item_done
++// of this sequence with the transaction id of the item, and then post_do.
++// The official task calls send_request and wait_for_item_done of the
++// sequencer directly, with -1 as the transaction id, so overrides of the two
++// sequence methods are never called and the wait accepts the completion of
++// any item of the sequence.
++//
++// In the fix mode, when the sequencer of the item is the sequencer of this
++// sequence, finish_item calls send_request(item, 0) and
++// wait_for_item_done(item.get_transaction_id()) of this sequence. Those
++// methods reach the same sequencer. An item sent to another sequencer still
++// goes there directly, as in the official task, because the two sequence
++// methods always use the sequencer of the sequence. The official code is
++// kept unless KIRIMA_UVM_FIX_FINISH_ITEM_CALLS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FINISH_ITEM_CALLS_SVH
++`define KIRIMA_UVM_FIX_FINISH_ITEM_CALLS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FINISH_ITEM_CALLS
++`define KIRIMA_UVM_FIX_FINISH_ITEM_CALLS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FINISH_ITEM_CALLS
++`define KIRIMA_UVM_FINISH_ITEM_SEND(SQR, ITEM) \
++  if ((SQR) == m_sequencer) send_request(ITEM, 0); \
++  else (SQR).send_request(this, ITEM);
++`define KIRIMA_UVM_FINISH_ITEM_WAIT(SQR, ITEM) \
++  if ((SQR) == m_sequencer) wait_for_item_done((ITEM).get_transaction_id()); \
++  else (SQR).wait_for_item_done(this, -1);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FINISH_ITEM_SEND(SQR, ITEM) SQR.send_request(this, ITEM);
++`define KIRIMA_UVM_FINISH_ITEM_WAIT(SQR, ITEM) SQR.wait_for_item_done(this, -1);
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index d7d8375..dc5ddd0 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -148,11 +148,11 @@
+ // Attempting to execute a sequence via <start_item>/<finish_item>
+ // will produce a run-time error.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: FINISH-ITEM-CALLS, see src/kirima/fix_finish_item_calls.svh.
+ // @uvm-ieee 1800.2-2020 auto 14.2.1
+ virtual class uvm_sequence_base extends uvm_sequence_item;
+   `uvm_object_abstract_utils(uvm_sequence_base)
+-
++  `include "kirima/fix_finish_item_calls.svh"
+
+   // This semaphore is provided to ensure that a sequence is only being
+   // run from a single thread at a time.
+@@ -1150,8 +1150,8 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+     end
+
+     mid_do(item);
+-    sequencer.send_request(this, item);
+-    sequencer.wait_for_item_done(this, -1);
++    `KIRIMA_UVM_FINISH_ITEM_SEND(sequencer, item)
++    `KIRIMA_UVM_FINISH_ITEM_WAIT(sequencer, item)
+
+     if (sequencer.is_auto_item_recording_enabled()) begin
+       sequencer.end_tr(item);

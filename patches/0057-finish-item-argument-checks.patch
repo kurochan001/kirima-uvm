@@ -1,0 +1,110 @@
+Check the argument of finish_item and report the checks as errors before
+mid_do, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FINISH_ITEM_CHECK, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0056, which
+changes the same file
+Clauses: IEEE 1800.2-2020 14.2.6.3
+Tests: the tests of the SEQ group L016
+Impact: In the fix mode uvm_sequence_base::finish_item reports a null item
+and a sequence passed as the item with UVM_ERROR, with the ids that
+start_item uses, and returns. It reports an item without a sequencer with
+UVM_ERROR, with the official id and text, and returns before mid_do. Items
+that pass the checks are unchanged. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice, the
+include and the new checks go on blank lines; the report function is a
+macro in place, and the return is a macro added at the end of its line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_finish_item_check.svh b/src/kirima/fix_finish_item_check.svh
+new file mode 100644
+index 0000000..eda9ae1
+--- /dev/null
++++ b/src/kirima/fix_finish_item_check.svh
+@@ -0,0 +1,50 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FINISH-ITEM-CHECK: the argument checks of finish_item.
++//
++// IEEE 1800.2-2020 14.2.6.3 says that finish_item generates an error message
++// and returns immediately when the item is null, when it is a sequence, and
++// when the sequencer of the item is null. The official task does not check
++// the item, so a null item stops the simulation, and it reports a missing
++// sequencer as fatal and then goes on to call mid_do and the null sequencer.
++//
++// In the fix mode finish_item first reports a null item and a sequence with
++// UVM_ERROR, with the ids that start_item uses, and returns. It reports a
++// missing sequencer with UVM_ERROR, with the official id and text, and
++// returns before mid_do. The official code is kept unless
++// KIRIMA_UVM_FIX_FINISH_ITEM_CHECK or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FINISH_ITEM_CHECK_SVH
++`define KIRIMA_UVM_FIX_FINISH_ITEM_CHECK_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FINISH_ITEM_CHECK
++`define KIRIMA_UVM_FIX_FINISH_ITEM_CHECK
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FINISH_ITEM_CHECK
++`define KIRIMA_UVM_FINISH_ITEM_CHECK(ITEM) \
++  if ((ITEM) == null) begin \
++    uvm_report_error("NULLITM", \
++      {"attempting to finish a null item from sequence '", get_full_name(), "'"}, UVM_NONE); \
++    return; \
++  end \
++  if (!(ITEM).is_item()) begin \
++    uvm_report_error("SEQNOTITM", \
++      {"attempting to finish a sequence using finish_item() from sequence '", \
++       get_full_name(), "'. Use seq.start() instead."}, UVM_NONE); \
++    return; \
++  end
++`define KIRIMA_UVM_FINISH_ITEM_REPORT uvm_report_error
++`define KIRIMA_UVM_FINISH_ITEM_RETURN return;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FINISH_ITEM_CHECK(ITEM)
++`define KIRIMA_UVM_FINISH_ITEM_REPORT uvm_report_fatal
++`define KIRIMA_UVM_FINISH_ITEM_RETURN
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index d45ba56..d7d8375 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -36,8 +36,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_start_item_error.svh"
+-
+-
++// Modified by Kirima UVM in 2026: FINISH-ITEM-CHECK, see src/kirima/fix_finish_item_check.svh.
++`include "kirima/fix_finish_item_check.svh"
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_sequence_base
+@@ -1142,11 +1142,11 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+                             int set_priority = -1);
+
+     uvm_sequencer_base sequencer;
+-
++    `KIRIMA_UVM_FINISH_ITEM_CHECK(item)
+     sequencer = item.get_sequencer();
+
+     if (sequencer == null) begin
+-      uvm_report_fatal("STRITM", "sequence_item has null sequencer", UVM_NONE);
++      `KIRIMA_UVM_FINISH_ITEM_REPORT("STRITM", "sequence_item has null sequencer", UVM_NONE); `KIRIMA_UVM_FINISH_ITEM_RETURN
+     end
+
+     mid_do(item);

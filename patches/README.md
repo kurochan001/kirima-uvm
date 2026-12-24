@@ -105,7 +105,21 @@ Apply [0050](0050-phase-find-own-node.patch) after 0048, which changes the same 
 
 Apply [0051](0051-phase-wait-uninitialized.patch) after 0050, which changes the same file, to make `UVM_EQ` and `UVM_NE` of `wait_for_state` compare with `UVM_PHASE_UNINITIALIZED`, which is 0. [Checks and results](../checks/phase-wait.md)
 
-0001 to 0051 are fix patches. Without a macro they compile the official
+Apply [0052](0052-objection-skipped-totals.patch) after 0032, which changes the same file, to make the totals of the objects between the source and the top count the objections of their descendants when the propagation mode is 0. [Checks and results](../checks/objection-totals.md)
+
+Apply [0053](0053-transaction-begin-record.patch) after 0016 and 0036, which change the same file, to make `begin_tr` record the transaction right after opening its recorder. [Checks and results](../checks/tr-begin-record.md)
+
+Apply [0054](0054-tlm2-nested-passthrough-backward.patch) after 0001 to connect the backward exports of nested nonblocking passthrough initiator sockets in the direction of the backward calls. [Checks and results](../checks/tlm2-pt-bw.md)
+
+Apply [0055](0055-phase-ready-to-end-threads.patch) after 0001 to keep the threads spawned in `phase_ready_to_end` running after the phase ends. [Checks and results](../checks/phase-rte-threads.md)
+
+Apply [0056](0056-start-item-argument-errors.patch) after 0001 to make `start_item` report a null item, a sequence and a missing sequencer as errors instead of fatal messages. [Checks and results](../checks/start-item-error.md)
+
+Apply [0057](0057-finish-item-argument-checks.patch) after 0056, which changes the same file, to make `finish_item` report a null item, a sequence and a missing sequencer as errors and return before `mid_do`. [Checks and results](../checks/finish-item-check.md)
+
+Apply [0058](0058-finish-item-sequence-calls.patch) after 0057, which changes the same file, to make `finish_item` call `send_request` and `wait_for_item_done` of the sequence with the transaction id of the item. [Checks and results](../checks/finish-item-calls.md)
+
+0001 to 0058 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -129,8 +143,12 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_POOL_PRECEDENCE`, `KIRIMA_UVM_FIX_REAL_RADIX`,
 `KIRIMA_UVM_FIX_DOMAINS_LIST`, `KIRIMA_UVM_FIX_CB_NEXT`,
 `KIRIMA_UVM_FIX_ABSTRACT_PARENT`, `KIRIMA_UVM_FIX_PHASE_READY_LIMIT`,
-`KIRIMA_UVM_FIX_ROOT_GUARD`, `KIRIMA_UVM_FIX_PHASE_FIND` and
-`KIRIMA_UVM_FIX_PHASE_WAIT`. Pass `+define+` on
+`KIRIMA_UVM_FIX_ROOT_GUARD`, `KIRIMA_UVM_FIX_PHASE_FIND`,
+`KIRIMA_UVM_FIX_PHASE_WAIT`, `KIRIMA_UVM_FIX_OBJECTION_TOTALS`,
+`KIRIMA_UVM_FIX_TR_BEGIN_RECORD`, `KIRIMA_UVM_FIX_TLM2_PT_BW`,
+`KIRIMA_UVM_FIX_PHASE_RTE_THREADS`, `KIRIMA_UVM_FIX_START_ITEM_ERROR`,
+`KIRIMA_UVM_FIX_FINISH_ITEM_CHECK` and `KIRIMA_UVM_FIX_FINISH_ITEM_CALLS`.
+Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 
