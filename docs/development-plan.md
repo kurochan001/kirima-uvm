@@ -258,7 +258,15 @@ uninitialized streams. [0039](../checks/port-base.md) to
 checks and default index of ports, the lookups and the precedence of the
 resource pool, freeing a component stream, FIFO peeks, the radix of real
 fields, the list of domains, and the callback iterator after the last
-callback.
+callback. [0047](../checks/abstract-parent.md),
+[0048](../checks/phase-ready-limit.md), [0050](../checks/phase-find.md) and
+[0051](../checks/phase-wait.md) fixed five more: creating an abstract
+component without a parent, the default limit of `ready_to_end` iterations,
+`find` on the node of the phase looked up, and waits with `UVM_EQ` and
+`UVM_NE` for `UVM_PHASE_UNINITIALIZED`. [0049](../checks/root-guard.md) moves the error
+check of the root to its own `end_of_elaboration_phase`; the two L066 tests
+then print their expected lines, but the suite does not declare the errors
+they inject.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

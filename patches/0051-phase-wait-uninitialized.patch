@@ -1,0 +1,99 @@
+Make UVM_EQ and UVM_NE of wait_for_state compare with
+UVM_PHASE_UNINITIALIZED, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PHASE_WAIT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0050, which
+changes the same file
+Clauses: IEEE 1800.2-2020 9.3.1.8.3, F.2.5.3
+Tests: the test of the CORE group L160
+Impact: In the fix mode uvm_phase::wait_for_state with UVM_EQ also returns
+when the state equals the given one, and with UVM_NE also waits while it
+does. Waits for UVM_PHASE_UNINITIALIZED, which is 0, therefore compare as
+the standard says. Waits for other states, and for masks of states, are
+unchanged. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_phase.svh keeps its line count. The change notice and the
+include go on a blank line and a line of spaces; the two conditions are
+macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_phase.svh b/src/base/uvm_phase.svh
+index 2fcb169..7c92a21 100644
+--- a/src/base/uvm_phase.svh
++++ b/src/base/uvm_phase.svh
+@@ -42,8 +42,8 @@ typedef class uvm_task_phase;
+ `include "kirima/fix_phase_find.svh"
+ typedef class uvm_phase_cb;
+ typedef class uvm_phase_state_change;
+-
+-   
++// Modified by Kirima UVM in 2026: PHASE-WAIT, see src/kirima/fix_phase_wait.svh.
++`include "kirima/fix_phase_wait.svh"
+ //------------------------------------------------------------------------------
+ //
+ // Section -- NODOCS -- Phasing Definition classes
+@@ -1883,11 +1883,11 @@ endfunction
+ task uvm_phase::wait_for_state(uvm_phase_state state, uvm_wait_op op=UVM_EQ);
+   case (op)
+     UVM_EQ:  begin
+-      wait((state&m_state) != 0);
++      wait(`KIRIMA_UVM_PHASE_WAIT_EQ(state, m_state));
+     end
+
+     UVM_NE:  begin
+-      wait((state&m_state) == 0);
++      wait(`KIRIMA_UVM_PHASE_WAIT_NE(state, m_state));
+     end
+
+     UVM_LT:  begin
+diff --git a/src/kirima/fix_phase_wait.svh b/src/kirima/fix_phase_wait.svh
+new file mode 100644
+index 0000000..b90eb3a
+--- /dev/null
++++ b/src/kirima/fix_phase_wait.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PHASE-WAIT: UVM_EQ and UVM_NE in wait_for_state.
++//
++// IEEE 1800.2-2020 9.3.1.8.3 says that uvm_phase::wait_for_state waits until
++// the phase compares with the given state and operator, and F.2.5.3 says
++// that UVM_EQ means equal and UVM_NE not equal. The official task tests
++// UVM_EQ and UVM_NE with a bitwise AND, which also lets a caller wait for
++// any state of a mask. UVM_PHASE_UNINITIALIZED is 0, so a wait for it with
++// UVM_EQ never returns, and one with UVM_NE returns at once, even while the
++// phase is in that state.
++//
++// In the fix mode UVM_EQ also returns when the state is equal, and UVM_NE
++// also needs the state to differ, so waits for UVM_PHASE_UNINITIALIZED
++// compare as the standard says. Waits for other states and for masks are
++// unchanged. The official code is kept unless KIRIMA_UVM_FIX_PHASE_WAIT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PHASE_WAIT_SVH
++`define KIRIMA_UVM_FIX_PHASE_WAIT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PHASE_WAIT
++`define KIRIMA_UVM_FIX_PHASE_WAIT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PHASE_WAIT
++`define KIRIMA_UVM_PHASE_WAIT_EQ(STATE, CUR) (((STATE)&(CUR)) != 0 || (CUR) == (STATE))
++`define KIRIMA_UVM_PHASE_WAIT_NE(STATE, CUR) (((STATE)&(CUR)) == 0 && (CUR) != (STATE))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PHASE_WAIT_EQ(STATE, CUR) (STATE&CUR) != 0
++`define KIRIMA_UVM_PHASE_WAIT_NE(STATE, CUR) (STATE&CUR) == 0
++`endif
++
++`endif

@@ -1,0 +1,89 @@
+Make find of a phase node return that node when it is asked for the
+implementation of the node, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PHASE_FIND, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0048, which
+changes the same file
+Clauses: IEEE 1800.2-2020 9.3.1.4.4
+Tests: the test of the CORE group L077
+Impact: In the fix mode uvm_phase::find, called on a node with the
+implementation of that node, returns the node instead of the
+implementation. Lookups through a schedule or a domain, which have no
+implementation of their own, and lookups of other phases are unchanged.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_phase.svh keeps its line count. The change notice and the
+include go on blank lines; the returned handle is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_phase.svh b/src/base/uvm_phase.svh
+index e37a6b9..2fcb169 100644
+--- a/src/base/uvm_phase.svh
++++ b/src/base/uvm_phase.svh
+@@ -36,10 +36,10 @@
+ // Modified by Kirima UVM in 2026: PHASE-READY-LIMIT, see src/kirima/fix_phase_ready_limit.svh.
+ `include "kirima/fix_phase_ready_limit.svh"
+ typedef class uvm_sequencer_base;
+-
++// Modified by Kirima UVM in 2026: PHASE-FIND, see src/kirima/fix_phase_find.svh.
+ typedef class uvm_domain;
+ typedef class uvm_task_phase;
+-
++`include "kirima/fix_phase_find.svh"
+ typedef class uvm_phase_cb;
+ typedef class uvm_phase_state_change;
+
+@@ -1384,7 +1384,7 @@ function uvm_phase uvm_phase::find(uvm_phase phase, bit stay_in_scope=1);
+   //$display({"\nFIND node '",phase.get_name(),"' within ",get_name()," (scope ",m_phase_type.name(),")", (stay_in_scope) ? " staying within scope" : ""});
+   if (phase == m_imp || phase == this) begin
+     
+-    return phase;
++    return `KIRIMA_UVM_PHASE_FIND_SELF(phase);
+   end
+
+   find = m_find_predecessor(phase,stay_in_scope,this);
+diff --git a/src/kirima/fix_phase_find.svh b/src/kirima/fix_phase_find.svh
+new file mode 100644
+index 0000000..ead2eb1
+--- /dev/null
++++ b/src/kirima/fix_phase_find.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PHASE-FIND: find on the node of the phase looked up.
++//
++// IEEE 1800.2-2020 9.3.1.4.4 says that uvm_phase::find locates the phase
++// node with the given phase implementation and returns its handle. When it
++// is called on a node with the implementation of that node, the official
++// method returns the implementation instead of the node.
++//
++// In the fix mode find returns the node it was called on in that case.
++// Lookups through a schedule or a domain, which have no implementation of
++// their own, are unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_PHASE_FIND or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PHASE_FIND_SVH
++`define KIRIMA_UVM_FIX_PHASE_FIND_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PHASE_FIND
++`define KIRIMA_UVM_FIX_PHASE_FIND
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PHASE_FIND
++`define KIRIMA_UVM_PHASE_FIND_SELF(PHASE) this
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PHASE_FIND_SELF(PHASE) PHASE
++`endif
++
++`endif

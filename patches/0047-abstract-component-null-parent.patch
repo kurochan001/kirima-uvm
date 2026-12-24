@@ -1,0 +1,89 @@
+Make create_component of uvm_abstract_component_registry report its error
+and return null when the parent is null, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ABSTRACT_PARENT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 8.2.5.1.2
+Tests: the test of the CORE group L075
+Impact: In the fix mode the error of create_component names a null parent
+"null" instead of calling get_full_name on it, so the method reports the
+error and returns null instead of stopping on a null handle. The message is
+unchanged when there is a parent. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_registry.svh keeps its line count. The change notice and the
+include go on blank lines; the parent name in the message arguments is a
+macro in place, and the line of `uvm_error is unchanged.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_registry.svh b/src/base/uvm_registry.svh
+index d300f34..ff4f3c3 100644
+--- a/src/base/uvm_registry.svh
++++ b/src/base/uvm_registry.svh
+@@ -34,10 +34,10 @@
+ //
+ //----------------------------------------------------------------------
+
+-
++// Modified by Kirima UVM in 2026: ABSTRACT-PARENT, see src/kirima/fix_abstract_parent.svh.
+ `ifndef UVM_REGISTRY_SVH
+ `define UVM_REGISTRY_SVH
+-
++`include "kirima/fix_abstract_parent.svh"
+ //------------------------------------------------------------------------------
+ // Title: Factory Component and Object Wrappers
+ //
+@@ -326,7 +326,7 @@ class uvm_abstract_component_registry #(type T=uvm_component, string Tname="<unk
+                                                    uvm_component parent);
+     `uvm_error(
+       "UVM/ABST_RGTRY/CREATE_ABSTRACT_CMPNT",
+-      $sformatf( "Cannot create an instance of abstract class %s (with name %s and parent %s). Check for missing factory overrides for %s.", this.get_type_name(), name, parent.get_full_name(), this.get_type_name() )
++      $sformatf( "Cannot create an instance of abstract class %s (with name %s and parent %s). Check for missing factory overrides for %s.", this.get_type_name(), name, `KIRIMA_UVM_ABSTRACT_PARENT_NAME(parent), this.get_type_name() )
+     )
+     return null;
+   endfunction
+diff --git a/src/kirima/fix_abstract_parent.svh b/src/kirima/fix_abstract_parent.svh
+new file mode 100644
+index 0000000..cd4bf55
+--- /dev/null
++++ b/src/kirima/fix_abstract_parent.svh
+@@ -0,0 +1,34 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ABSTRACT-PARENT: creating an abstract component without a parent.
++//
++// IEEE 1800.2-2020 8.2.5.1.2 says that create_component of
++// uvm_abstract_component_registry reports an error and returns null, since
++// an abstract class cannot be constructed. The official method formats the
++// full name of the parent into that error, so with a null parent it stops on
++// a null handle before it reports the error.
++//
++// In the fix mode the error names a null parent "null", as the
++// uvm_registry_common messages do, and the method reports the error and
++// returns null. The official code is kept unless KIRIMA_UVM_FIX_ABSTRACT_PARENT
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ABSTRACT_PARENT_SVH
++`define KIRIMA_UVM_FIX_ABSTRACT_PARENT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ABSTRACT_PARENT
++`define KIRIMA_UVM_FIX_ABSTRACT_PARENT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ABSTRACT_PARENT
++`define KIRIMA_UVM_ABSTRACT_PARENT_NAME(PARENT) (((PARENT) == null) ? "null" : (PARENT).get_full_name())
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ABSTRACT_PARENT_NAME(PARENT) PARENT.get_full_name()
++`endif
++
++`endif

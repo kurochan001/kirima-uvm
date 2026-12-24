@@ -95,7 +95,17 @@ Apply [0045](0045-domains-list-builtin.patch) after 0001 to make the list from `
 
 Apply [0046](0046-callback-next-exhausted.patch) after 0022, which changes the same file, to make `uvm_callbacks::get_next` keep returning null after the last callback until `get_first` resets the iterator. [Checks and results](../checks/cb-next.md)
 
-0001 to 0046 are fix patches. Without a macro they compile the official
+Apply [0047](0047-abstract-component-null-parent.patch) after 0001 to make `create_component` of `uvm_abstract_component_registry` report its error and return null when the parent is null. [Checks and results](../checks/abstract-parent.md)
+
+Apply [0048](0048-core-phase-ready-limit.patch) after 0001 to make the default core service set and return the default limit of `ready_to_end` iterations of `uvm_phase`, and to make phases without their own limit use the current default. [Checks and results](../checks/phase-ready-limit.md)
+
+Apply [0049](0049-root-end-of-elaboration-guard.patch) after 0001 to make the root check for errors at the start of its own `end_of_elaboration_phase`, after that of every component, instead of in `phase_started`. [Checks and results](../checks/root-guard.md)
+
+Apply [0050](0050-phase-find-own-node.patch) after 0048, which changes the same file, to make `find` of a phase node return that node when it is asked for the implementation of the node. [Checks and results](../checks/phase-find.md)
+
+Apply [0051](0051-phase-wait-uninitialized.patch) after 0050, which changes the same file, to make `UVM_EQ` and `UVM_NE` of `wait_for_state` compare with `UVM_PHASE_UNINITIALIZED`, which is 0. [Checks and results](../checks/phase-wait.md)
+
+0001 to 0051 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -117,7 +127,10 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_PORT_BASE`, `KIRIMA_UVM_FIX_POOL_LOOKUP`,
 `KIRIMA_UVM_FIX_FREE_STREAM`, `KIRIMA_UVM_FIX_FIFO_PEEK`,
 `KIRIMA_UVM_FIX_POOL_PRECEDENCE`, `KIRIMA_UVM_FIX_REAL_RADIX`,
-`KIRIMA_UVM_FIX_DOMAINS_LIST` and `KIRIMA_UVM_FIX_CB_NEXT`. Pass `+define+` on
+`KIRIMA_UVM_FIX_DOMAINS_LIST`, `KIRIMA_UVM_FIX_CB_NEXT`,
+`KIRIMA_UVM_FIX_ABSTRACT_PARENT`, `KIRIMA_UVM_FIX_PHASE_READY_LIMIT`,
+`KIRIMA_UVM_FIX_ROOT_GUARD`, `KIRIMA_UVM_FIX_PHASE_FIND` and
+`KIRIMA_UVM_FIX_PHASE_WAIT`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

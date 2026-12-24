@@ -1,0 +1,160 @@
+Make the default core service set and return the default limit of
+ready_to_end iterations of uvm_phase, and make phases without their own
+limit use the current default, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PHASE_READY_LIMIT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.4.1.4.10, F.4.1.4.11, 9.3.1.3.5
+Tests: the tests of the CORE group L063
+Impact: In the fix mode set_phase_max_ready_to_end and
+get_phase_max_ready_to_end of the default core service set and return
+uvm_phase::set_default_max_ready_to_end_iterations and
+uvm_phase::get_default_max_ready_to_end_iterations. A phase returns the
+current default from get_max_ready_to_end_iterations until
+set_max_ready_to_end_iterations gives it its own limit, so a default set
+before run_test bounds the ready_to_end iterations of the phases that the
+first call of uvm_coreservice_t::get already created. The default stays 20.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_coreservice.svh and uvm_phase.svh keep their line counts. The
+change notices and the includes go on blank lines; the declaration, the two
+accessors of uvm_phase and the two methods of the core service get macros in
+place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_coreservice.svh b/src/base/uvm_coreservice.svh
+index d90ef6f..6de719c 100644
+--- a/src/base/uvm_coreservice.svh
++++ b/src/base/uvm_coreservice.svh
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PHASE-READY-LIMIT, see src/kirima/fix_phase_ready_limit.svh.
+ typedef class uvm_factory;
+ typedef class uvm_default_factory;
+ typedef class uvm_report_server;
+@@ -55,7 +55,7 @@ typedef class uvm_resource_pool;
+ typedef class uvm_resource_base;
+ typedef class uvm_test_runner;
+ typedef class uvm_core_state_callback;
+-
++`include "kirima/fix_phase_ready_limit.svh"
+ typedef class uvm_default_coreservice_t;
+
+ // Title: Core Service
+@@ -375,11 +375,11 @@ class uvm_default_coreservice_t extends uvm_coreservice_t;
+
+     local int m_default_max_ready_to_end_iters = 20;
+     virtual function void set_phase_max_ready_to_end(int max);
+-        m_default_max_ready_to_end_iters = max;
++        m_default_max_ready_to_end_iters = max; `KIRIMA_UVM_PHASE_READY_LIMIT_SET(max)
+     endfunction
+
+     virtual function int get_phase_max_ready_to_end();
+-        return m_default_max_ready_to_end_iters;
++        return `KIRIMA_UVM_PHASE_READY_LIMIT_GET(m_default_max_ready_to_end_iters);
+     endfunction
+
+     local uvm_resource_pool m_rp ;
+diff --git a/src/base/uvm_phase.svh b/src/base/uvm_phase.svh
+index b70ee3c..e37a6b9 100644
+--- a/src/base/uvm_phase.svh
++++ b/src/base/uvm_phase.svh
+@@ -33,8 +33,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: PHASE-READY-LIMIT, see src/kirima/fix_phase_ready_limit.svh.
++`include "kirima/fix_phase_ready_limit.svh"
+ typedef class uvm_sequencer_base;
+
+ typedef class uvm_domain;
+@@ -458,7 +458,7 @@ class uvm_phase extends uvm_object;
+   protected uvm_phase_state_change m_state_chg;
+   /*local*/ process            m_phase_proc;
+   local static int         m_default_max_ready_to_end_iters = 20;    // 20 is the initial value defined by 1800.2-2020 9.3.1.3.5
+-  local int                      max_ready_to_end_iters = get_default_max_ready_to_end_iterations();
++  local int                      max_ready_to_end_iters = get_default_max_ready_to_end_iterations(); `KIRIMA_UVM_PHASE_READY_LIMIT_FLAG
+   int                      m_num_procs_not_yet_returned;
+   extern function uvm_phase m_find_predecessor(uvm_phase phase, bit stay_in_scope=1, uvm_phase orig_phase=null);
+   extern function uvm_phase m_find_successor(uvm_phase phase, bit stay_in_scope=1, uvm_phase orig_phase=null);
+@@ -1173,14 +1173,14 @@ endfunction
+ // -------------------------------
+
+ function void uvm_phase::set_max_ready_to_end_iterations(int max);
+-  max_ready_to_end_iters = max;
++  max_ready_to_end_iters = max; `KIRIMA_UVM_PHASE_READY_LIMIT_MARK
+ endfunction
+
+ // get_max_ready_to_end_iterations
+ // -------------------------------
+
+ function int uvm_phase::get_max_ready_to_end_iterations();
+-  return max_ready_to_end_iters;
++  return `KIRIMA_UVM_PHASE_READY_LIMIT_OF(max_ready_to_end_iters);
+ endfunction
+
+ // set_default_max_ready_to_end_iterations
+diff --git a/src/kirima/fix_phase_ready_limit.svh b/src/kirima/fix_phase_ready_limit.svh
+new file mode 100644
+index 0000000..63ac59e
+--- /dev/null
++++ b/src/kirima/fix_phase_ready_limit.svh
+@@ -0,0 +1,47 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PHASE-READY-LIMIT: the default limit of ready_to_end iterations.
++//
++// IEEE 1800.2-2020 F.4.1.4.10 and F.4.1.4.11 say that
++// set_phase_max_ready_to_end and get_phase_max_ready_to_end of the core
++// service set and get the default maximum number of ready_to_end iterations
++// for all phases, the default of 9.3.1.3.5. The official default core
++// service keeps its own value, which no phase reads. Each phase also copies
++// the default of uvm_phase when it is created, and the first call of
++// uvm_coreservice_t::get creates the UVM schedule, so its phases keep 20
++// whatever default is set afterwards.
++//
++// In the fix mode the default core service sets and returns the default of
++// uvm_phase, so both name one value, and a phase returns the current default
++// until set_max_ready_to_end_iterations gives it its own limit. The official
++// code is kept unless KIRIMA_UVM_FIX_PHASE_READY_LIMIT or KIRIMA_UVM_FIX_ALL
++// is set.
++
++`ifndef KIRIMA_UVM_FIX_PHASE_READY_LIMIT_SVH
++`define KIRIMA_UVM_FIX_PHASE_READY_LIMIT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PHASE_READY_LIMIT
++`define KIRIMA_UVM_FIX_PHASE_READY_LIMIT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PHASE_READY_LIMIT
++typedef class uvm_phase;
++`define KIRIMA_UVM_PHASE_READY_LIMIT_SET(MAX) uvm_phase::set_default_max_ready_to_end_iterations(MAX);
++`define KIRIMA_UVM_PHASE_READY_LIMIT_GET(LOCAL) uvm_phase::get_default_max_ready_to_end_iterations()
++`define KIRIMA_UVM_PHASE_READY_LIMIT_FLAG local bit m_kirima_ready_limit_set;
++`define KIRIMA_UVM_PHASE_READY_LIMIT_MARK m_kirima_ready_limit_set = 1;
++`define KIRIMA_UVM_PHASE_READY_LIMIT_OF(LIMIT) (m_kirima_ready_limit_set ? (LIMIT) : get_default_max_ready_to_end_iterations())
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PHASE_READY_LIMIT_SET(MAX)
++`define KIRIMA_UVM_PHASE_READY_LIMIT_GET(LOCAL) LOCAL
++`define KIRIMA_UVM_PHASE_READY_LIMIT_FLAG
++`define KIRIMA_UVM_PHASE_READY_LIMIT_MARK
++`define KIRIMA_UVM_PHASE_READY_LIMIT_OF(LIMIT) LIMIT
++`endif
++
++`endif

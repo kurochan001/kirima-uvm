@@ -1,0 +1,106 @@
+Make the root check for errors in its own end_of_elaboration_phase, after
+the end_of_elaboration_phase of every component, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ROOT_GUARD, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.7.3.6, 9.8.1.3
+Tests: the tests of the CORE group L066
+Impact: In the fix mode uvm_root no longer checks the error count in
+phase_started of end_of_elaboration. It makes the check at the start of its
+own end_of_elaboration_phase, which runs after that of every component, and
+reports the same BUILDERR fatal if the default report server has counted an
+error. Errors reported in the end_of_elaboration_phase of a component now
+stop the simulation before start_of_simulation, and after a build error the
+end_of_elaboration_phase of the components runs before the fatal. Without
+the macro the official code is compiled and the output is unchanged.
+Lines: uvm_root.svh keeps its line count. The change notice and the include
+go on blank lines; the condition in phase_started is a macro in place, and
+the new check follows the declarations of end_of_elaboration_phase on their
+last line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_root.svh b/src/base/uvm_root.svh
+index 5d8fb94..800ed28 100644
+--- a/src/base/uvm_root.svh
++++ b/src/base/uvm_root.svh
+@@ -37,8 +37,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: ROOT-GUARD, see src/kirima/fix_root_guard.svh.
++`include "kirima/fix_root_guard.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -316,7 +316,7 @@ class uvm_root extends uvm_component;
+           begin
+             uvm_report_server srvr;
+             srvr = uvm_report_server::get_server();
+-            if(srvr.get_severity_count(UVM_ERROR) > 0) begin
++            if(`KIRIMA_UVM_ROOT_GUARD_AT_START(srvr.get_severity_count(UVM_ERROR) > 0)) begin
+               uvm_report_fatal("BUILDERR", "stopping due to build errors", UVM_NONE);
+             end
+           end
+@@ -334,7 +334,7 @@ class uvm_root extends uvm_component;
+         uvm_component_proxy p = new("proxy");
+         uvm_top_down_visitor_adapter#(uvm_component) adapter = new("adapter");
+         uvm_coreservice_t cs = uvm_coreservice_t::get();
+-        uvm_visitor#(uvm_component) v = cs.get_component_visitor();
++        uvm_visitor#(uvm_component) v = cs.get_component_visitor(); `KIRIMA_UVM_ROOT_GUARD_IN_EOE
+         adapter.accept(this, v, p);
+     endfunction
+
+diff --git a/src/kirima/fix_root_guard.svh b/src/kirima/fix_root_guard.svh
+new file mode 100644
+index 0000000..aebf205
+--- /dev/null
++++ b/src/kirima/fix_root_guard.svh
+@@ -0,0 +1,40 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ROOT-GUARD: the error check of the root at the end of elaboration.
++//
++// IEEE 1800.2-2020 F.7.3.6 says that end_of_elaboration_phase of uvm_root
++// checks whether the default report server has counted any errors, and
++// reports a fatal if so, so that the simulation does not continue to
++// start_of_simulation. The official root makes this check in phase_started
++// of end_of_elaboration, before any end_of_elaboration_phase runs, so errors
++// reported in the end_of_elaboration_phase of components are not checked.
++//
++// In the fix mode the root makes the check, with the same message, at the
++// start of its own end_of_elaboration_phase. That phase runs bottom-up, so
++// the end_of_elaboration_phase of every component has run before it. The
++// official code is kept unless KIRIMA_UVM_FIX_ROOT_GUARD or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ROOT_GUARD_SVH
++`define KIRIMA_UVM_FIX_ROOT_GUARD_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ROOT_GUARD
++`define KIRIMA_UVM_FIX_ROOT_GUARD
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ROOT_GUARD
++`define KIRIMA_UVM_ROOT_GUARD_AT_START(COND) 0
++`define KIRIMA_UVM_ROOT_GUARD_IN_EOE \
++  if (uvm_report_server::get_server().get_severity_count(UVM_ERROR) > 0) \
++    uvm_report_fatal("BUILDERR", "stopping due to build errors", UVM_NONE);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ROOT_GUARD_AT_START(COND) COND
++`define KIRIMA_UVM_ROOT_GUARD_IN_EOE
++`endif
++
++`endif
