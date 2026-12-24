@@ -1,0 +1,132 @@
+Predict the register that pre_predict of a predictor selects.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PREDICTOR_TARGET, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0017, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.3.3.2
+Tests: the tests of the RAL group L137
+Impact: In the fix mode, when pre_predict of uvm_reg_predictor sets the
+element of the register item to another register, that register is sampled
+and predicted, and the register that the address selected keeps its mirror.
+Predictors whose pre_predict keeps the element are unchanged. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_predictor.svh keeps its line count. The change notice, the
+include, the declaration and the redirection go on blank lines; the sample
+and the prediction are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_predictor_target.svh b/src/kirima/fix_predictor_target.svh
+new file mode 100644
+index 0000000..59f985b
+--- /dev/null
++++ b/src/kirima/fix_predictor_target.svh
+@@ -0,0 +1,54 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PREDICTOR-TARGET: the register that pre_predict of a predictor selects.
++//
++// IEEE 1800.2-2020 19.3.3.2 says that pre_predict of uvm_reg_predictor may
++// change the value or redirect the target register. After pre_predict, the
++// official write method samples and predicts the register that the observed
++// address selected, so a target set with set_element on the register item
++// is ignored.
++//
++// In the fix mode, when pre_predict sets the element of the item to another
++// register, that register is sampled and predicted with the item. The
++// pending transaction, the address sampled by the block and the messages
++// still belong to the register that the address selected. The official
++// behavior is kept unless KIRIMA_UVM_FIX_PREDICTOR_TARGET or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_TARGET_SVH
++`define KIRIMA_UVM_FIX_PREDICTOR_TARGET_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_TARGET
++`define KIRIMA_UVM_FIX_PREDICTOR_TARGET
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PREDICTOR_TARGET
++`define KIRIMA_UVM_PREDICTOR_TARGET_DECL uvm_reg kirima_rg, kirima_ir;
++`define KIRIMA_UVM_PREDICTOR_REDIRECT(ITEM, RG, IR) \
++  kirima_rg = (RG); \
++  kirima_ir = (IR); \
++  begin \
++    uvm_reg kirima_target; \
++    uvm_reg_indirect_data kirima_ireg; \
++    if ($cast(kirima_target, (ITEM).get_element()) && kirima_target != null && \
++        kirima_target != (RG)) begin \
++      kirima_rg = kirima_target; \
++      kirima_ir = $cast(kirima_ireg, kirima_target) ? \
++                  kirima_ireg.get_indirect_reg() : kirima_target; \
++    end \
++  end
++`define KIRIMA_UVM_PREDICTOR_SAMPLED(IR) kirima_ir
++`define KIRIMA_UVM_PREDICTOR_PREDICTED(RG) kirima_rg
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PREDICTOR_TARGET_DECL
++`define KIRIMA_UVM_PREDICTOR_REDIRECT(ITEM, RG, IR)
++`define KIRIMA_UVM_PREDICTOR_SAMPLED(IR) IR
++`define KIRIMA_UVM_PREDICTOR_PREDICTED(RG) RG
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_predictor.svh b/src/reg/uvm_reg_predictor.svh
+index 946d16d..822ee66 100644
+--- a/src/reg/uvm_reg_predictor.svh
++++ b/src/reg/uvm_reg_predictor.svh
+@@ -38,13 +38,13 @@
+ //------------------------------------------------------------------------------
+ // TITLE -- NODOCS -- Explicit Register Predictor
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PREDICTOR-TARGET, see src/kirima/fix_predictor_target.svh.
+ //
+ // The <uvm_reg_predictor> class defines a predictor component,
+ // which is used to update the register model's mirror values
+ // based on transactions explicitly observed on a physical bus. 
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_predictor_target.svh"
+ class uvm_predict_s;
+    bit addr[uvm_reg_addr_t];
+    uvm_reg_item reg_item;
+@@ -182,7 +182,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+        uvm_predict_s predict_info;
+        uvm_reg_indirect_data ireg;
+        uvm_reg ir;
+- 
++       `KIRIMA_UVM_PREDICTOR_TARGET_DECL
+        if (!m_pending.exists(rg)) begin
+          uvm_reg_item item = new;
+          predict_info =new;
+@@ -230,8 +230,8 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+              end
+               
+              pre_predict(reg_item);
+-
+-             ir.XsampleX(reg_item.get_value(0), rw.byte_en,
++             `KIRIMA_UVM_PREDICTOR_REDIRECT(reg_item, rg, ir)
++             `KIRIMA_UVM_PREDICTOR_SAMPLED(ir).XsampleX(reg_item.get_value(0), rw.byte_en,
+                           (reg_item.get_kind() == UVM_READ), local_map);
+              begin
+                uvm_reg_block blk = rg.get_parent();
+@@ -240,7 +240,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+                               local_map);
+              end
+
+-             rg.do_predict(reg_item, predict_kind, rw.byte_en);
++             `KIRIMA_UVM_PREDICTOR_PREDICTED(rg).do_predict(reg_item, predict_kind, rw.byte_en);
+              if(reg_item.get_kind() == UVM_WRITE) begin
+                `uvm_info("REG_PREDICT", {"Observed WRITE transaction to register ",
+                ir.get_full_name(), ": value='h",

@@ -1,0 +1,98 @@
+Call the post_write callbacks of a memory before its post_write method.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0081, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.6.9.2
+Tests: the tests of the RAL group L118
+Impact: In the fix mode, uvm_mem::do_write calls the post_write callbacks
+before the post_write method, so the method sees and can change the status
+that the callbacks set. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_mem.svh keeps its line count. The change notice, the include and
+the later call go on blank lines; the earlier call is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_post_write_order.svh b/src/kirima/fix_mem_post_write_order.svh
+new file mode 100644
+index 0000000..526096c
+--- /dev/null
++++ b/src/kirima/fix_mem_post_write_order.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-POST-WRITE-ORDER: the order of the post_write hooks of a memory.
++//
++// IEEE 1800.2-2020 18.6.9.2 says that the registered callback methods are
++// invoked before the post_write method of a memory. uvm_mem::do_write calls
++// post_write before the callbacks, so the method cannot see or change the
++// status that the callbacks set. do_read already calls the callbacks before
++// post_read.
++//
++// In the fix mode, do_write calls the post_write callbacks first and the
++// post_write method after them. The official order is kept unless
++// KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER_SVH
++`define KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER
++`define KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER
++`define KIRIMA_UVM_MEM_POST_WRITE_FIRST(CALL)
++`define KIRIMA_UVM_MEM_POST_WRITE_LAST(CALL) CALL;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_POST_WRITE_FIRST(CALL) CALL;
++`define KIRIMA_UVM_MEM_POST_WRITE_LAST(CALL)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index a8d5f22..752bf4e 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -86,14 +86,14 @@ class uvm_mem extends uvm_object;
+    // Group -- NODOCS -- Initialization
+    //----------------------
+    `include "kirima/fix_hook_map.svh"
+-
++// Modified by Kirima UVM in 2026: MEM-POST-WRITE-ORDER, see src/kirima/fix_mem_post_write_order.svh.
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.1
+    extern function new (string           name,
+                         longint unsigned size,
+                         int unsigned     n_bits,
+                         string           access = "RW",
+                         int              has_coverage = UVM_NO_COVERAGE);
+-
++   `include "kirima/fix_mem_post_write_order.svh"
+
+
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.2
+@@ -1370,12 +1370,12 @@ task uvm_mem::do_write(uvm_reg_item rw);
+    end
+
+    // POST-WRITE CBS
+-   post_write(rw);
++   `KIRIMA_UVM_MEM_POST_WRITE_FIRST(post_write(rw))
+    for (uvm_reg_cbs cb=cbs.first(); cb!=null; cb=cbs.next()) begin
+
+      cb.post_write(rw);
+    end
+-
++   `KIRIMA_UVM_MEM_POST_WRITE_LAST(post_write(rw))
+
+    // REPORT
+    if (uvm_report_enabled(UVM_HIGH, UVM_INFO, "RegModel")) begin

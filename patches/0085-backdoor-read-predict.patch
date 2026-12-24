@@ -1,0 +1,101 @@
+Predict the mirror of a register after the side effects of a backdoor read.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0084, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.4.10
+Tests: the tests of the RAL group L142
+Impact: In the fix mode, after a backdoor read of a register, the mirror of
+read-to-clear and read-to-set fields is predicted with the value that the
+read leaves in the design, as for a frontdoor read with auto prediction. The
+read still returns the value read. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_reg.svh keeps its line count. The change notice and the include
+go on blank lines; the prediction is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_backdoor_read_predict.svh b/src/kirima/fix_backdoor_read_predict.svh
+new file mode 100644
+index 0000000..ed207bc
+--- /dev/null
++++ b/src/kirima/fix_backdoor_read_predict.svh
+@@ -0,0 +1,42 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// BACKDOOR-READ-PREDICT: the mirror after a backdoor read of a register.
++//
++// IEEE 1800.2-2020 18.4.4.10 says that a backdoor read of a register mimics
++// the effect of reading it through a physical access, for example by
++// setting clear-on-read bits to 0. uvm_reg::do_read clears and sets the
++// read-to-clear and read-to-set fields in the design after a backdoor read,
++// but it predicts the mirror from the value read, so the mirror keeps the
++// bits that the read cleared or set.
++//
++// In the fix mode, the mirror is predicted from the value with these
++// effects applied, which is the value that the design now holds and that a
++// frontdoor read predicts. The read still returns the value read. The
++// official prediction is kept unless KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT_SVH
++`define KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT
++`define KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT
++`define KIRIMA_UVM_BACKDOOR_READ_PREDICT(VALUE, WO_MASK) \
++  begin \
++    uvm_reg_data_t kirima_read = rw.get_value(0); \
++    rw.set_value((VALUE) & ~(WO_MASK), 0); \
++    do_predict(rw, UVM_PREDICT_READ); \
++    rw.set_value(kirima_read, 0); \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_BACKDOOR_READ_PREDICT(VALUE, WO_MASK) do_predict(rw, UVM_PREDICT_READ);
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index e946fb9..7e6d4a3 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -68,7 +68,7 @@ class uvm_reg_err_service extends uvm_object ;
+
+       return inst ;
+    endfunction
+-
++// Modified by Kirima UVM in 2026: BACKDOOR-READ-PREDICT, see src/kirima/fix_backdoor_read_predict.svh.
+    // Function : set()
+    // May be called to pass a new instance of a derived class, to be returned
+    // by a subsequent call to get().
+@@ -122,7 +122,7 @@ class uvm_reg extends uvm_object;
+    /*local*/ bit           m_is_locked_by_field;
+    local int               m_atomic_cnt;
+    local uvm_reg_backdoor  m_backdoor;
+-
++   `include "kirima/fix_backdoor_read_predict.svh"
+    local static int unsigned m_max_size;
+
+    local static uvm_reg_err_service  m_err_service ;
+@@ -2314,7 +2314,7 @@ task uvm_reg::do_read(uvm_reg_item rw);
+              void'(do_check(exp, rw.get_value(0), map));
+            end
+
+-           do_predict(rw, UVM_PREDICT_READ);
++           `KIRIMA_UVM_BACKDOOR_READ_PREDICT(value, wo_mask)
+          end
+          else begin
+            rw.set_status(UVM_NOT_OK);

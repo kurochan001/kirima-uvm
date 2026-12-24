@@ -291,6 +291,11 @@ locations, finding fields and the maps of sub-blocks by name, the value that
 the walk exclusion of the memory sequences, value indices of register items, the
 bytes that `bus2reg` of the TLM adapter converts, the width and the regions of
 virtual registers, and inherited HDL defaults.
+[0080](../checks/reg-hook-order.md) to [0088](../checks/predictor-target.md)
+fixed 17 more: the order of register and field hooks, address maps that hooks
+change, the order of the post hooks of memories and virtual fields, the coverage
+samples of memories, inherited backdoors, the mirror after a backdoor read, the
+encoding of user backdoors, and the register that `pre_predict` selects.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

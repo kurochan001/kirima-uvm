@@ -1,0 +1,227 @@
+Use the address map that a pre-access hook sets for a frontdoor access.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HOOK_MAP, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0080 and 0071, which change uvm_reg.svh and uvm_mem.svh, and
+0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.8.1, 18.4.8.3, 18.5.6.1, 18.5.6.3, 18.6.9.1
+and 18.6.9.3
+Tests: the tests of the RAL groups L048 and L119
+Impact: In the fix mode, when a pre_write or pre_read hook of a register, a
+field or a memory changes the map of a frontdoor access, do_write and
+do_read check the access again with the new map and use its local map and
+user frontdoor. A map that cannot reach the register or the memory ends the
+operation with the error of the check and UVM_NOT_OK. Accesses whose hooks
+keep the map are unchanged. Without the macro the official code is compiled
+and the output is unchanged.
+Lines: uvm_reg.svh and uvm_mem.svh keep their line counts. The change
+notices, the includes, the declarations, the saved maps and the checks go on
+blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_hook_map.svh b/src/kirima/fix_hook_map.svh
+new file mode 100644
+index 0000000..f1c9c7e
+--- /dev/null
++++ b/src/kirima/fix_hook_map.svh
+@@ -0,0 +1,47 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HOOK-MAP: an address map that a pre-access hook changes.
++//
++// IEEE 1800.2-2020 18.4.8.1, 18.4.8.3, 18.5.6.1, 18.5.6.3, 18.6.9.1 and
++// 18.6.9.3 say that when the pre_write or pre_read hook of a register, a
++// field or a memory modifies the address map, the updated address map is
++// used to perform the operation. do_write and do_read of uvm_reg and
++// uvm_mem choose the local map and the user frontdoor before they call the
++// hooks, so a frontdoor access still goes through the map of the caller.
++//
++// In the fix mode, when a hook changed the map of a frontdoor access, these
++// tasks check the access again with the new map, as they did with the map
++// of the caller, and use the local map and the user frontdoor of the new
++// map. If that check fails, the operation ends with its error and
++// UVM_NOT_OK. Backdoor accesses already use the new map. The official
++// behavior is kept unless KIRIMA_UVM_FIX_HOOK_MAP or KIRIMA_UVM_FIX_ALL is
++// set.
++
++`ifndef KIRIMA_UVM_FIX_HOOK_MAP_SVH
++`define KIRIMA_UVM_FIX_HOOK_MAP_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HOOK_MAP
++`define KIRIMA_UVM_FIX_HOOK_MAP
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HOOK_MAP
++`define KIRIMA_UVM_HOOK_MAP_DECL uvm_reg_map kirima_hook_map;
++`define KIRIMA_UVM_HOOK_MAP_SAVE kirima_hook_map = rw.get_map();
++`define KIRIMA_UVM_HOOK_MAP_CHECK(CLEANUP) \
++  if (rw.get_door() != UVM_BACKDOOR && rw.get_map() != kirima_hook_map && \
++      !Xcheck_accessX(rw, map_info)) begin \
++    CLEANUP \
++    return; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HOOK_MAP_DECL
++`define KIRIMA_UVM_HOOK_MAP_SAVE
++`define KIRIMA_UVM_HOOK_MAP_CHECK(CLEANUP)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index 91a9e1a..a8d5f22 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -81,11 +81,11 @@ class uvm_mem extends uvm_object;
+                #(uvm_queue #(uvm_hdl_path_concat)) m_hdl_paths_pool;
+    `include "kirima/fix_rights_unmapped.svh"
+    local static int unsigned  m_max_size;
+-
++// Modified by Kirima UVM in 2026: HOOK-MAP, see src/kirima/fix_hook_map.svh.
+    //----------------------
+    // Group -- NODOCS -- Initialization
+    //----------------------
+-
++   `include "kirima/fix_hook_map.svh"
+
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.1
+    extern function new (string           name,
+@@ -1280,7 +1280,7 @@ endtask: burst_read
+ // do_write
+
+ task uvm_mem::do_write(uvm_reg_item rw);
+-
++   `KIRIMA_UVM_HOOK_MAP_DECL
+    uvm_mem_cb_iter  cbs = new(this);
+    uvm_reg_map_info map_info;
+
+@@ -1294,7 +1294,7 @@ task uvm_mem::do_write(uvm_reg_item rw);
+
+
+    m_write_in_progress = 1'b1;
+-
++   `KIRIMA_UVM_HOOK_MAP_SAVE
+    rw.set_status(UVM_IS_OK);
+
+    // PRE-WRITE CBS
+@@ -1310,7 +1310,7 @@ task uvm_mem::do_write(uvm_reg_item rw);
+
+      return;
+    end
+-
++   `KIRIMA_UVM_HOOK_MAP_CHECK(m_write_in_progress = 1'b0;)
+    rw.set_status(UVM_NOT_OK);
+
+    // FRONTDOOR
+@@ -1422,7 +1422,7 @@ endtask: do_write
+ // do_read
+
+ task uvm_mem::do_read(uvm_reg_item rw);
+-
++   `KIRIMA_UVM_HOOK_MAP_DECL
+    uvm_mem_cb_iter cbs = new(this);
+    uvm_reg_map_info map_info;
+
+@@ -1436,7 +1436,7 @@ task uvm_mem::do_read(uvm_reg_item rw);
+
+
+    m_read_in_progress = 1'b1;
+-
++   `KIRIMA_UVM_HOOK_MAP_SAVE
+    rw.set_status(UVM_IS_OK);
+
+    // PRE-READ CBS
+@@ -1452,7 +1452,7 @@ task uvm_mem::do_read(uvm_reg_item rw);
+
+      return;
+    end
+-
++   `KIRIMA_UVM_HOOK_MAP_CHECK(m_read_in_progress = 1'b0;)
+    rw.set_status(UVM_NOT_OK);
+
+    // FRONTDOOR
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 9da2b31..da4a4af 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -51,7 +51,7 @@ typedef class uvm_reg;
+ class uvm_reg_err_service extends uvm_object ;
+ // Modified by Kirima UVM in 2026: REG-HOOK-ORDER, see src/kirima/fix_reg_hook_order.svh.
+    `uvm_object_utils(uvm_reg_err_service)
+-
++// Modified by Kirima UVM in 2026: HOOK-MAP, see src/kirima/fix_hook_map.svh.
+    static uvm_reg_err_service inst ;
+
+    // Function : get()
+@@ -98,7 +98,7 @@ endclass
+ // Class: uvm_reg
+ // This is an implementation of uvm_reg as described in 1800.2 with
+ // the addition of API described below.
+-
++`include "kirima/fix_hook_map.svh"
+ // @uvm-ieee 1800.2-2020 auto 18.4.1
+ class uvm_reg extends uvm_object;
+
+@@ -1856,7 +1856,7 @@ endtask
+ // do_write
+
+ task uvm_reg::do_write (uvm_reg_item rw);
+-
++   `KIRIMA_UVM_HOOK_MAP_DECL
+    uvm_reg_cb_iter  cbs = new(this);
+    uvm_reg_map_info map_info;
+    uvm_reg_data_t   value;
+@@ -1878,7 +1878,7 @@ task uvm_reg::do_write (uvm_reg_item rw);
+    value = rw.get_value(0);
+    value &= ((1 << m_n_bits)-1);
+    rw.set_value(value, 0);
+-
++   `KIRIMA_UVM_HOOK_MAP_SAVE
+    rw.set_status(UVM_IS_OK);
+    `KIRIMA_UVM_REG_PRE_WRITE_EARLY
+    // PRE-WRITE CBS - FIELDS
+@@ -1921,7 +1921,7 @@ task uvm_reg::do_write (uvm_reg_item rw);
+
+      return;
+    end
+-
++   `KIRIMA_UVM_HOOK_MAP_CHECK(m_write_in_progress = 1'b0; XatomicX(0);)
+    // EXECUTE WRITE...
+    case (rw.get_door())
+
+@@ -2158,7 +2158,7 @@ endtask: XreadX
+ // do_read
+
+ task uvm_reg::do_read(uvm_reg_item rw);
+-
++   `KIRIMA_UVM_HOOK_MAP_DECL
+    uvm_reg_cb_iter  cbs = new(this);
+    uvm_reg_map_info map_info;
+    uvm_reg_data_t   value;
+@@ -2175,7 +2175,7 @@ task uvm_reg::do_read(uvm_reg_item rw);
+
+
+    m_read_in_progress = 1'b1;
+-
++   `KIRIMA_UVM_HOOK_MAP_SAVE
+    rw.set_status(UVM_IS_OK);
+    `KIRIMA_UVM_REG_PRE_READ_EARLY
+    // PRE-READ CBS - FIELDS
+@@ -2208,7 +2208,7 @@ task uvm_reg::do_read(uvm_reg_item rw);
+
+      return;
+    end
+-
++   `KIRIMA_UVM_HOOK_MAP_CHECK(m_read_in_progress = 1'b0;)
+    // EXECUTE READ...
+    case (rw.get_door())
+

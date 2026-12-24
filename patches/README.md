@@ -161,7 +161,25 @@ Apply [0078](0078-block-map-by-name.patch) after 0070, which changes the same fi
 
 Apply [0079](0079-hdl-default-inherit.patch) after 0078, which changes the same file, to make blocks and register files inherit the default design abstraction of their ancestors. [Checks and results](../checks/hdl-default-inherit.md)
 
-0001 to 0079 are fix patches. Without a macro they compile the official
+Apply [0080](0080-reg-hook-order.patch) after 0070, which changes the same file, to call the `pre_write` and `pre_read` hooks of a register before those of its fields. [Checks and results](../checks/reg-hook-order.md)
+
+Apply [0081](0081-hook-map.patch) after 0080 and 0071, which change the same files, to use the address map that a pre hook sets for a frontdoor access. [Checks and results](../checks/hook-map.md)
+
+Apply [0082](0082-memory-post-write-order.patch) after 0081, which changes the same file, to call `post_write` of a memory after its callbacks. [Checks and results](../checks/mem-post-write-order.md)
+
+Apply [0083](0083-memory-sample-count.patch) after 0082, which changes the same file, to sample only the locations of a memory access. [Checks and results](../checks/mem-sample-count.md)
+
+Apply [0084](0084-backdoor-inherit.patch) after 0083 and 0081, which change the same files, to keep `get_backdoor` from storing an inherited backdoor in the register or the memory. [Checks and results](../checks/backdoor-inherit.md)
+
+Apply [0085](0085-backdoor-read-predict.patch) after 0084, which changes the same file, to predict the mirror from the value that a backdoor read leaves in the design. [Checks and results](../checks/backdoor-read-predict.md)
+
+Apply [0086](0086-backdoor-codec.patch) after 0001 to use the values that the `encode` and `decode` callbacks of a user backdoor return. [Checks and results](../checks/backdoor-codec.md)
+
+Apply [0087](0087-vreg-field-post-order.patch) after 0001 to call the post methods of a virtual field after its callbacks. [Checks and results](../checks/vreg-field-post-order.md)
+
+Apply [0088](0088-predictor-target.patch) after 0017, which changes the same file, to sample and predict the register that `pre_predict` selects. [Checks and results](../checks/predictor-target.md)
+
+0001 to 0088 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -199,10 +217,15 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_RIGHTS_UNMAPPED`, `KIRIMA_UVM_FIX_MEM_SEQ_NAMES`,
 `KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE`, `KIRIMA_UVM_FIX_REG_ITEM_INDEX`,
 `KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES`, `KIRIMA_UVM_FIX_VREG_N_BYTES`,
-`KIRIMA_UVM_FIX_VREG_REGION`, `KIRIMA_UVM_FIX_BLOCK_MAP_BY_NAME` and
-`KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT`. Pass `+define+` on
-the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
-the definitions into `src/kirima/mode.svh` for the suite's runners:
+`KIRIMA_UVM_FIX_VREG_REGION`, `KIRIMA_UVM_FIX_BLOCK_MAP_BY_NAME`,
+`KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT`, `KIRIMA_UVM_FIX_REG_HOOK_ORDER`,
+`KIRIMA_UVM_FIX_HOOK_MAP`, `KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER`,
+`KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT`, `KIRIMA_UVM_FIX_BACKDOOR_INHERIT`,
+`KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT`, `KIRIMA_UVM_FIX_BACKDOOR_CODEC`,
+`KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER` and `KIRIMA_UVM_FIX_PREDICTOR_TARGET`.
+Pass `+define+` on the command line, or let
+[`prepare_build.py`](../tools/prepare_build.py) write the definitions into
+`src/kirima/mode.svh` for the suite's runners:
 
 ```sh
 python3 tools/prepare_build.py "$SUITE" compat patches/0001-field-op-flags.patch patches/0002-field-write-mask.patch

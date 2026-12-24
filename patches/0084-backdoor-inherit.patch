@@ -1,0 +1,118 @@
+Return the inherited backdoor of a register or a memory without storing it.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_BACKDOOR_INHERIT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0083 and 0081, which change uvm_mem.svh and uvm_reg.svh, and
+0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.6.1 and 18.6.7.1
+Tests: the tests of the RAL group L120
+Impact: In the fix mode, get_backdoor of a register or a memory returns the
+backdoor of the nearest block that has one without storing it, so
+get_backdoor(0) still returns null when none was set for the register or
+the memory, and a later change of the block backdoor is seen. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg.svh and uvm_mem.svh keep their line counts. The change
+notices and the includes go on blank lines; the stores are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_backdoor_inherit.svh b/src/kirima/fix_backdoor_inherit.svh
+new file mode 100644
+index 0000000..c42597d
+--- /dev/null
++++ b/src/kirima/fix_backdoor_inherit.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// BACKDOOR-INHERIT: the inherited user backdoor of registers and memories.
++//
++// IEEE 1800.2-2020 18.4.6.1 and 18.6.7.1 say that get_backdoor returns the
++// user-defined backdoor of the register or the memory and, when inherited is
++// TRUE, the backdoor of the parent block if none has been specified for it.
++// uvm_reg::get_backdoor and uvm_mem::get_backdoor store the backdoor that
++// they find in a parent block as their own, so a later call with inherited
++// FALSE returns it, and a later change of the block backdoor is not seen.
++//
++// In the fix mode, they return the backdoor of the nearest block that has
++// one without storing it, as uvm_reg_block::get_backdoor does. The official
++// behavior is kept unless KIRIMA_UVM_FIX_BACKDOOR_INHERIT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_INHERIT_SVH
++`define KIRIMA_UVM_FIX_BACKDOOR_INHERIT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_INHERIT
++`define KIRIMA_UVM_FIX_BACKDOOR_INHERIT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_BACKDOOR_INHERIT
++`define KIRIMA_UVM_BACKDOOR_INHERITED(BKDR) return (BKDR);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_BACKDOOR_INHERITED(BKDR) m_backdoor = BKDR;
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index 8c4e051..7626ebd 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -99,8 +99,8 @@ class uvm_mem extends uvm_object;
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.2
+    extern function void configure (uvm_reg_block parent,
+                                    string        hdl_path = "");
+-
+-
++// Modified by Kirima UVM in 2026: BACKDOOR-INHERIT, see src/kirima/fix_backdoor_inherit.svh.
++   `include "kirima/fix_backdoor_inherit.svh"
+
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.3
+    extern virtual function void set_offset (uvm_reg_map    map,
+@@ -1849,7 +1849,7 @@ function uvm_reg_backdoor uvm_mem::get_backdoor(bit inherited = 1);
+      while (blk != null) begin
+        bkdr = blk.get_backdoor();
+        if (bkdr != null) begin
+-         m_backdoor = bkdr;
++         `KIRIMA_UVM_BACKDOOR_INHERITED(bkdr)
+          break;
+        end
+        blk = blk.get_parent();
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index da4a4af..e946fb9 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -53,7 +53,7 @@ class uvm_reg_err_service extends uvm_object ;
+    `uvm_object_utils(uvm_reg_err_service)
+ // Modified by Kirima UVM in 2026: HOOK-MAP, see src/kirima/fix_hook_map.svh.
+    static uvm_reg_err_service inst ;
+-
++// Modified by Kirima UVM in 2026: BACKDOOR-INHERIT, see src/kirima/fix_backdoor_inherit.svh.
+    // Function : get()
+    // Called by the library when a supported uvm_reg error occurs.  Returns an
+    // instance of the standard UVM library class if set() has not been called or
+@@ -101,7 +101,7 @@ endclass
+ `include "kirima/fix_hook_map.svh"
+ // @uvm-ieee 1800.2-2020 auto 18.4.1
+ class uvm_reg extends uvm_object;
+-
++   `include "kirima/fix_backdoor_inherit.svh"
+    local bit               m_locked;
+    local uvm_reg_block     m_parent;
+    local uvm_reg_file      m_regfile_parent;
+@@ -903,7 +903,7 @@ function uvm_reg_backdoor uvm_reg::get_backdoor(bit inherited = 1);
+      while (blk != null) begin
+        bkdr = blk.get_backdoor();
+        if (bkdr != null) begin
+-         m_backdoor = bkdr;
++         `KIRIMA_UVM_BACKDOOR_INHERITED(bkdr)
+          break;
+        end
+        blk = blk.get_parent();

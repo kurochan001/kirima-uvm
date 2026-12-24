@@ -1,0 +1,148 @@
+Call the pre-access hooks of a register before those of its fields.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REG_HOOK_ORDER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0070, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.8.1, 18.4.8.3, 18.5.6.1 and 18.5.6.3
+Tests: the tests of the RAL groups L049 and L050
+Impact: In the fix mode, uvm_reg::do_write and uvm_reg::do_read call the
+pre_write or pre_read method and the callbacks of the register before those
+of its fields, so a register hook sees the access first and a value that it
+changes reaches the field hooks. Code that relied on the field hooks running
+first sees them in the other order. The post hooks are unchanged. Without
+the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg.svh keeps its line count. The change notice, the include
+and the early calls go on blank lines; the later calls are changed in
+place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_reg_hook_order.svh b/src/kirima/fix_reg_hook_order.svh
+new file mode 100644
+index 0000000..beb6595
+--- /dev/null
++++ b/src/kirima/fix_reg_hook_order.svh
+@@ -0,0 +1,56 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REG-HOOK-ORDER: the order of the register and field pre-access hooks.
++//
++// IEEE 1800.2-2020 18.4.8.1 and 18.4.8.3 say that all register callbacks are
++// executed before the corresponding field callbacks, and 18.5.6.1 and
++// 18.5.6.3 say that the field callback methods are invoked after the
++// callback methods on the containing register. uvm_reg::do_write and
++// uvm_reg::do_read call the pre_write and pre_read methods and callbacks of
++// the fields before those of the register.
++//
++// In the fix mode, do_write and do_read call the pre_write or pre_read
++// method and the callbacks of the register first, then those of its fields.
++// A value that the register hooks of a write change reaches the field hooks.
++// The post hooks already run in the order of the standard and are
++// unchanged. The official order is kept unless KIRIMA_UVM_FIX_REG_HOOK_ORDER
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REG_HOOK_ORDER_SVH
++`define KIRIMA_UVM_FIX_REG_HOOK_ORDER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REG_HOOK_ORDER
++`define KIRIMA_UVM_FIX_REG_HOOK_ORDER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REG_HOOK_ORDER
++`define KIRIMA_UVM_REG_PRE_WRITE_EARLY \
++  rw.set_element(this); \
++  rw.set_element_kind(UVM_REG); \
++  pre_write(rw); \
++  for (uvm_reg_cbs cb = cbs.first(); cb != null; cb = cbs.next()) begin \
++    cb.pre_write(rw); \
++  end \
++  value = rw.get_value(0);
++`define KIRIMA_UVM_REG_PRE_READ_EARLY \
++  rw.set_element(this); \
++  rw.set_element_kind(UVM_REG); \
++  pre_read(rw); \
++  for (uvm_reg_cbs cb = cbs.first(); cb != null; cb = cbs.next()) begin \
++    cb.pre_read(rw); \
++  end
++`define KIRIMA_UVM_REG_PRE_LATE(CALL)
++`define KIRIMA_UVM_REG_PRE_LATE_FIRST(CBS) null
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_REG_PRE_WRITE_EARLY
++`define KIRIMA_UVM_REG_PRE_READ_EARLY
++`define KIRIMA_UVM_REG_PRE_LATE(CALL) CALL;
++`define KIRIMA_UVM_REG_PRE_LATE_FIRST(CBS) CBS.first()
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 46224af..9da2b31 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -49,7 +49,7 @@ typedef class uvm_reg;
+ //
+ // @uvm-accellera The details of this API are specific to the Accellera implementation, and are not being considered for contribution to 1800.2
+ class uvm_reg_err_service extends uvm_object ;
+-
++// Modified by Kirima UVM in 2026: REG-HOOK-ORDER, see src/kirima/fix_reg_hook_order.svh.
+    `uvm_object_utils(uvm_reg_err_service)
+
+    static uvm_reg_err_service inst ;
+@@ -94,7 +94,7 @@ class uvm_reg_err_service extends uvm_object ;
+                                         uvm_reg_map          map,
+                                         uvm_reg_data_t       valid_bits_mask);
+ endclass
+-
++`include "kirima/fix_reg_hook_order.svh"
+ // Class: uvm_reg
+ // This is an implementation of uvm_reg as described in 1800.2 with
+ // the addition of API described below.
+@@ -1880,7 +1880,7 @@ task uvm_reg::do_write (uvm_reg_item rw);
+    rw.set_value(value, 0);
+
+    rw.set_status(UVM_IS_OK);
+-
++   `KIRIMA_UVM_REG_PRE_WRITE_EARLY
+    // PRE-WRITE CBS - FIELDS
+    begin : pre_write_callbacks
+      uvm_reg_data_t  msk;
+@@ -1907,8 +1907,8 @@ task uvm_reg::do_write (uvm_reg_item rw);
+    rw.set_value(value,0);
+
+    // PRE-WRITE CBS - REG
+-   pre_write(rw);
+-   for (uvm_reg_cbs cb=cbs.first(); cb!=null; cb=cbs.next()) begin
++   `KIRIMA_UVM_REG_PRE_LATE(pre_write(rw))
++   for (uvm_reg_cbs cb=`KIRIMA_UVM_REG_PRE_LATE_FIRST(cbs); cb!=null; cb=cbs.next()) begin
+
+      cb.pre_write(rw);
+    end
+@@ -2177,7 +2177,7 @@ task uvm_reg::do_read(uvm_reg_item rw);
+    m_read_in_progress = 1'b1;
+
+    rw.set_status(UVM_IS_OK);
+-
++   `KIRIMA_UVM_REG_PRE_READ_EARLY
+    // PRE-READ CBS - FIELDS
+    foreach (m_fields[i]) begin
+      uvm_reg_field_cb_iter cbs = new(m_fields[i]);
+@@ -2196,8 +2196,8 @@ task uvm_reg::do_read(uvm_reg_item rw);
+    rw.set_element_kind(UVM_REG);
+
+    // PRE-READ CBS - REG
+-   pre_read(rw);
+-   for (uvm_reg_cbs cb=cbs.first(); cb!=null; cb=cbs.next()) begin
++   `KIRIMA_UVM_REG_PRE_LATE(pre_read(rw))
++   for (uvm_reg_cbs cb=`KIRIMA_UVM_REG_PRE_LATE_FIRST(cbs); cb!=null; cb=cbs.next()) begin
+
+      cb.pre_read(rw);
+    end

@@ -1,0 +1,96 @@
+Sample each location of a memory access once.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0082, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.6.8.6
+Tests: the tests of the RAL group L111
+Impact: In the fix mode, a frontdoor access of a memory calls sample, and
+the sample of the parent block, once for each location that it accesses,
+not for one more location after them. Coverage models of memories and
+blocks see one sample less for each access. Without the macro the official
+code is compiled and the output is unchanged.
+Lines: uvm_mem.svh keeps its line count. The change notice and the include
+go on blank lines; the two loop conditions are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_sample_count.svh b/src/kirima/fix_mem_sample_count.svh
+new file mode 100644
+index 0000000..196ef03
+--- /dev/null
++++ b/src/kirima/fix_mem_sample_count.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-SAMPLE-COUNT: the locations that a memory access samples.
++//
++// IEEE 1800.2-2020 18.6.8.6 says that the memory calls sample whenever it is
++// read or written, after the operation has completed. After a frontdoor
++// access, uvm_mem::do_write and uvm_mem::do_read call sample, and the sample
++// of the parent block, for each location from the offset up to and
++// including the offset plus the number of values, which is one location
++// more than the access covers.
++//
++// In the fix mode, the loops stop before the offset plus the number of
++// values, so each location of the access is sampled once. The official
++// loops are kept unless KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT_SVH
++`define KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT
++`define KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT
++`define KIRIMA_UVM_MEM_SAMPLE_BOUND <
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_SAMPLE_BOUND <=
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index 752bf4e..8c4e051 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -94,8 +94,8 @@ class uvm_mem extends uvm_object;
+                         string           access = "RW",
+                         int              has_coverage = UVM_NO_COVERAGE);
+    `include "kirima/fix_mem_post_write_order.svh"
+-
+-
++// Modified by Kirima UVM in 2026: MEM-SAMPLE-COUNT, see src/kirima/fix_mem_sample_count.svh.
++   `include "kirima/fix_mem_sample_count.svh"
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.2
+    extern function void configure (uvm_reg_block parent,
+                                    string        hdl_path = "");
+@@ -1335,7 +1335,7 @@ task uvm_mem::do_write(uvm_reg_item rw);
+      if (rw.get_status() != UVM_NOT_OK) begin
+
+        for (uvm_reg_addr_t idx = rw.get_offset();
+-         idx <= rw.get_offset() + rw.get_value_size();
++         idx `KIRIMA_UVM_MEM_SAMPLE_BOUND rw.get_offset() + rw.get_value_size();
+          idx++) begin
+          XsampleX(map_info.mem_range.stride * idx, 0, rw.get_map());
+          m_parent.XsampleX(map_info.offset +
+@@ -1477,7 +1477,7 @@ task uvm_mem::do_read(uvm_reg_item rw);
+      if (rw.get_status() != UVM_NOT_OK) begin
+
+        for (uvm_reg_addr_t idx = rw.get_offset();
+-         idx <= rw.get_offset() + rw.get_value_size();
++         idx `KIRIMA_UVM_MEM_SAMPLE_BOUND rw.get_offset() + rw.get_value_size();
+          idx++) begin
+          XsampleX(map_info.mem_range.stride * idx, 1, rw.get_map());
+          m_parent.XsampleX(map_info.offset +

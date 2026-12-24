@@ -1,0 +1,120 @@
+Call the post callbacks of a virtual field before its post methods.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.10.5.2, 18.10.5.4 and 18.10.6.2.2
+Tests: the tests of the RAL group L133
+Impact: In the fix mode, uvm_vreg_field::write and uvm_vreg_field::read
+call the post_write or post_read callbacks of the field before its method.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_vreg_field.svh keeps its line count. The change notice, the
+include and the later calls go on blank lines; the earlier calls are changed
+in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_vreg_field_post_order.svh b/src/kirima/fix_vreg_field_post_order.svh
+new file mode 100644
+index 0000000..8f5ae8e
+--- /dev/null
++++ b/src/kirima/fix_vreg_field_post_order.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// VREG-FIELD-POST-ORDER: the order of the post hooks of a virtual field.
++//
++// IEEE 1800.2-2020 18.10.5.2 and 18.10.5.4 say that the registered callback
++// methods are invoked before the post_write and post_read methods of a
++// virtual field, and 18.10.6.2.2 says the same of the callbacks. When a
++// virtual field is written or read on its own, uvm_vreg_field::write and
++// uvm_vreg_field::read call the method before the callbacks. Accesses
++// through the virtual register already call the callbacks first.
++//
++// In the fix mode, write and read call the post callbacks of the field first
++// and its post_write or post_read method after them. The official order is
++// kept unless KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER or KIRIMA_UVM_FIX_ALL is
++// set.
++
++`ifndef KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER_SVH
++`define KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER
++`define KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER
++`define KIRIMA_UVM_VREG_FIELD_POST_FIRST(CALL)
++`define KIRIMA_UVM_VREG_FIELD_POST_LAST(CALL) CALL;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_VREG_FIELD_POST_FIRST(CALL) CALL;
++`define KIRIMA_UVM_VREG_FIELD_POST_LAST(CALL)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_vreg_field.svh b/src/reg/uvm_vreg_field.svh
+index a2634cf..cafd556 100644
+--- a/src/reg/uvm_vreg_field.svh
++++ b/src/reg/uvm_vreg_field.svh
+@@ -23,7 +23,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: VREG-FIELD-POST-ORDER, see src/kirima/fix_vreg_field_post_order.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_vreg_field_post_order.svh"
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Virtual Register Field Classes
+ //
+@@ -504,14 +504,14 @@ task uvm_vreg_field::write(input  longint unsigned    idx,
+      tmp = tmp >> segsiz;
+    end
+
+-   this.post_write(idx, value, path, map, status);
++   `KIRIMA_UVM_VREG_FIELD_POST_FIRST(this.post_write(idx, value, path, map, status))
+    for (uvm_vreg_field_cbs cb = cbs.first(); cb != null;
+      cb = cbs.next()) begin
+      cb.fname = this.fname;
+      cb.lineno = this.lineno;
+      cb.post_write(this, idx, value, path, map, status);
+    end
+-
++   `KIRIMA_UVM_VREG_FIELD_POST_LAST(this.post_write(idx, value, path, map, status))
+    this.parent.XatomicX(0);
+
+
+@@ -606,14 +606,14 @@ task uvm_vreg_field::read(input longint unsigned     idx,
+    // Any bits on the MSB side we need to get rid of?
+    value &= (1<<this.get_n_bits()) - 1;
+
+-   this.post_read(idx, value, path, map, status);
++   `KIRIMA_UVM_VREG_FIELD_POST_FIRST(this.post_read(idx, value, path, map, status))
+    for (uvm_vreg_field_cbs cb = cbs.first(); cb != null;
+      cb = cbs.next()) begin
+      cb.fname = this.fname;
+      cb.lineno = this.lineno;
+      cb.post_read(this, idx, value, path, map, status);
+    end
+-
++   `KIRIMA_UVM_VREG_FIELD_POST_LAST(this.post_read(idx, value, path, map, status))
+    this.parent.XatomicX(0);
+
+    `uvm_info("RegModel", $sformatf("Read virtual field \"%s\"[%0d] via %s: 'h%h",

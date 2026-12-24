@@ -1,0 +1,105 @@
+Pass the data of a user backdoor through its encode and decode callbacks.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_BACKDOOR_CODEC, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.11.2.7 and 18.11.2.8
+Tests: the tests of the RAL groups L058 and L059
+Impact: In the fix mode, the values that the encode and decode callbacks of
+a user backdoor return are stored in the register item, so the write uses
+the encoded data, the read returns the decoded data, and each callback sees
+the result of the one before it. Callbacks that leave the data unchanged
+are unaffected. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_reg_backdoor.svh keeps its line count. The change notice and the
+include go on blank lines; the stores are added to the two callback lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_backdoor_codec.svh b/src/kirima/fix_backdoor_codec.svh
+new file mode 100644
+index 0000000..d1a454c
+--- /dev/null
++++ b/src/kirima/fix_backdoor_codec.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// BACKDOOR-CODEC: the values that the encode and decode callbacks change.
++//
++// IEEE 1800.2-2020 18.11.2.7 and 18.11.2.8 say that the encode callbacks of
++// a user backdoor are invoked in order of registration after the pre_write
++// methods, the decode callbacks in reverse order before the post_read
++// methods, and that the data is passed through each invocation in sequence.
++// The do_pre_write and do_post_read tasks of
++// uvm_reg_backdoor pass each callback a copy of the values and never store
++// the result, so the callbacks change nothing.
++//
++// In the fix mode, the values that each callback returns are stored in the
++// register item before the next callback, so each callback sees the result
++// of the one before it and the write or read uses the result of the last.
++// The official behavior is kept unless KIRIMA_UVM_FIX_BACKDOOR_CODEC or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_CODEC_SVH
++`define KIRIMA_UVM_FIX_BACKDOOR_CODEC_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_BACKDOOR_CODEC
++`define KIRIMA_UVM_FIX_BACKDOOR_CODEC
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_BACKDOOR_CODEC
++`define KIRIMA_UVM_BACKDOOR_CODEC_STORE(RW, VALUES) (RW).set_value_array(VALUES);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_BACKDOOR_CODEC_STORE(RW, VALUES)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_backdoor.svh b/src/reg/uvm_reg_backdoor.svh
+index 2b8da32..19e81ac 100644
+--- a/src/reg/uvm_reg_backdoor.svh
++++ b/src/reg/uvm_reg_backdoor.svh
+@@ -23,7 +23,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: BACKDOOR-CODEC, see src/kirima/fix_backdoor_codec.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_backdoor_codec.svh"
+
+ typedef class uvm_reg_cbs;
+
+@@ -76,7 +76,7 @@ virtual class uvm_reg_backdoor extends uvm_object;
+       uvm_callback_iter#(uvm_reg_backdoor, uvm_reg_cbs) iter = new(this);
+       for(uvm_reg_cbs cb = iter.last(); cb != null; cb=iter.prev()) begin
+         rw.get_value_array(value_array);
+-        cb.decode(value_array);
++        cb.decode(value_array); `KIRIMA_UVM_BACKDOOR_CODEC_STORE(rw, value_array)
+       end
+       `uvm_do_obj_callbacks(uvm_reg_backdoor,uvm_reg_cbs,this,post_read(rw))
+       post_read(rw);
+@@ -92,7 +92,7 @@ virtual class uvm_reg_backdoor extends uvm_object;
+       `uvm_do_obj_callbacks(uvm_reg_backdoor,uvm_reg_cbs,this,pre_write(rw))
+       for(uvm_reg_cbs cb = iter.first(); cb != null; cb = iter.next()) begin
+         rw.get_value_array(rw_value);
+-        cb.encode(rw_value);
++        cb.encode(rw_value); `KIRIMA_UVM_BACKDOOR_CODEC_STORE(rw, rw_value)
+       end
+    endtask
+
