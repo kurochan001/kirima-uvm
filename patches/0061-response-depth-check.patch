@@ -1,0 +1,100 @@
+Make set_response_queue_depth report a depth below the number of queued
+responses, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0056 to 0060,
+which change the same file
+Clauses: IEEE 1800.2-2020 14.2.7.7
+Tests: the tests of the SEQ group L041
+Impact: In the fix mode, uvm_sequence_base::set_response_queue_depth
+reports UVM_ERROR, with the full name of the sequence as the id, when the
+new depth is not -1 and is less than the number of responses in the queue.
+It then assigns the depth and keeps the queued responses, as before.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice and
+the include go on blank lines; the check is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_response_depth_check.svh b/src/kirima/fix_response_depth_check.svh
+new file mode 100644
+index 0000000..80c3531
+--- /dev/null
++++ b/src/kirima/fix_response_depth_check.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RESPONSE-DEPTH-CHECK: the error for a response queue depth below the
++// number of queued responses.
++//
++// IEEE 1800.2-2020 14.2.7.7 says that set_response_queue_depth generates an
++// error when the new maximum depth is less than the number of responses in
++// the queue, and that a depth of -1 means an unbounded queue without
++// checking. The official function only assigns the depth.
++//
++// In the fix mode set_response_queue_depth reports that case with
++// UVM_ERROR, with the full name of the sequence as the id, as the overflow
++// error of the queue does, and then assigns the depth as before. The
++// queued responses are kept. The official code is kept unless
++// KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK_SVH
++`define KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK
++`define KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK
++`define KIRIMA_UVM_RESPONSE_DEPTH_CHECK(VALUE) \
++  if ((VALUE) != -1 && (VALUE) < response_queue.size()) \
++    uvm_report_error(get_full_name(), \
++      $sformatf("Response queue depth %0d is less than the %0d responses in the queue", \
++                VALUE, response_queue.size()), UVM_NONE);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_RESPONSE_DEPTH_CHECK(VALUE)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index 401f2e0..6b42299 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -172,7 +172,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+   protected uvm_sequence_item response_queue[$];
+   protected int               response_queue_depth = 8;
+   protected bit               response_queue_error_report_enabled `KIRIMA_UVM_RESPONSE_REPORT_INIT;
+-
++  // Modified by Kirima UVM in 2026: RESPONSE-DEPTH-CHECK, see src/kirima/fix_response_depth_check.svh.
+   // Variable -- NODOCS -- do_not_randomize
+   //
+   // If set, prevents the sequence from being randomized before being executed
+@@ -181,7 +181,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+   //
+   // @uvm-compat , provided for compatibility with 1.2
+   bit do_not_randomize;
+-
++  `include "kirima/fix_response_depth_check.svh"
+   typedef uvm_process_guard#(uvm_sequence_base) m_guard_t;
+   protected m_guard_t m_parent_process_guard;
+   protected process  m_sequence_process;
+@@ -1308,7 +1308,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+
+   // @uvm-ieee 1800.2-2020 auto 14.2.7.7
+   function void set_response_queue_depth(int value);
+-    response_queue_depth = value;
++    `KIRIMA_UVM_RESPONSE_DEPTH_CHECK(value) response_queue_depth = value;
+   endfunction
+
+

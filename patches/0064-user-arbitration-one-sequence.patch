@@ -1,0 +1,100 @@
+Make user arbitration call user_priority_arbitration when only one sequence
+is available, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ARB_USER_ONE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0062, which
+changes the same file
+Clauses: IEEE 1800.2-2020 15.3.2.3
+Tests: the tests of the SEQ group L095
+Impact: In the fix mode, with UVM_SEQ_ARB_USER,
+uvm_sequencer_base::m_choose_next_request calls user_priority_arbitration
+when one sequence is available, and checks that the returned index is the
+available one, as it does for more sequences. The other modes are
+unchanged. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_sequencer_base.svh keeps its line count. The change notice and
+the include go on blank lines; the two conditions are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_arb_user_one.svh b/src/kirima/fix_arb_user_one.svh
+new file mode 100644
+index 0000000..9495bcb
+--- /dev/null
++++ b/src/kirima/fix_arb_user_one.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ARB-USER-ONE: user arbitration with one available sequence.
++//
++// IEEE 1800.2-2020 15.3.2.3 says that with the arbitration mode
++// UVM_SEQ_ARB_USER the sequencer calls user_priority_arbitration each time
++// it arbitrates, even if only one sequence is available. The official
++// m_choose_next_request returns the only available sequence before it
++// reaches the user arbitration, so the override is not called.
++//
++// In the fix mode the two early returns for one available sequence are
++// skipped in the user mode, so user_priority_arbitration is called and its
++// choice is checked as for more sequences. The other modes are unchanged.
++// The official code is kept unless KIRIMA_UVM_FIX_ARB_USER_ONE or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ARB_USER_ONE_SVH
++`define KIRIMA_UVM_FIX_ARB_USER_ONE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ARB_USER_ONE
++`define KIRIMA_UVM_FIX_ARB_USER_ONE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ARB_USER_ONE
++`define KIRIMA_UVM_ARB_USER_ONE && m_arbitration != UVM_SEQ_ARB_USER
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ARB_USER_ONE
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 3532b4c..3f3d0d5 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -37,10 +37,10 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_stop_seq_objection.svh"
+-
++// Modified by Kirima UVM in 2026: ARB-USER-ONE, see src/kirima/fix_arb_user_one.svh.
+ typedef uvm_config_db#(uvm_sequence_base) uvm_config_seq;
+ typedef class uvm_sequence_request;
+-
++`include "kirima/fix_arb_user_one.svh"
+ // Utility class for tracking default_sequences
+ class uvm_sequence_process_wrapper;
+     process pid;
+@@ -710,7 +710,7 @@ function int uvm_sequencer_base::m_choose_next_request();
+     return -1;
+   end
+
+-  if (avail_sequences.size() == 1) begin
++  if (avail_sequences.size() == 1 `KIRIMA_UVM_ARB_USER_ONE) begin
+     return avail_sequences[0];
+   end
+
+@@ -728,7 +728,7 @@ function int uvm_sequencer_base::m_choose_next_request();
+       return -1;
+     end
+
+-    if (avail_sequences.size() == 1) begin
++    if (avail_sequences.size() == 1 `KIRIMA_UVM_ARB_USER_ONE) begin
+       
+       return avail_sequences[0];
+     end

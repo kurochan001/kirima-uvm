@@ -1,0 +1,171 @@
+Make a killed sequence call the post_body and post_start hooks that it has
+not begun, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_KILL_POST_HOOKS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0056 to 0058,
+which change the same file
+Clauses: IEEE 1800.2-2020 14.2.5.11, 14.2.3.8 and 14.2.3.9
+Tests: the tests of the SEQ group L017
+Impact: In the fix mode, uvm_sequence_base::kill and the kills made by
+stop_sequences and by the parent process guard call post_body, if start was
+called with call_pre_post 1, and post_start, skipping a hook that had
+already begun. When another process kills the sequence, the hooks run in a
+new process of that killer after kill returns; when the sequence kills
+itself, start calls them before it returns. The state stays UVM_STOPPED and
+the automatic phase objection is dropped by kill as before, so it is
+dropped before the hooks run. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice, the
+include, the declarations and the hook call after the kill guard of start
+go on blank lines; the other three macros are appended to existing lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_kill_post_hooks.svh b/src/kirima/fix_kill_post_hooks.svh
+new file mode 100644
+index 0000000..c41dd8c
+--- /dev/null
++++ b/src/kirima/fix_kill_post_hooks.svh
+@@ -0,0 +1,70 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// KILL-POST-HOOKS: the post hooks of a killed sequence.
++//
++// IEEE 1800.2-2020 14.2.5.11 says that kill changes the state of the
++// sequence to UVM_STOPPED and executes post_body and post_start. 14.2.3.8
++// leaves post_body under the control of the call_pre_post argument of
++// start. The official kill stops the sequence and never calls either hook.
++//
++// In the fix mode, start records call_pre_post, and m_killed records the
++// state of the sequence when it is killed. The sequence then calls the
++// hooks it has not begun: post_body if call_pre_post was 1 and the state
++// was before UVM_POST_BODY, and post_start if the state was before
++// UVM_POST_START. kill is a function, so when another process kills the
++// sequence, m_kill starts the hooks in a new process of that killer. When
++// the sequence kills itself, its own process ends at once, and start calls
++// the hooks after it has finished the kill. The state stays UVM_STOPPED
++// while the hooks run. The official code is kept unless
++// KIRIMA_UVM_FIX_KILL_POST_HOOKS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_KILL_POST_HOOKS_SVH
++`define KIRIMA_UVM_FIX_KILL_POST_HOOKS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_KILL_POST_HOOKS
++`define KIRIMA_UVM_FIX_KILL_POST_HOOKS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_KILL_POST_HOOKS
++`define KIRIMA_UVM_KILL_HOOKS_DECL \
++  local bit m_kirima_call_pre_post = 1; \
++  local bit m_kirima_kill_hooks; \
++  local uvm_sequence_state m_kirima_kill_state; \
++  local task m_kirima_kill_post_hooks(uvm_sequence_state state); \
++    if (m_kirima_call_pre_post && \
++        state inside {UVM_PRE_START, UVM_PRE_BODY, UVM_BODY, UVM_ENDED}) \
++      post_body(); \
++    if (state inside {UVM_PRE_START, UVM_PRE_BODY, UVM_BODY, UVM_ENDED, UVM_POST_BODY}) \
++      post_start(); \
++  endtask
++`define KIRIMA_UVM_KILL_HOOKS_START(CALL_PRE_POST) \
++  m_kirima_call_pre_post = CALL_PRE_POST; m_kirima_kill_hooks = 0;
++`define KIRIMA_UVM_KILL_HOOKS_SAVE \
++  m_kirima_kill_state = m_sequence_state; m_kirima_kill_hooks = 1;
++`define KIRIMA_UVM_KILL_HOOKS_FORK \
++  if (m_kirima_kill_hooks) begin \
++    m_kirima_kill_hooks = 0; \
++    fork \
++      automatic uvm_sequence_state state = m_kirima_kill_state; \
++      m_kirima_kill_post_hooks(state); \
++    join_none \
++  end
++`define KIRIMA_UVM_KILL_HOOKS_RUN \
++  if (m_kirima_kill_hooks) begin \
++    m_kirima_kill_hooks = 0; \
++    m_kirima_kill_post_hooks(m_kirima_kill_state); \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_KILL_HOOKS_DECL
++`define KIRIMA_UVM_KILL_HOOKS_START(CALL_PRE_POST)
++`define KIRIMA_UVM_KILL_HOOKS_SAVE
++`define KIRIMA_UVM_KILL_HOOKS_FORK
++`define KIRIMA_UVM_KILL_HOOKS_RUN
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index dc5ddd0..9612d92 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -153,7 +153,7 @@
+ virtual class uvm_sequence_base extends uvm_sequence_item;
+   `uvm_object_abstract_utils(uvm_sequence_base)
+   `include "kirima/fix_finish_item_calls.svh"
+-
++  // Modified by Kirima UVM in 2026: KILL-POST-HOOKS, see src/kirima/fix_kill_post_hooks.svh.
+   // This semaphore is provided to ensure that a sequence is only being
+   // run from a single thread at a time.
+   protected semaphore          m_sequence_state_mutex;
+@@ -162,7 +162,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+   local     int                m_priority = -1;
+             uvm_recorder       m_tr_recorder;
+             int                m_wait_for_grant_semaphore;
+-
++  `include "kirima/fix_kill_post_hooks.svh"
+   // Each sequencer will assign a sequence id.  When a sequence is talking to multiple
+   // sequencers, each sequence_id is managed separately
+   protected int m_sqr_seq_ids[int];
+@@ -191,7 +191,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+   // bits to detect if is_relevant()/wait_for_relevant() are implemented
+   local bit is_rel_default;
+   local bit wait_rel_default;
+-
++  `KIRIMA_UVM_KILL_HOOKS_DECL
+
+
+   // @uvm-ieee 1800.2-2020 auto 14.2.2.1
+@@ -336,7 +336,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+     // Check that the response queue is empty from earlier runs
+     clear_response_queue();
+
+-    m_priority           = this_priority;
++    m_priority           = this_priority; `KIRIMA_UVM_KILL_HOOKS_START(call_pre_post)
+
+     if (m_sequencer != null) begin
+       int handle;
+@@ -438,7 +438,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+         end
+       join : kill_guard
+     end
+-
++    `KIRIMA_UVM_KILL_HOOKS_RUN
+
+     if ((m_sequence_state != UVM_FINISHED) &&
+         (m_sequence_state != UVM_STOPPED)) begin
+@@ -1004,7 +1004,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+
+   // Clears the sequence state after a kill() operation.  Either
+   // called by m_kill(), or start().
+-  function void m_killed();
++  function void m_killed(); `KIRIMA_UVM_KILL_HOOKS_SAVE
+     m_sequence_state = UVM_STOPPED;
+     if ((m_parent_sequence != null) && (m_parent_sequence.children_array.exists(this))) begin
+       m_parent_sequence.children_array.delete(this);
+@@ -1018,7 +1018,7 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+     m_killing_process = process::self();
+     do_kill();
+     kill_sequence_activity();
+-    m_killed();
++    m_killed(); `KIRIMA_UVM_KILL_HOOKS_FORK
+   endfunction : m_kill
+
+   function void process_guard_triggered(m_guard_t guard);

@@ -1,0 +1,90 @@
+Make the push sequencer take each item out of its request FIFO when the
+put on req_port returns, as the standard's loop requires.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PUSH_SQR_DONE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.6.3.3
+Tests: the tests of the SEQ group L019
+Impact: In the fix mode, the run_phase of uvm_push_sequencer removes the
+item from its request FIFO after req_port.put returns, so the sequencer
+accepts the next request instead of stopping with the fatal message
+SQRSNDREQGNI. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_push_sequencer.svh keeps its line count. The change notice and
+the include go on blank lines; the removal is appended to the put line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_push_sqr_done.svh b/src/kirima/fix_push_sqr_done.svh
+new file mode 100644
+index 0000000..fe18ff5
+--- /dev/null
++++ b/src/kirima/fix_push_sqr_done.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PUSH-SQR-DONE: the request FIFO of the push sequencer.
++//
++// IEEE 1800.2-2020 15.6.3.3 says that the run_phase of uvm_push_sequencer
++// repeats these steps: arbitrate, let the chosen sequence send its request,
++// put the item on req_port, and let the wait for the item end when put
++// returns. The official loop selects the item with a peek of its request
++// FIFO and never takes it out, so the next send_request finds the FIFO full
++// and stops with the fatal message SQRSNDREQGNI.
++//
++// In the fix mode the loop takes the item out of the FIFO when put
++// returns, as item_done of the pull sequencer does. The official code is
++// kept unless KIRIMA_UVM_FIX_PUSH_SQR_DONE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PUSH_SQR_DONE_SVH
++`define KIRIMA_UVM_FIX_PUSH_SQR_DONE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PUSH_SQR_DONE
++`define KIRIMA_UVM_FIX_PUSH_SQR_DONE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PUSH_SQR_DONE
++`define KIRIMA_UVM_PUSH_SQR_DONE \
++  begin \
++    REQ m_kirima_done; \
++    void'(m_req_fifo.try_get(m_kirima_done)); \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PUSH_SQR_DONE
++`endif
++
++`endif
+diff --git a/src/seq/uvm_push_sequencer.svh b/src/seq/uvm_push_sequencer.svh
+index 7179583..13da8da 100644
+--- a/src/seq/uvm_push_sequencer.svh
++++ b/src/seq/uvm_push_sequencer.svh
+@@ -28,8 +28,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: PUSH-SQR-DONE, see src/kirima/fix_push_sqr_done.svh.
++`include "kirima/fix_push_sqr_done.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -84,7 +84,7 @@ class uvm_push_sequencer #(type REQ=uvm_sequence_item, RSP=REQ)
+         begin
+           m_safe_select_item(0, t);
+           sequence_item_requested = 0;
+-          req_port.put(t);
++          req_port.put(t); `KIRIMA_UVM_PUSH_SQR_DONE
+           m_wait_for_item_sequence_id = t.get_sequence_id();
+           m_wait_for_item_transaction_id = t.get_transaction_id();
+         end

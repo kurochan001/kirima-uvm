@@ -1,0 +1,97 @@
+Make stop_sequences drop the automatic phase objection of each sequence it
+kills, as kill does.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.3.2.14 and 14.2.5.12
+Tests: the tests of the SEQ group L043
+Impact: In the fix mode, uvm_sequencer_base::stop_sequences drops the
+automatic phase objection of each sequence that it kills through
+kill_sequence, as uvm_sequence_base::kill does after the same call. Without
+the macro the official code is compiled and the output is unchanged.
+Lines: uvm_sequencer_base.svh keeps its line count. The change notice and
+the include go on blank lines; the drop is appended to the line that kills
+the sequence.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_stop_seq_objection.svh b/src/kirima/fix_stop_seq_objection.svh
+new file mode 100644
+index 0000000..5bca2ba
+--- /dev/null
++++ b/src/kirima/fix_stop_seq_objection.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// STOP-SEQ-OBJECTION: the automatic phase objection of stopped sequences.
++//
++// IEEE 1800.2-2020 15.3.2.14 says that stop_sequences kills all sequences
++// and child sequences on the sequencer, and 14.2.5.12 says that it
++// effectively calls kill of each sequence. kill drops the automatic phase
++// objection of the sequence. The official stop_sequences calls
++// kill_sequence, which kills the sequence without dropping that objection,
++// so the phase cannot end while the objection remains.
++//
++// In the fix mode stop_sequences drops the automatic phase objection of
++// each sequence it kills, as kill does after the same call. A child killed
++// through the kill of its parent already drops its own objection. The
++// official code is kept unless KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION_SVH
++`define KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION
++`define KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION
++`define KIRIMA_UVM_STOP_SEQ_DROP(SEQ) \
++  if ((SEQ).get_automatic_phase_objection()) \
++    (SEQ).m_safe_drop_starting_phase("automatic phase objection");
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_STOP_SEQ_DROP(SEQ)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 80ffba1..3532b4c 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -27,7 +27,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: STOP-SEQ-OBJECTION, see src/kirima/fix_stop_seq_objection.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -36,7 +36,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_stop_seq_objection.svh"
+
+ typedef uvm_config_db#(uvm_sequence_base) uvm_config_seq;
+ typedef class uvm_sequence_request;
+@@ -1287,7 +1287,7 @@ function void uvm_sequencer_base::stop_sequences();
+   seq_ptr = m_find_sequence(-1);
+   while (seq_ptr != null) begin
+     
+-    kill_sequence(seq_ptr);
++    kill_sequence(seq_ptr); `KIRIMA_UVM_STOP_SEQ_DROP(seq_ptr)
+     seq_ptr = m_find_sequence(-1);
+   end
+ endfunction

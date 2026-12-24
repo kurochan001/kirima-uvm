@@ -119,7 +119,25 @@ Apply [0057](0057-finish-item-argument-checks.patch) after 0056, which changes t
 
 Apply [0058](0058-finish-item-sequence-calls.patch) after 0057, which changes the same file, to make `finish_item` call `send_request` and `wait_for_item_done` of the sequence with the transaction id of the item. [Checks and results](../checks/finish-item-calls.md)
 
-0001 to 0058 are fix patches. Without a macro they compile the official
+Apply [0059](0059-sequence-kill-post-hooks.patch) after 0058, which changes the same file, to make a killed sequence call the `post_body` and `post_start` hooks that it has not begun. [Checks and results](../checks/kill-post-hooks.md)
+
+Apply [0060](0060-response-report-default.patch) after 0059, which changes the same file, to make sequences report response queue overflows by default. [Checks and results](../checks/response-report-default.md)
+
+Apply [0061](0061-response-depth-check.patch) after 0060, which changes the same file, to make `set_response_queue_depth` report a depth below the number of queued responses. [Checks and results](../checks/response-depth-check.md)
+
+Apply [0062](0062-stop-sequences-objection.patch) after 0001 to make `stop_sequences` drop the automatic phase objection of each sequence that it kills. [Checks and results](../checks/stop-seq-objection.md)
+
+Apply [0063](0063-push-sequencer-item-done.patch) after 0001 to make the push sequencer take each item out of its request FIFO when the put on `req_port` returns. [Checks and results](../checks/push-sqr-done.md)
+
+Apply [0064](0064-user-arbitration-one-sequence.patch) after 0062, which changes the same file, to make user arbitration call `user_priority_arbitration` when only one sequence is available. [Checks and results](../checks/arb-user-one.md)
+
+Apply [0065](0065-sequence-item-depth.patch) after 0001 to make `get_depth` follow the current parent until `set_depth` is called. [Checks and results](../checks/seq-depth.md)
+
+Apply [0066](0066-sequence-item-report-filter.patch) after 0065, which changes the same file, to make the report methods of a sequence item check `uvm_report_enabled` for every severity. [Checks and results](../checks/item-report-filter.md)
+
+Apply [0067](0067-try-next-item-reset.patch) after 0001 to make `try_next_item` clear its pending-item flags when the selected sequence ended and no other sequence is waiting. [Checks and results](../checks/try-next-reset.md)
+
+0001 to 0067 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -147,8 +165,12 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_PHASE_WAIT`, `KIRIMA_UVM_FIX_OBJECTION_TOTALS`,
 `KIRIMA_UVM_FIX_TR_BEGIN_RECORD`, `KIRIMA_UVM_FIX_TLM2_PT_BW`,
 `KIRIMA_UVM_FIX_PHASE_RTE_THREADS`, `KIRIMA_UVM_FIX_START_ITEM_ERROR`,
-`KIRIMA_UVM_FIX_FINISH_ITEM_CHECK` and `KIRIMA_UVM_FIX_FINISH_ITEM_CALLS`.
-Pass `+define+` on
+`KIRIMA_UVM_FIX_FINISH_ITEM_CHECK`, `KIRIMA_UVM_FIX_FINISH_ITEM_CALLS`,
+`KIRIMA_UVM_FIX_KILL_POST_HOOKS`, `KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT`,
+`KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK`, `KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION`,
+`KIRIMA_UVM_FIX_PUSH_SQR_DONE`, `KIRIMA_UVM_FIX_ARB_USER_ONE`,
+`KIRIMA_UVM_FIX_SEQ_DEPTH`, `KIRIMA_UVM_FIX_ITEM_REPORT_FILTER` and
+`KIRIMA_UVM_FIX_TRY_NEXT_RESET`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

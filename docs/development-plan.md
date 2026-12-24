@@ -275,7 +275,15 @@ threads spawned in `phase_ready_to_end`. In the SEQ task,
 [0058](../checks/finish-item-calls.md) fixed ten cases: the severity of the
 argument checks of `start_item`, the argument checks of `finish_item`, and
 the sequence methods that `finish_item` calls with the transaction id of the
-item.
+item. [0059](../checks/kill-post-hooks.md) to
+[0067](../checks/try-next-reset.md) fixed 14 more: the post hooks of killed
+sequences, the default of the response queue error reports, the automatic
+objection of stopped sequences, the request FIFO of the push sequencer, user
+arbitration with one sequence, the calculated depth, the reports of an item
+that are not enabled, and `try_next_item` after the selected sequence ends.
+[0061](../checks/response-depth-check.md) adds the depth check of the
+response queue; the two L041 tests then print their expected lines, but the
+suite does not declare the error they expect.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

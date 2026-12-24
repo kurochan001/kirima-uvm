@@ -1,0 +1,95 @@
+Make try_next_item clear its pending-item flags when the selected sequence
+ended and no other sequence is waiting.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TRY_NEXT_RESET, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.5.2.4 and 14.2.5.11
+Tests: the tests of the SEQ group L094
+Impact: In the fix mode, when the sequence chosen by
+uvm_sequencer::try_next_item was killed or finished before it sent its
+item and the second arbitration finds no sequence, try_next_item clears
+sequence_item_requested and get_next_item_called before it returns null.
+The next get_next_item or try_next_item then arbitrates instead of
+reporting that it was called twice. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_sequencer.svh keeps its line count. The change notice and the
+include go on blank lines; the reset is appended to the line of the second
+arbitration.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_try_next_reset.svh b/src/kirima/fix_try_next_reset.svh
+new file mode 100644
+index 0000000..0badd14
+--- /dev/null
++++ b/src/kirima/fix_try_next_reset.svh
+@@ -0,0 +1,40 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TRY-NEXT-RESET: try_next_item after the selected sequence ends.
++//
++// IEEE 1800.2-2020 15.5.2.4 says that try_next_item returns null when no
++// item is available, and item_done applies to a returned item. When the
++// sequence that won the arbitration is killed or finishes before it sends
++// its item, the official try_next_item arbitrates again and, if no other
++// sequence is waiting, returns null with the flags of a pending item still
++// set. The next get_next_item or try_next_item then reports that it was
++// called twice without item_done and returns no item.
++//
++// In the fix mode, when that second arbitration finds no sequence,
++// try_next_item clears the two flags before it returns null, so the next
++// call arbitrates normally. The official code is kept unless
++// KIRIMA_UVM_FIX_TRY_NEXT_RESET or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TRY_NEXT_RESET_SVH
++`define KIRIMA_UVM_FIX_TRY_NEXT_RESET_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TRY_NEXT_RESET
++`define KIRIMA_UVM_FIX_TRY_NEXT_RESET
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TRY_NEXT_RESET
++`define KIRIMA_UVM_TRY_NEXT_RESET(SELECTED) \
++  if ((SELECTED) == -1) begin \
++    sequence_item_requested = 0; \
++    get_next_item_called = 0; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TRY_NEXT_RESET(SELECTED)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer.svh b/src/seq/uvm_sequencer.svh
+index c0c04c9..aec7c6f 100644
+--- a/src/seq/uvm_sequencer.svh
++++ b/src/seq/uvm_sequencer.svh
+@@ -31,8 +31,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: TRY-NEXT-RESET, see src/kirima/fix_try_next_reset.svh.
++`include "kirima/fix_try_next_reset.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -295,7 +295,7 @@ task uvm_sequencer::try_next_item(output REQ t);
+         arb_completed.delete(selected_sequence_request.request_id);
+       end
+       // choose the sequence based on relevancy
+-      selected_sequence = m_choose_next_request();
++      selected_sequence = m_choose_next_request(); `KIRIMA_UVM_TRY_NEXT_RESET(selected_sequence)
+     end
+     else begin        
+       string msg = "try_next_item: the selected sequence '%s' did not produce an item within %0d wait_for_sequences call%s.  If the sequence requires more deltas/NBA within this time step, then the wait_for_sequences_count value for this sequencer should be increased.  Note that sequences should not consume non-delta/NBA time between calls to start_item and finish_item.  Returning null item.";

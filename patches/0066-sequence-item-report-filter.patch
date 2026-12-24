@@ -1,0 +1,91 @@
+Make the report methods of a sequence item check uvm_report_enabled for
+every severity, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ITEM_REPORT_FILTER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0065, which
+changes the same file
+Clauses: IEEE 1800.2-2020 14.1.3.3 and 14.1.3.2
+Tests: the tests of the SEQ group L091
+Impact: In the fix mode, uvm_sequence_item::uvm_report returns with no
+action when report_enabled_checked is 0 and uvm_report_enabled returns 0,
+for warnings, errors and fatal messages as for infos. Direct calls with a
+verbosity above the limit of the sequencer therefore no longer reach
+uvm_process_report_message or the report catchers. The report macros check first and pass 1, so they are
+unchanged. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_sequence_item.svh keeps its line count. The change notice and
+the include go on blank lines; the condition is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_item_report_filter.svh b/src/kirima/fix_item_report_filter.svh
+new file mode 100644
+index 0000000..af52a60
+--- /dev/null
++++ b/src/kirima/fix_item_report_filter.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ITEM-REPORT-FILTER: the reports of a sequence item that are not enabled.
++//
++// IEEE 1800.2-2020 14.1.3.3 says that the report methods of
++// uvm_sequence_item return with no action when uvm_report_enabled returns 0,
++// and otherwise create a report message and pass it to
++// uvm_process_report_message. The official uvm_report checks
++// uvm_report_enabled only for UVM_INFO, so warnings, errors and fatal
++// messages above the verbosity limit of the sequencer of the item still
++// reach uvm_process_report_message.
++//
++// In the fix mode uvm_report checks uvm_report_enabled for every severity
++// unless report_enabled_checked is 1. The report macros pass 1 after their
++// own check, so they are unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_ITEM_REPORT_FILTER or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ITEM_REPORT_FILTER_SVH
++`define KIRIMA_UVM_FIX_ITEM_REPORT_FILTER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ITEM_REPORT_FILTER
++`define KIRIMA_UVM_FIX_ITEM_REPORT_FILTER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ITEM_REPORT_FILTER
++`define KIRIMA_UVM_ITEM_REPORT_FILTER(SEVERITY)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ITEM_REPORT_FILTER(SEVERITY) (SEVERITY == UVM_INFO) &&
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_item.svh b/src/seq/uvm_sequence_item.svh
+index 1c3d6ff..42cabab 100644
+--- a/src/seq/uvm_sequence_item.svh
++++ b/src/seq/uvm_sequence_item.svh
+@@ -35,8 +35,8 @@
+ `include "kirima/fix_seq_depth.svh"
+ typedef class uvm_sequence_base;
+ typedef class uvm_sequencer_base;
+-
+-
++// Modified by Kirima UVM in 2026: ITEM-REPORT-FILTER, see src/kirima/fix_item_report_filter.svh.
++`include "kirima/fix_item_report_filter.svh"
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_sequence_item
+@@ -419,7 +419,7 @@ class uvm_sequence_item extends uvm_transaction;
+                                     string context_name = "",
+                                     bit report_enabled_checked = 0);
+     uvm_report_message l_report_message;
+-    if ((severity == UVM_INFO) && (report_enabled_checked == 0)) begin
++    if (`KIRIMA_UVM_ITEM_REPORT_FILTER(severity) (report_enabled_checked == 0)) begin
+       if (!uvm_report_enabled(verbosity, severity, id)) begin
+         
+         return;

@@ -1,0 +1,83 @@
+Make sequences report response queue overflows by default, as the standard
+says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT, also set by
+KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0056 to 0059,
+which change the same file
+Clauses: IEEE 1800.2-2020 14.2.7.4 and 14.2.7.5
+Tests: the tests of the SEQ group L040
+Impact: In the fix mode, get_response_queue_error_report_enabled of a new
+sequence returns 1, and a response that overflows the response queue is
+reported with UVM_ERROR. A sequence that calls
+set_response_queue_error_report_enabled(0) keeps the official behavior.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_sequence_base.svh keeps its line count. The change notice and
+the include go on blank lines; the initializer is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_response_report_default.svh b/src/kirima/fix_response_report_default.svh
+new file mode 100644
+index 0000000..e49f044
+--- /dev/null
++++ b/src/kirima/fix_response_report_default.svh
+@@ -0,0 +1,32 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RESPONSE-REPORT-DEFAULT: the default of the response queue error reports.
++//
++// IEEE 1800.2-2020 14.2.7.4 and 14.2.7.5 say that a sequence reports an
++// error by default when its response queue overflows. In the official
++// release the bit that enables the report starts at 0, so an overflow drops
++// the response without a report until set_response_queue_error_report_enabled
++// is called with 1.
++//
++// In the fix mode the bit starts at 1. The official code is kept unless
++// KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT_SVH
++`define KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT
++`define KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT
++`define KIRIMA_UVM_RESPONSE_REPORT_INIT = 1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_RESPONSE_REPORT_INIT
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_base.svh b/src/seq/uvm_sequence_base.svh
+index 9612d92..401f2e0 100644
+--- a/src/seq/uvm_sequence_base.svh
++++ b/src/seq/uvm_sequence_base.svh
+@@ -166,12 +166,12 @@ virtual class uvm_sequence_base extends uvm_sequence_item;
+   // Each sequencer will assign a sequence id.  When a sequence is talking to multiple
+   // sequencers, each sequence_id is managed separately
+   protected int m_sqr_seq_ids[int];
+-
++  // Modified by Kirima UVM in 2026: RESPONSE-REPORT-DEFAULT, see src/kirima/fix_response_report_default.svh.
+   protected bit children_array[uvm_sequence_base];
+-
++  `include "kirima/fix_response_report_default.svh"
+   protected uvm_sequence_item response_queue[$];
+   protected int               response_queue_depth = 8;
+-  protected bit               response_queue_error_report_enabled;
++  protected bit               response_queue_error_report_enabled `KIRIMA_UVM_RESPONSE_REPORT_INIT;
+
+   // Variable -- NODOCS -- do_not_randomize
+   //
