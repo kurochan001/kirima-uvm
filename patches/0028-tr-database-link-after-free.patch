@@ -1,0 +1,102 @@
+Report an error instead of establishing a link when either side is a
+recorder or stream that was freed, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_LINK_FREED, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.4.4, 7.2.4, 7.1.5
+Tests: the six tests of the RECORD group L006
+Impact: In the fix mode uvm_tr_database::establish_link reports
+UVM/TR_DB/BAD_LINK as an error and returns without calling
+do_establish_link when either side of the link is a recorder or stream that
+is neither open nor closed. The check comes before the database checks, so
+a freed stream no longer stops establish_link with a null access. The
+official method passes a freed recorder to do_establish_link without a
+message. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_tr_database.svh keeps its line count. The change notice, the
+include and the check go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_tr_database.svh b/src/base/uvm_tr_database.svh
+index e4fd5ef..a80473f 100644
+--- a/src/base/uvm_tr_database.svh
++++ b/src/base/uvm_tr_database.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: LINK-FREED, see src/kirima/fix_link_freed.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_link_freed.svh"
+
+ //------------------------------------------------------------------------------
+ // File -- NODOCS -- Transaction Recording Databases
+@@ -206,7 +206,7 @@ virtual class uvm_tr_database extends uvm_object;
+         rhs.get_type_name()))
+         return;
+       end
+-      
++      `KIRIMA_UVM_LINK_FREED_CHECK
+       if (r_lhs != null) begin
+         s_lhs = r_lhs.get_stream();
+       end
+diff --git a/src/kirima/fix_link_freed.svh b/src/kirima/fix_link_freed.svh
+new file mode 100644
+index 0000000..85f209e
+--- /dev/null
++++ b/src/kirima/fix_link_freed.svh
+@@ -0,0 +1,40 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// LINK-FREED: links to freed recorders and streams.
++//
++// IEEE 1800.2-2020 16.4.4 and 7.2.4 say that a link can be established between
++// opening and freeing a recorder or stream, and that establishing a link after
++// freeing it shall be an error. The official establish_link checks the types
++// and databases of both sides but not whether they were freed, so it passes
++// such a link to do_establish_link without a message.
++//
++// In the fix mode establish_link reports UVM/TR_DB/BAD_LINK as an error and
++// returns without calling do_establish_link when either side is a recorder or
++// stream that is neither open nor closed, which is how the library marks a
++// freed one. Freeing a stream frees its recorders, and flushing an open
++// recorder frees it. The check comes before the database checks: the database
++// of a freed stream is no longer set, and the official check then stops with a
++// null access. The official code is kept unless KIRIMA_UVM_FIX_LINK_FREED or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_LINK_FREED_SVH
++`define KIRIMA_UVM_FIX_LINK_FREED_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_LINK_FREED
++`define KIRIMA_UVM_FIX_LINK_FREED
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_LINK_FREED
++// R is the side as a recorder, or null; S is the side as a stream.
++`define KIRIMA_UVM_LINK_FREED(R,S) ((R != null) ? (!R.is_open() && !R.is_closed()) : (!S.is_open() && !S.is_closed()))
++`define KIRIMA_UVM_LINK_FREED_CHECK if (`KIRIMA_UVM_LINK_FREED(r_lhs, s_lhs) || `KIRIMA_UVM_LINK_FREED(r_rhs, s_rhs)) begin uvm_report_error("UVM/TR_DB/BAD_LINK", $sformatf("link '%s' cannot be established after '%s' was freed", link.get_name(), `KIRIMA_UVM_LINK_FREED(r_lhs, s_lhs) ? lhs.get_name() : rhs.get_name()), UVM_NONE); return; end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_LINK_FREED_CHECK
++`endif
++
++`endif

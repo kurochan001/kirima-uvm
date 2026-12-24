@@ -53,7 +53,13 @@ Apply [0024](0024-field-pack-enables-unpack.patch) after 0001 to unpack a field 
 
 Apply [0025](0025-packer-field-size-limit.patch) after 0001 to report an error when `pack_field` or `pack_field_int` is given a size above its limit. [Checks and results](../checks/pack-size.md)
 
-0001 to 0025 are fix patches. Without a macro they compile the official
+Apply [0026](0026-record-int-field-route.patch) after 0001 to make `` `uvm_record_int `` call `record_field` for every size when attributes are disabled. [Checks and results](../checks/record-int.md)
+
+Apply [0027](0027-policy-shallow-recursion.patch) after 0011, 0020, 0022 and 0023, which change the same files, to treat the object fields of an object entered with `UVM_SHALLOW` as references when printing, comparing, recording and copying. [Checks and results](../checks/shallow.md)
+
+Apply [0028](0028-tr-database-link-after-free.patch) after 0001 to report an error instead of establishing a link to a freed recorder or stream. [Checks and results](../checks/link-freed.md)
+
+0001 to 0028 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -64,8 +70,9 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_PREDICTOR_NAME`, `KIRIMA_UVM_FIX_ROOT_NAME`,
 `KIRIMA_UVM_FIX_RADIX_ENABLED`, `KIRIMA_UVM_FIX_COPIER_NAME`,
 `KIRIMA_UVM_FIX_CB_DELETE`, `KIRIMA_UVM_FIX_SHOW_MAX`,
-`KIRIMA_UVM_FIX_MAX_DEPTH`, `KIRIMA_UVM_FIX_PACK_PAIR` and
-`KIRIMA_UVM_FIX_PACK_SIZE`. Pass `+define+` on
+`KIRIMA_UVM_FIX_MAX_DEPTH`, `KIRIMA_UVM_FIX_PACK_PAIR`,
+`KIRIMA_UVM_FIX_PACK_SIZE`, `KIRIMA_UVM_FIX_RECORD_INT`,
+`KIRIMA_UVM_FIX_SHALLOW` and `KIRIMA_UVM_FIX_LINK_FREED`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

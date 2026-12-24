@@ -241,7 +241,11 @@ setting is disabled, and a copier constructed without a name is unnamed.
 [0021](../checks/cb-delete.md) to [0025](../checks/pack-size.md) fixed seven
 more: deleting a callback from an object without callbacks, a comparer
 message limit of 0, printing below the maximum depth, unpacking fields with
-`UVM_PACK`, and the size limits of the packer.
+`UVM_PACK`, and the size limits of the packer. [0026](../checks/record-int.md)
+to [0028](../checks/link-freed.md) fixed eleven more: the recorder method of
+`` `uvm_record_int ``, the shallow recursion policy of all four policies, and
+links to freed recorders and streams. The eleven RECORD cases that remain
+wait for decisions.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

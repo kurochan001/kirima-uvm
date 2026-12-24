@@ -1,0 +1,318 @@
+Treat the object fields of an object entered with the UVM_SHALLOW recursion
+policy as references in printers, comparers, recorders and copiers, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SHALLOW, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh; 0011, 0018, 0019, 0020,
+0022 and 0023, whose lines uvm_policy.svh, uvm_printer.svh, uvm_copier.svh
+and uvm_comparer.svh keep
+Clauses: IEEE 1800.2-2020 16.2.5.9, 16.3.4.1, 16.4.2.1, 16.6.3, F.2.1.6,
+B.2.1
+Tests: the tests of the RECORD groups L096, L099 and L105
+Impact: In the fix mode uvm_policy keeps, beside its active object stack,
+whether the recursion policy was UVM_SHALLOW when each object was entered.
+While the policy is UVM_SHALLOW and the active object was entered with it,
+print_object prints an object as a reference, compare_object compares it by
+handle, the recorder records its instance id without entering it, and
+`uvm_copy_object assigns the handle. A field flag that names another policy
+still applies it to the field. The official policies recurse with
+UVM_SHALLOW as with UVM_DEEP. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_policy.svh, uvm_printer.svh, uvm_comparer.svh, uvm_copier.svh,
+uvm_recorder.svh and uvm_copier_defines.svh keep their line counts. The
+change notices, the includes and the new members go on blank lines; the
+stack updates follow the existing statements on their lines, and the
+reference checks are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_comparer.svh b/src/base/uvm_comparer.svh
+index 11160f4..6fc36a3 100644
+--- a/src/base/uvm_comparer.svh
++++ b/src/base/uvm_comparer.svh
+@@ -33,7 +33,7 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_show_max.svh"
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_comparer
+@@ -45,10 +45,10 @@
+ // object.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_shallow.svh"
+ // @uvm-ieee 1800.2-2020 auto 16.3.1
+ class uvm_comparer extends uvm_policy;
+-    
++   `KIRIMA_UVM_SHALLOW_POLICY
+    // @uvm-ieee 1800.2-2020 auto 16.3.2.3
+    `uvm_object_utils(uvm_comparer)
+
+@@ -429,7 +429,7 @@ class uvm_comparer extends uvm_policy;
+     m_object_names.push_back(name);
+
+     // Reference Fail
+-    if (policy == UVM_REFERENCE && lhs != rhs) begin
++    if (`KIRIMA_UVM_SHALLOW_REFERENCE(policy,0) && lhs != rhs) begin
+       print_msg_object(lhs, rhs);
+       ret_val = 0;
+     end
+diff --git a/src/base/uvm_copier.svh b/src/base/uvm_copier.svh
+index 2baf2b9..007aa29 100644
+--- a/src/base/uvm_copier.svh
++++ b/src/base/uvm_copier.svh
+@@ -29,7 +29,7 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_copier_name.svh"
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_copier
+@@ -41,7 +41,7 @@
+ // object.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_shallow.svh"
+ // Class: uvm_copier
+ // Implementation of the uvm_copier class, as defined in section
+ // 16.6 of 1800.2-2020
+@@ -55,7 +55,7 @@ class uvm_copier extends uvm_policy;
+   // Determines whether comparison is UVM_DEEP, UVM_REFERENCE, or UVM_SHALLOW.
+
+     uvm_recursion_policy_enum policy = UVM_DEFAULT_POLICY;
+-
++   `KIRIMA_UVM_SHALLOW_POLICY
+
+    // @uvm-ieee 1800.2-2020 auto 16.6.2.1
+    function new(string name=`KIRIMA_UVM_COPIER_DEFAULT_NAME) ; 
+diff --git a/src/base/uvm_policy.svh b/src/base/uvm_policy.svh
+index 8ed5cef..304d85a 100644
+--- a/src/base/uvm_policy.svh
++++ b/src/base/uvm_policy.svh
+@@ -18,7 +18,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ // Modified by Kirima UVM in 2026: ACTIVE-POLICY, see src/kirima/fix_active_policy.svh.
+ `include "kirima/fix_active_policy.svh"
+ typedef class uvm_root;
+-
++`include "kirima/fix_shallow.svh"
+ //------------------------------------------------------------------------------
+ // Class -- NODOCS --  uvm_policy
+ //
+@@ -50,7 +50,7 @@ typedef enum {
+
+ local uvm_object  m_extensions[uvm_object_wrapper];
+ local uvm_object m_policy_stack[$];
+-
++`KIRIMA_UVM_SHALLOW_STACK
+
+
+
+@@ -70,7 +70,7 @@ endfunction
+ // Policy extensions are Not cleared in below method as per 16.1.2.3
+ // @uvm-ieee 1800.2-2020 auto 16.1.2.2
+ virtual function void flush();
+-    m_policy_stack.delete();
++    m_policy_stack.delete(); `KIRIMA_UVM_SHALLOW_FLUSH
+
+ endfunction
+
+@@ -166,7 +166,7 @@ endfunction
+ virtual function void push_active_object( uvm_object obj );
+     if(obj != null) begin 
+       `KIRIMA_UVM_POLICY_PUSH(obj)
+-      m_policy_stack.push_front(obj);
++      m_policy_stack.push_front(obj); `KIRIMA_UVM_SHALLOW_PUSH
+     end
+
+     // Placeholder. Will be removed once uvm_object is updated. That's a seperate mantisi 6438
+@@ -186,7 +186,7 @@ endfunction
+ virtual function uvm_object pop_active_object();
+ uvm_object  m_tmp;
+     if(m_policy_stack.size() != 0) begin
+-      m_tmp = m_policy_stack.pop_front();
++      m_tmp = m_policy_stack.pop_front(); `KIRIMA_UVM_SHALLOW_POP
+       `KIRIMA_UVM_POLICY_POP(m_tmp) return m_tmp;
+     end
+     else begin
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index 2145d04..fc5b933 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -52,12 +52,12 @@ typedef struct {
+ } uvm_printer_row_info;
+ `include "kirima/fix_max_depth.svh"
+ // File: uvm_printer
+-  
++`include "kirima/fix_shallow.svh"
+ // @uvm-ieee 1800.2-2020 auto 16.2.1
+ virtual class uvm_printer extends uvm_policy;
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+    `uvm_object_abstract_utils(uvm_printer)
+-
++   `KIRIMA_UVM_SHALLOW_POLICY
+   extern function new(string name="") ;
+
+   bit m_flushed ; // 0 = needs flush, 1 = flushed since last use
+@@ -1276,7 +1276,7 @@ function void uvm_printer::print_object (string name, uvm_object value,
+   recursion_policy = get_recursion_policy();
+
+   if ((value == null) ||
+-      (recursion_policy == UVM_REFERENCE) ||
++      `KIRIMA_UVM_SHALLOW_REFERENCE(recursion_policy,0) ||
+       (object_printed(value, recursion_policy) == uvm_policy::STARTED) ||
+       `KIRIMA_UVM_PRINTER_DEPTH_REACHED) begin
+     print_object_header(name,value,scope_separator); // calls push_element
+diff --git a/src/base/uvm_recorder.svh b/src/base/uvm_recorder.svh
+index 6951718..84b03ba 100644
+--- a/src/base/uvm_recorder.svh
++++ b/src/base/uvm_recorder.svh
+@@ -25,7 +25,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_shallow.svh"
+
+ typedef class uvm_report_message;
+
+@@ -57,7 +57,7 @@ typedef class uvm_report_message;
+
+ // @uvm-ieee 1800.2-2020 auto 16.4.1
+ virtual class uvm_recorder extends uvm_policy;
+-
++   `KIRIMA_UVM_SHALLOW_POLICY
+    `uvm_object_abstract_utils(uvm_recorder)
+
+   // Variable- m_stream_dap
+@@ -560,7 +560,7 @@ virtual class uvm_recorder extends uvm_policy;
+    // @uvm-ieee 1800.2-2020 auto 16.4.7.7
+    virtual protected function void do_record_object(string name,
+                                                     uvm_object value);
+-     if ((get_recursion_policy() != UVM_REFERENCE) &&
++     if (!`KIRIMA_UVM_SHALLOW_REFERENCE(get_recursion_policy(),1) &&
+          (value != null)) begin
+        uvm_field_op field_op = uvm_field_op::m_get_available_op();
+        field_op.set(UVM_RECORD, this, null);
+diff --git a/src/kirima/fix_shallow.svh b/src/kirima/fix_shallow.svh
+new file mode 100644
+index 0000000..21e1b18
+--- /dev/null
++++ b/src/kirima/fix_shallow.svh
+@@ -0,0 +1,55 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SHALLOW: the UVM_SHALLOW recursion policy.
++//
++// IEEE 1800.2-2020 16.2.5.9, 16.3.4.1, 16.4.2.1, 16.6.3 and F.2.1.6 say that
++// with UVM_SHALLOW a printer, comparer, recorder or copier operates on all
++// fields of the target object but treats its object fields as references. The
++// official policies only check for UVM_REFERENCE, so UVM_SHALLOW recurses like
++// UVM_DEEP.
++//
++// In the fix mode each policy remembers, for every object on its active object
++// stack, whether the recursion policy was UVM_SHALLOW when the object was
++// entered. While the recursion policy is UVM_SHALLOW and the active object was
++// entered with it, an object field is handled as with UVM_REFERENCE: printed
++// as a reference, compared by handle, not entered by the recorder after its
++// instance id, and copied by assignment. A field macro flag that names another
++// policy applies that policy to the field as before, so a UVM_DEEP field is
++// still entered and a UVM_SHALLOW field below a deep operation is entered
++// with its own object fields as references. The official code is kept unless
++// KIRIMA_UVM_FIX_SHALLOW or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_SHALLOW_SVH
++`define KIRIMA_UVM_FIX_SHALLOW_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SHALLOW
++`define KIRIMA_UVM_FIX_SHALLOW
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SHALLOW
++// uvm_policy: the stack of flags beside the active object stack.
++`define KIRIMA_UVM_SHALLOW_STACK local bit m_kirima_shallow_stack[$]; virtual function bit m_kirima_shallow(); return 0; endfunction function bit m_kirima_shallow_member(int unsigned level); return m_kirima_shallow() && (m_kirima_shallow_stack.size() > level) && m_kirima_shallow_stack[level]; endfunction
++`define KIRIMA_UVM_SHALLOW_PUSH m_kirima_shallow_stack.push_front(m_kirima_shallow());
++`define KIRIMA_UVM_SHALLOW_POP void'(m_kirima_shallow_stack.pop_front());
++`define KIRIMA_UVM_SHALLOW_FLUSH m_kirima_shallow_stack.delete();
++// The printer, comparer, recorder and copier.
++`define KIRIMA_UVM_SHALLOW_POLICY virtual function bit m_kirima_shallow(); return get_recursion_policy() == UVM_SHALLOW; endfunction
++// LEVEL is the position of the parent on the active object stack.
++`define KIRIMA_UVM_SHALLOW_REFERENCE(POLICY,LEVEL) (((POLICY) == UVM_REFERENCE) || m_kirima_shallow_member(LEVEL))
++`define KIRIMA_UVM_SHALLOW_COPY_REFERENCE(POLICY,COPIER) ((POLICY == UVM_REFERENCE) || (((POLICY == UVM_DEFAULT_POLICY) || (POLICY == COPIER.get_recursion_policy())) && COPIER.m_kirima_shallow_member(0)))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SHALLOW_STACK
++`define KIRIMA_UVM_SHALLOW_PUSH
++`define KIRIMA_UVM_SHALLOW_POP
++`define KIRIMA_UVM_SHALLOW_FLUSH
++`define KIRIMA_UVM_SHALLOW_POLICY
++`define KIRIMA_UVM_SHALLOW_REFERENCE(POLICY,LEVEL) ((POLICY) == UVM_REFERENCE)
++`define KIRIMA_UVM_SHALLOW_COPY_REFERENCE(POLICY,COPIER) (POLICY == UVM_REFERENCE)
++`endif
++
++`endif
+diff --git a/src/macros/uvm_copier_defines.svh b/src/macros/uvm_copier_defines.svh
+index b027beb..f1e7117 100644
+--- a/src/macros/uvm_copier_defines.svh
++++ b/src/macros/uvm_copier_defines.svh
+@@ -18,7 +18,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SHALLOW, see src/kirima/fix_shallow.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -27,7 +27,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_shallow.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -46,7 +46,7 @@
+ `define uvm_copy_object(LVALUE, RVALUE, POLICY=UVM_DEFAULT_POLICY, COPIER=copier) \
+ if (LVALUE != RVALUE) begin \
+   if ((RVALUE == null) || \
+-      (POLICY == UVM_REFERENCE) || \
++      `KIRIMA_UVM_SHALLOW_COPY_REFERENCE(POLICY,COPIER) || \
+       ((POLICY == UVM_DEFAULT_POLICY) && \
+        (COPIER.get_recursion_policy() == UVM_REFERENCE))) begin \
+     LVALUE = RVALUE; \

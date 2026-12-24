@@ -1,0 +1,95 @@
+Pass the values of `uvm_record_int to uvm_recorder::record_field for every
+size, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RECORD_INT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 B.2.3.2
+Tests: the tests of the RECORD group L061
+Impact: In the fix mode `uvm_record_int, and with it the recording of
+integral fields by the field macros, calls record_field instead of
+record_field_int for sizes of 64 bits or less. The text recorder of the
+library writes the same line through either method; recorders that
+implement do_record_field_int differently see the change. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_recorder_defines.svh keeps its line count. The change notice and
+the include go on blank lines; the size test is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_record_int.svh b/src/kirima/fix_record_int.svh
+new file mode 100644
+index 0000000..c87e052
+--- /dev/null
++++ b/src/kirima/fix_record_int.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RECORD-INT: the recorder method of `uvm_record_int.
++//
++// IEEE 1800.2-2020 B.2.3.2 says that the default `uvm_record_int passes the
++// name and value to `uvm_record_attribute when attributes are enabled, and
++// otherwise to uvm_recorder::record_field. The official macro calls
++// record_field only for sizes above 64 bits and record_field_int for the
++// others. The field macros record integral fields through `uvm_record_int.
++//
++// In the fix mode the macro calls record_field for every size. The text
++// recorder of the library writes the same line through either method, so
++// only recorders that implement do_record_field_int differently from
++// do_record_field see a change. The official code is kept unless
++// KIRIMA_UVM_FIX_RECORD_INT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RECORD_INT_SVH
++`define KIRIMA_UVM_FIX_RECORD_INT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RECORD_INT
++`define KIRIMA_UVM_FIX_RECORD_INT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RECORD_INT
++`define KIRIMA_UVM_RECORD_INT_AS_FIELD(SIZE) 1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_RECORD_INT_AS_FIELD(SIZE) SIZE > 64
++`endif
++
++`endif
+diff --git a/src/macros/uvm_recorder_defines.svh b/src/macros/uvm_recorder_defines.svh
+index d2a57e2..7962aa5 100644
+--- a/src/macros/uvm_recorder_defines.svh
++++ b/src/macros/uvm_recorder_defines.svh
+@@ -18,7 +18,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: RECORD-INT, see src/kirima/fix_record_int.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -43,7 +43,7 @@
+
+ `ifndef UVM_RECORDER_DEFINES_SVH
+ `define UVM_RECORDER_DEFINES_SVH
+-
++`include "kirima/fix_record_int.svh"
+ // Group: Recording Macros
+ //
+ // The recording macros are implemented as described in section B.2.3 of the
+@@ -112,7 +112,7 @@
+       if (RECORDER.use_record_attribute()) \
+         `uvm_record_attribute(RECORDER.get_record_attribute_handle(),NAME,VALUE,RECORDER) \
+       else \
+-        if (SIZE > 64) \
++        if (`KIRIMA_UVM_RECORD_INT_AS_FIELD(SIZE)) \
+           RECORDER.record_field(NAME, VALUE, SIZE, RADIX); \
+         else \
+           RECORDER.record_field_int(NAME, VALUE, SIZE, RADIX); \
