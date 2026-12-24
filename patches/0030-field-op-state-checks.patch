@@ -1,0 +1,112 @@
+Report an error from uvm_field_op::get_op_name before set and after flush,
+and let user_hook_enabled return the user hook bit at any time, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FIELD_OP, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh and whose lines
+uvm_field_op.svh keeps
+Clauses: IEEE 1800.2-2020 5.7.2.3, 5.7.2.7, 5.7.2.9
+Tests: the tests of the CORE groups L025 and L026
+Impact: In the fix mode get_op_name reports UVM/FIELD_OP/GET_OP_NAME as an
+error and returns an empty name when set was not called since the
+uvm_field_op was constructed or flushed, and user_hook_enabled returns the
+user hook bit without a message. The official get_op_name returns the name
+of the last operation type, and the official user_hook_enabled reports
+UVM/FIELD_OP/GET_USER_HOOK and returns 0. The library calls
+user_hook_enabled only after set. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_field_op.svh keeps its line count. The change notice and the
+include go on blank lines; the check of get_op_name and the condition of
+user_hook_enabled are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_field_op.svh b/src/base/uvm_field_op.svh
+index a9fcac1..464b387 100644
+--- a/src/base/uvm_field_op.svh
++++ b/src/base/uvm_field_op.svh
+@@ -29,14 +29,14 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: FIELD-OP, see src/kirima/fix_field_op.svh.
+ `include "kirima/fix_flags.svh"
+ //------------------------------------------------------------------------------
+ // Class - uvm_field_op
+ //
+ // uvm_field_op is the UVM class for describing all operations supported by the do_execute_op function
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_field_op.svh"
+ // @uvm-ieee 1800.2-2020 auto 5.7.1
+ class uvm_field_op extends uvm_object;
+
+@@ -125,7 +125,7 @@ class uvm_field_op extends uvm_object;
+
+    // @uvm-ieee 1800.2-2020 auto 5.7.2.3
+    virtual function string get_op_name();
+-      case(m_op_type)
++      `KIRIMA_UVM_FIELD_OP_NAME_CHECK case(m_op_type)
+         UVM_COPY : begin
+           return "copy";
+         end
+@@ -200,7 +200,7 @@ class uvm_field_op extends uvm_object;
+
+    // @uvm-ieee 1800.2-2020 auto 5.7.2.7
+    function bit user_hook_enabled();
+-      if(m_is_set == 1'b1) begin
++      if(`KIRIMA_UVM_FIELD_OP_HOOK_READY) begin
+
+         return m_user_hook;
+       end
+diff --git a/src/kirima/fix_field_op.svh b/src/kirima/fix_field_op.svh
+new file mode 100644
+index 0000000..b969777
+--- /dev/null
++++ b/src/kirima/fix_field_op.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FIELD-OP: uvm_field_op before set and after flush.
++//
++// IEEE 1800.2-2020 5.7.2.3 says that get_op_name shall generate an error if
++// set was never called, or flush was called more recently than set. The
++// official get_op_name returns the name of the last operation type without a
++// message, and flush keeps that type. 5.7.2.7 says that user_hook_enabled
++// returns the user hook bit, which defaults to 1 and is cleared only by
++// disable_user_hook. The official method reports UVM/FIELD_OP/GET_USER_HOOK
++// as an error and returns 0 before set and after flush.
++//
++// In the fix mode get_op_name reports UVM/FIELD_OP/GET_OP_NAME as an error
++// and returns an empty name when the operation is not set, like the errors of
++// get_op_type, get_policy and get_rhs, and user_hook_enabled returns the bit
++// without a message. The official code is kept unless KIRIMA_UVM_FIX_FIELD_OP
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FIELD_OP_SVH
++`define KIRIMA_UVM_FIX_FIELD_OP_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FIELD_OP
++`define KIRIMA_UVM_FIX_FIELD_OP
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FIELD_OP
++`define KIRIMA_UVM_FIELD_OP_NAME_CHECK if (m_is_set == 1'b0) begin uvm_report_error("UVM/FIELD_OP/GET_OP_NAME", "Calling get_op_name() before calling set() is not allowed", UVM_NONE); return ""; end
++`define KIRIMA_UVM_FIELD_OP_HOOK_READY 1'b1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIELD_OP_NAME_CHECK
++`define KIRIMA_UVM_FIELD_OP_HOOK_READY m_is_set == 1'b1
++`endif
++
++`endif

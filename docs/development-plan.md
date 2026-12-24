@@ -245,7 +245,11 @@ message limit of 0, printing below the maximum depth, unpacking fields with
 to [0028](../checks/link-freed.md) fixed eleven more: the recorder method of
 `` `uvm_record_int ``, the shallow recursion policy of all four policies, and
 links to freed recorders and streams. The eleven RECORD cases that remain
-wait for decisions.
+wait for decisions. In the CORE task, [0029](../checks/queue-empty.md) to
+[0033](../checks/heartbeat.md) fixed 13 cases: popping an empty queue, the
+state checks of field operations, resetting the pair settings of report
+handlers, the list of objectors after a drop, and restarting heartbeats and
+the components they count.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

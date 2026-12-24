@@ -1,0 +1,96 @@
+Clear the verbosities, actions, files and severity overrides set for
+severity and id pairs when a report handler is reset, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REPORT_RESET, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 6.3.8.3, 6.3.7, 6.4.2.1
+Tests: the tests of the CORE groups L032 and L072
+Impact: In the fix mode uvm_report_handler::initialize also empties the
+tables of verbosities, actions, files and severity overrides for severity
+and id pairs, so uvm_report_object::reset_report_handler clears them. The
+official initialize keeps them. A new handler starts with empty tables in
+both modes. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_report_handler.svh keeps its line count. The change notice, the
+include and the statements that empty the tables go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_report_handler.svh b/src/base/uvm_report_handler.svh
+index 7677905..0fb59ab 100644
+--- a/src/base/uvm_report_handler.svh
++++ b/src/base/uvm_report_handler.svh
+@@ -26,7 +26,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: REPORT-RESET, see src/kirima/fix_report_reset.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_report_reset.svh"
+
+ `ifndef UVM_REPORT_HANDLER_SVH
+ `define UVM_REPORT_HANDLER_SVH
+@@ -454,7 +454,7 @@ class uvm_report_handler extends uvm_object;
+     id_verbosities=new();
+     id_file_handles=new();
+     sev_overrides=new();
+-
++    `KIRIMA_UVM_REPORT_RESET_PAIRS
+     set_severity_action(UVM_INFO,    UVM_DISPLAY);
+     set_severity_action(UVM_WARNING, UVM_DISPLAY);
+     set_severity_action(UVM_ERROR,   UVM_DISPLAY | UVM_COUNT);
+diff --git a/src/kirima/fix_report_reset.svh b/src/kirima/fix_report_reset.svh
+new file mode 100644
+index 0000000..f32dc76
+--- /dev/null
++++ b/src/kirima/fix_report_reset.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REPORT-RESET: resetting the severity and id settings of a report handler.
++//
++// IEEE 1800.2-2020 6.3.8.3 says that reset_report_handler resets the report
++// handler to its default settings and clears any changes made with the
++// override configuration methods of 6.3.7, which include the settings for a
++// severity and id pair. The official initialize recreates the tables for ids
++// and severity overrides and sets the severity actions and files again, but
++// keeps the tables of verbosities, actions, files and severity overrides for
++// severity and id pairs.
++//
++// In the fix mode initialize also empties those four tables. The handler
++// calls initialize when it is constructed, where the tables are empty, and
++// uvm_report_object::reset_report_handler calls it. The official code is kept
++// unless KIRIMA_UVM_FIX_REPORT_RESET or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REPORT_RESET_SVH
++`define KIRIMA_UVM_FIX_REPORT_RESET_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REPORT_RESET
++`define KIRIMA_UVM_FIX_REPORT_RESET
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REPORT_RESET
++`define KIRIMA_UVM_REPORT_RESET_PAIRS severity_id_verbosities.delete(); severity_id_actions.delete(); sev_id_overrides.delete(); severity_id_file_handles.delete();
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_REPORT_RESET_PAIRS
++`endif
++
++`endif

@@ -1,0 +1,102 @@
+Warn when pop_front or pop_back is called on an empty uvm_queue, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_QUEUE_EMPTY, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 11.3.2.8, 11.3.2.9
+Tests: the tests of the CORE groups L036 and L083
+Impact: In the fix mode uvm_queue::pop_front and pop_back of an empty queue
+report QUEUEPOP as a warning and return an unassigned variable of type T,
+which holds the value of a nonexistent array entry. The official methods
+pop the SystemVerilog queue without a UVM message. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_queue.svh keeps its line count. The change notice and the
+include go on blank lines; each pop is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_queue.svh b/src/base/uvm_queue.svh
+index 8533b05..4d8eb37 100644
+--- a/src/base/uvm_queue.svh
++++ b/src/base/uvm_queue.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: QUEUE-EMPTY, see src/kirima/fix_queue_empty.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_queue_empty.svh"
+
+
+ `ifndef UVM_QUEUE_SVH
+@@ -175,7 +175,7 @@ class uvm_queue #(type T=int) extends uvm_object;
+
+   // @uvm-ieee 1800.2-2020 auto 11.3.2.8
+   virtual function T pop_front();
+-    return queue.pop_front();
++    `KIRIMA_UVM_QUEUE_POP(pop_front)
+   endfunction
+
+
+@@ -186,7 +186,7 @@ class uvm_queue #(type T=int) extends uvm_object;
+
+   // @uvm-ieee 1800.2-2020 auto 11.3.2.9
+   virtual function T pop_back();
+-    return queue.pop_back();
++    `KIRIMA_UVM_QUEUE_POP(pop_back)
+   endfunction
+
+
+diff --git a/src/kirima/fix_queue_empty.svh b/src/kirima/fix_queue_empty.svh
+new file mode 100644
+index 0000000..78b66af
+--- /dev/null
++++ b/src/kirima/fix_queue_empty.svh
+@@ -0,0 +1,34 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// QUEUE-EMPTY: popping an empty uvm_queue.
++//
++// IEEE 1800.2-2020 11.3.2.8 and 11.3.2.9 say that pop_front and pop_back of an
++// empty queue shall issue a warning and return the value of a nonexistent
++// array entry of type T, as IEEE 1800 Table 7-1 defines it. The official
++// methods pop the SystemVerilog queue without a check, so UVM reports nothing
++// and any message comes from the simulator.
++//
++// In the fix mode pop_front and pop_back of an empty queue report QUEUEPOP as
++// a warning, like the QUEUEGET warning of get, and return an unassigned
++// variable of type T, which holds that value. The official code is kept
++// unless KIRIMA_UVM_FIX_QUEUE_EMPTY or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_QUEUE_EMPTY_SVH
++`define KIRIMA_UVM_FIX_QUEUE_EMPTY_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_QUEUE_EMPTY
++`define KIRIMA_UVM_FIX_QUEUE_EMPTY
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_QUEUE_EMPTY
++`define KIRIMA_UVM_QUEUE_POP(METHOD) if (queue.size() == 0) begin T default_value; uvm_report_warning("QUEUEPOP", `"METHOD: queue is empty. Returning the default value`"); return default_value; end return queue.METHOD();
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_QUEUE_POP(METHOD) return queue.METHOD();
++`endif
++
++`endif

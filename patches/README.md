@@ -59,7 +59,17 @@ Apply [0027](0027-policy-shallow-recursion.patch) after 0011, 0020, 0022 and 002
 
 Apply [0028](0028-tr-database-link-after-free.patch) after 0001 to report an error instead of establishing a link to a freed recorder or stream. [Checks and results](../checks/link-freed.md)
 
-0001 to 0028 are fix patches. Without a macro they compile the official
+Apply [0029](0029-queue-pop-empty-warning.patch) after 0001 to make `pop_front` and `pop_back` of an empty `uvm_queue` report a warning and return the default value. [Checks and results](../checks/queue-empty.md)
+
+Apply [0030](0030-field-op-state-checks.patch) after 0001 to report an error from `get_op_name` before `set`, and to make `user_hook_enabled` return the user hook bit without an error before `set` and after `flush`. [Checks and results](../checks/field-op.md)
+
+Apply [0031](0031-report-handler-reset-pairs.patch) after 0001 to make the reset of a report handler clear the settings for severity and ID pairs. [Checks and results](../checks/report-reset.md)
+
+Apply [0032](0032-objection-objectors-held.patch) after 0001 to make `get_objectors` list only the objects that still hold an objection. [Checks and results](../checks/objectors.md)
+
+Apply [0033](0033-heartbeat-restart-tracked.patch) after 0001 to let a running heartbeat restart with a null event and to count only the components that a heartbeat tracks. [Checks and results](../checks/heartbeat.md)
+
+0001 to 0033 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -72,7 +82,10 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_CB_DELETE`, `KIRIMA_UVM_FIX_SHOW_MAX`,
 `KIRIMA_UVM_FIX_MAX_DEPTH`, `KIRIMA_UVM_FIX_PACK_PAIR`,
 `KIRIMA_UVM_FIX_PACK_SIZE`, `KIRIMA_UVM_FIX_RECORD_INT`,
-`KIRIMA_UVM_FIX_SHALLOW` and `KIRIMA_UVM_FIX_LINK_FREED`. Pass `+define+` on
+`KIRIMA_UVM_FIX_SHALLOW`, `KIRIMA_UVM_FIX_LINK_FREED`,
+`KIRIMA_UVM_FIX_QUEUE_EMPTY`, `KIRIMA_UVM_FIX_FIELD_OP`,
+`KIRIMA_UVM_FIX_REPORT_RESET`, `KIRIMA_UVM_FIX_OBJECTORS` and
+`KIRIMA_UVM_FIX_HEARTBEAT`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

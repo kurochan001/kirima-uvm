@@ -1,0 +1,113 @@
+Let a running heartbeat restart with a null event, and count only the
+components a heartbeat tracks, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HEARTBEAT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 10.6.2.6, 10.6.2.3, 10.6.2.4, F.2.11
+Tests: the tests of the CORE groups L080 and L064
+Impact: In the fix mode uvm_heartbeat::start reports ILHBVNT only for an
+event that is not null and differs from the current one, and the
+heartbeat callback counts only the components registered by
+set_heartbeat or add. The official start treats a null event as different
+while the monitor runs and stops with a null access in its message, and the
+official callback counts every source that reaches the context. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_heartbeat.svh keeps its line count. The change notice and the
+include go on blank lines; both conditions are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_heartbeat.svh b/src/base/uvm_heartbeat.svh
+index 0f150ed..6bd5f4a 100644
+--- a/src/base/uvm_heartbeat.svh
++++ b/src/base/uvm_heartbeat.svh
+@@ -20,7 +20,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: HEARTBEAT, see src/kirima/fix_heartbeat.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -29,7 +29,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_heartbeat.svh"
+
+ `ifndef UVM_HEARTBEAT_SVH
+ `define UVM_HEARTBEAT_SVH
+@@ -218,7 +218,7 @@ class uvm_heartbeat extends uvm_object;
+         UVM_NONE);
+       return;
+     end
+-    if((m_event != null) && (e != m_event) && m_started) begin
++    if(`KIRIMA_UVM_HEARTBEAT_OTHER_EVENT(e)) begin
+       m_cntxt.uvm_report_error("ILHBVNT", { "start() was called for: ",
+         get_name(), " with trigger ", e.get_name(), " which is different ",
+         "from the original trigger ", m_event.get_name() }, UVM_NONE);
+@@ -381,7 +381,7 @@ class uvm_heartbeat_callback extends uvm_objection_callback;
+                                 uvm_object source_obj,
+                                 string description,
+                                 int count);
+-    if(obj == target) begin
++    if(`KIRIMA_UVM_HEARTBEAT_COUNTED(obj, source_obj)) begin
+       if(!cnt.exists(source_obj)) begin
+         
+         cnt[source_obj] = 0;
+diff --git a/src/kirima/fix_heartbeat.svh b/src/kirima/fix_heartbeat.svh
+new file mode 100644
+index 0000000..37fb034
+--- /dev/null
++++ b/src/kirima/fix_heartbeat.svh
+@@ -0,0 +1,43 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HEARTBEAT: restarting a heartbeat and the components it counts.
++//
++// IEEE 1800.2-2020 10.6.2.6 says that start with a null event uses the event
++// that was set before, and that it is an error only when the monitor is
++// running and the event differs from the current one. The official start
++// treats null as a different event while the monitor runs, and its error
++// message then calls get_name on the null event.
++//
++// F.2.11 says that the heartbeat modes count the tracked components: all of
++// them, exactly one or any of them must raise or drop the objection in a
++// window. The official callback counts every source of an objection that
++// reaches the context, so a component that the heartbeat does not track
++// makes UVM_ONE_ACTIVE see more than one component, and stays in the table
++// that UVM_ALL_ACTIVE checks in every later window.
++//
++// In the fix mode start reports the error only for an event that is not null,
++// and the callback counts only the components that set_heartbeat or add
++// registered. The official code is kept unless KIRIMA_UVM_FIX_HEARTBEAT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_HEARTBEAT_SVH
++`define KIRIMA_UVM_FIX_HEARTBEAT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HEARTBEAT
++`define KIRIMA_UVM_FIX_HEARTBEAT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HEARTBEAT
++`define KIRIMA_UVM_HEARTBEAT_OTHER_EVENT(E) (m_event != null) && (E != null) && (E != m_event) && m_started
++`define KIRIMA_UVM_HEARTBEAT_COUNTED(OBJ,SOURCE) (OBJ == target) && cnt.exists(SOURCE)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HEARTBEAT_OTHER_EVENT(E) (m_event != null) && (E != m_event) && m_started
++`define KIRIMA_UVM_HEARTBEAT_COUNTED(OBJ,SOURCE) OBJ == target
++`endif
++
++`endif
