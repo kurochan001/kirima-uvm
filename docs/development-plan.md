@@ -253,7 +253,12 @@ the components they count. [0034](../checks/time-name.md) to
 [0038](../checks/stream-warn.md) fixed 14 more: the default name of
 `uvm_time`, the default verbosity of the package report functions, the active
 state of transactions, factory lookups by name, and warnings from
-uninitialized streams.
+uninitialized streams. [0039](../checks/port-base.md) to
+[0046](../checks/cb-next.md) fixed 16 more: the type names, connection
+checks and default index of ports, the lookups and the precedence of the
+resource pool, freeing a component stream, FIFO peeks, the radix of real
+fields, the list of domains, and the callback iterator after the last
+callback.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

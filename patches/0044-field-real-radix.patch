@@ -1,0 +1,96 @@
+Print real fields with the radix that their field macro selects, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REAL_RADIX, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0024, which
+changes the same file
+Clauses: IEEE 1800.2-2020 B.2.2, B.2.2.1.5, F.2.1.5
+Tests: the tests of the CORE group L065
+Impact: In the fix mode `uvm_field_real prints a field whose flag selects
+UVM_REAL with %g and one that selects UVM_REAL_EXP with %e, through
+print_generic with the type real and the size 64. Fields with UVM_REAL_DEC
+or no radix still go through print_real, which prints with %f. A printer
+that overrides print_real does not see the fields with UVM_REAL or
+UVM_REAL_EXP. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_object_defines.svh keeps its line count. The change notice and
+the include go on blank lines; the print is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_real_radix.svh b/src/kirima/fix_real_radix.svh
+new file mode 100644
+index 0000000..5bc1a16
+--- /dev/null
++++ b/src/kirima/fix_real_radix.svh
+@@ -0,0 +1,41 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REAL-RADIX: the radix of real fields in printing.
++//
++// IEEE 1800.2-2020 B.2.2 says that the FLAG of a field macro selects the
++// radix, and F.2.1.5 defines UVM_REAL as %g, UVM_REAL_DEC as %f and
++// UVM_REAL_EXP as %e. The official `uvm_field_real always prints with
++// print_real, which formats the value with %f, so UVM_REAL and UVM_REAL_EXP
++// have no effect.
++//
++// In the fix mode `uvm_field_real prints a field with UVM_REAL or
++// UVM_REAL_EXP through print_generic, with the type real, the size 64 and the
++// value formatted with %g or %e, as print_real would print it with %f. Other
++// fields still go through print_real. The official code is kept unless
++// KIRIMA_UVM_FIX_REAL_RADIX or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REAL_RADIX_SVH
++`define KIRIMA_UVM_FIX_REAL_RADIX_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REAL_RADIX
++`define KIRIMA_UVM_FIX_REAL_RADIX
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REAL_RADIX
++`define KIRIMA_UVM_FIELD_PRINT_REAL(NAME, VALUE, FLAG, PRINTER) \
++  if (((FLAG) & UVM_RADIX) == UVM_REAL) \
++    PRINTER.print_generic(NAME, "real", 64, $sformatf("%g", VALUE)); \
++  else if (((FLAG) & UVM_RADIX) == UVM_REAL_EXP) \
++    PRINTER.print_generic(NAME, "real", 64, $sformatf("%e", VALUE)); \
++  else \
++    PRINTER.print_real(NAME, VALUE);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIELD_PRINT_REAL(NAME, VALUE, FLAG, PRINTER) PRINTER.print_real(NAME, VALUE);
++`endif
++
++`endif
+diff --git a/src/macros/uvm_object_defines.svh b/src/macros/uvm_object_defines.svh
+index f9d0980..a2084cb 100644
+--- a/src/macros/uvm_object_defines.svh
++++ b/src/macros/uvm_object_defines.svh
+@@ -35,8 +35,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: REAL-RADIX, see src/kirima/fix_real_radix.svh.
++`include "kirima/fix_real_radix.svh"
+ `ifndef UVM_OBJECT_DEFINES_SVH
+ `define UVM_OBJECT_DEFINES_SVH
+ `include "kirima/fix_pack_pair.svh"
+@@ -1057,7 +1057,7 @@ UVM_``OP: \
+       `uvm_record_real(`"ARG`", ARG, __local_recorder__) \
+     `m_uvm_field_op_end(RECORD) \
+     `m_uvm_field_op_begin(PRINT,FLAG) \
+-      __local_printer__.print_real(`"ARG`", ARG); \
++      `KIRIMA_UVM_FIELD_PRINT_REAL(`"ARG`", ARG, FLAG, __local_printer__) \
+     `m_uvm_field_op_end(PRINT) \
+     `m_uvm_field_op_begin(SET,FLAG) \
+       if(local_rsrc_name__ == `"ARG`") begin \

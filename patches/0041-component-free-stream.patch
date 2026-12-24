@@ -1,0 +1,94 @@
+Delete the cached stream of a component by its stream type name in
+free_tr_stream, so that get_tr_stream creates a new one, as the standard
+says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FREE_STREAM, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 13.1.7.10
+Tests: the test of the CORE group L089
+Impact: In the fix mode uvm_component::free_tr_stream removes the stream
+from the cache of the component, so the next get_tr_stream with the same
+name and stream type name opens a new stream. The official method deletes
+the entry by the name of the stream class, which leaves the cached entry
+in place. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_component.svh keeps its line count. The change notice and the
+include go on blank lines; the key is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_component.svh b/src/base/uvm_component.svh
+index 2710939..3f8e2d4 100644
+--- a/src/base/uvm_component.svh
++++ b/src/base/uvm_component.svh
+@@ -29,7 +29,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: FREE-STREAM, see src/kirima/fix_free_stream.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -38,7 +38,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_free_stream.svh"
+
+ typedef class uvm_objection;
+ typedef class uvm_sequence_base;
+@@ -2809,7 +2809,7 @@ function void uvm_component::free_tr_stream(uvm_tr_stream stream);
+
+
+    // Then delete it from the arrays
+-   m_streams[stream.get_name()].delete(stream.get_type_name());
++   m_streams[stream.get_name()].delete(`KIRIMA_UVM_FREE_STREAM_KEY(stream));
+    if (m_streams[stream.get_name()].size() == 0) begin
+      
+      m_streams.delete(stream.get_name());
+diff --git a/src/kirima/fix_free_stream.svh b/src/kirima/fix_free_stream.svh
+new file mode 100644
+index 0000000..66f827c
+--- /dev/null
++++ b/src/kirima/fix_free_stream.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FREE-STREAM: freeing a stream of a component.
++//
++// IEEE 1800.2-2020 13.1.7.10 says that after free_tr_stream the next call of
++// get_tr_stream creates a new stream. The official method looks the stream
++// up by its name and stream type name, but deletes the entry by
++// get_type_name, the name of the stream class. The cached entry therefore
++// stays, and get_tr_stream returns the freed stream again.
++//
++// In the fix mode free_tr_stream deletes the entry by the stream type name.
++// The official code is kept unless KIRIMA_UVM_FIX_FREE_STREAM or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FREE_STREAM_SVH
++`define KIRIMA_UVM_FIX_FREE_STREAM_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FREE_STREAM
++`define KIRIMA_UVM_FIX_FREE_STREAM
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FREE_STREAM
++`define KIRIMA_UVM_FREE_STREAM_KEY(STREAM) STREAM.get_stream_type_name()
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FREE_STREAM_KEY(STREAM) STREAM.get_type_name()
++`endif
++
++`endif

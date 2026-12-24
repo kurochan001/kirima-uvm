@@ -79,7 +79,23 @@ Apply [0037](0037-factory-name-lookup.patch) after 0001 to report an error for a
 
 Apply [0038](0038-stream-uninitialized-warning.patch) after 0001 to warn on each query of a transaction stream that is not initialized. [Checks and results](../checks/stream-warn.md)
 
-0001 to 0038 are fix patches. Without a macro they compile the official
+Apply [0039](0039-port-base-names-checks-index.patch) after 0001 to return the generic port type names, to let a `check_connection_relationships` setting of 0 turn off the connection check, and to make `set_default_index` select the implementation. [Checks and results](../checks/port-base.md)
+
+Apply [0040](0040-resource-pool-lookups.patch) after 0001 to declare the lookups of `uvm_resource_pool` virtual and to warn when `lookup_name` finds no match. [Checks and results](../checks/pool-lookup.md)
+
+Apply [0041](0041-component-free-stream.patch) after 0001 to make `free_tr_stream` delete the cached stream by its stream type name, so that `get_tr_stream` creates a new one. [Checks and results](../checks/free-stream.md)
+
+Apply [0042](0042-fifo-peek-get-ap.patch) after 0001 to write the transactions that `uvm_tlm_fifo` returns from `peek` and `try_peek` to `get_ap`. [Checks and results](../checks/fifo-peek.md)
+
+Apply [0043](0043-resource-pool-precedence.patch) after 0040, which changes the same file, to make `get_by_name` of `uvm_resource_pool` return the matching resource with the highest precedence. [Checks and results](../checks/pool-precedence.md)
+
+Apply [0044](0044-field-real-radix.patch) after 0024, which changes the same file, to print real fields with the radix that their field macro selects. [Checks and results](../checks/real-radix.md)
+
+Apply [0045](0045-domains-list-builtin.patch) after 0001 to make the list from `uvm_domain::get_domains` always contain the `common` and `uvm` domains. [Checks and results](../checks/domains-list.md)
+
+Apply [0046](0046-callback-next-exhausted.patch) after 0022, which changes the same file, to make `uvm_callbacks::get_next` keep returning null after the last callback until `get_first` resets the iterator. [Checks and results](../checks/cb-next.md)
+
+0001 to 0046 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -97,7 +113,11 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_REPORT_RESET`, `KIRIMA_UVM_FIX_OBJECTORS`,
 `KIRIMA_UVM_FIX_HEARTBEAT`, `KIRIMA_UVM_FIX_TIME_NAME`,
 `KIRIMA_UVM_FIX_REPORT_VERBOSITY`, `KIRIMA_UVM_FIX_TR_STATE`,
-`KIRIMA_UVM_FIX_FACTORY_NAME` and `KIRIMA_UVM_FIX_STREAM_WARN`. Pass `+define+` on
+`KIRIMA_UVM_FIX_FACTORY_NAME`, `KIRIMA_UVM_FIX_STREAM_WARN`,
+`KIRIMA_UVM_FIX_PORT_BASE`, `KIRIMA_UVM_FIX_POOL_LOOKUP`,
+`KIRIMA_UVM_FIX_FREE_STREAM`, `KIRIMA_UVM_FIX_FIFO_PEEK`,
+`KIRIMA_UVM_FIX_POOL_PRECEDENCE`, `KIRIMA_UVM_FIX_REAL_RADIX`,
+`KIRIMA_UVM_FIX_DOMAINS_LIST` and `KIRIMA_UVM_FIX_CB_NEXT`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

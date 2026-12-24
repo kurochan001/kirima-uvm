@@ -79,8 +79,24 @@
 
 [0038](0038-stream-uninitialized-warning.patch) は 0001 の後に適用します。初期化されていないトランザクションストリームへの問い合わせのたびに警告を出します。[検査手順と結果](../checks/stream-warn.ja.md)
 
-0001 から 0038 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE`、`KIRIMA_UVM_FIX_RECORD_INT`、`KIRIMA_UVM_FIX_SHALLOW`、`KIRIMA_UVM_FIX_LINK_FREED`、`KIRIMA_UVM_FIX_QUEUE_EMPTY`、`KIRIMA_UVM_FIX_FIELD_OP`、`KIRIMA_UVM_FIX_REPORT_RESET`、`KIRIMA_UVM_FIX_OBJECTORS`、`KIRIMA_UVM_FIX_HEARTBEAT`、`KIRIMA_UVM_FIX_TIME_NAME`、`KIRIMA_UVM_FIX_REPORT_VERBOSITY`、`KIRIMA_UVM_FIX_TR_STATE`、`KIRIMA_UVM_FIX_FACTORY_NAME`、`KIRIMA_UVM_FIX_STREAM_WARN` のいずれかを定義します。
+[0039](0039-port-base-names-checks-index.patch) は 0001 の後に適用します。ポートの一般的な型の名前を返し、`check_connection_relationships` の設定が 0 なら接続の検査をしないようにし、`set_default_index` で実装を選べるようにします。[検査手順と結果](../checks/port-base.ja.md)
+
+[0040](0040-resource-pool-lookups.patch) は 0001 の後に適用します。`uvm_resource_pool` の検索を virtual にし、`lookup_name` で一致がないとき警告を出します。[検査手順と結果](../checks/pool-lookup.ja.md)
+
+[0041](0041-component-free-stream.patch) は 0001 の後に適用します。`free_tr_stream` が、キャッシュしたストリームをストリームの型の名前で消し、`get_tr_stream` が新しいストリームを作るようにします。[検査手順と結果](../checks/free-stream.ja.md)
+
+[0042](0042-fifo-peek-get-ap.patch) は 0001 の後に適用します。`uvm_tlm_fifo` が `peek` と `try_peek` で返すトランザクションを `get_ap` に書きます。[検査手順と結果](../checks/fifo-peek.ja.md)
+
+[0043](0043-resource-pool-precedence.patch) は、同じファイルを変える 0040 の後に適用します。`uvm_resource_pool` の `get_by_name` が、一致するリソースのうち優先度が最も高いものを返すようにします。[検査手順と結果](../checks/pool-precedence.ja.md)
+
+[0044](0044-field-real-radix.patch) は、同じファイルを変える 0024 の後に適用します。実数のフィールドを、フィールドマクロが選んだ基数で表示します。[検査手順と結果](../checks/real-radix.ja.md)
+
+[0045](0045-domains-list-builtin.patch) は 0001 の後に適用します。`uvm_domain::get_domains` の一覧に、常に `common` と `uvm` のドメインがあるようにします。[検査手順と結果](../checks/domains-list.ja.md)
+
+[0046](0046-callback-next-exhausted.patch) は、同じファイルを変える 0022 の後に適用します。`uvm_callbacks::get_next` が最後の callback の後、`get_first` がイテレーターを戻すまで null を返し続けるようにします。[検査手順と結果](../checks/cb-next.ja.md)
+
+0001 から 0046 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE`、`KIRIMA_UVM_FIX_RECORD_INT`、`KIRIMA_UVM_FIX_SHALLOW`、`KIRIMA_UVM_FIX_LINK_FREED`、`KIRIMA_UVM_FIX_QUEUE_EMPTY`、`KIRIMA_UVM_FIX_FIELD_OP`、`KIRIMA_UVM_FIX_REPORT_RESET`、`KIRIMA_UVM_FIX_OBJECTORS`、`KIRIMA_UVM_FIX_HEARTBEAT`、`KIRIMA_UVM_FIX_TIME_NAME`、`KIRIMA_UVM_FIX_REPORT_VERBOSITY`、`KIRIMA_UVM_FIX_TR_STATE`、`KIRIMA_UVM_FIX_FACTORY_NAME`、`KIRIMA_UVM_FIX_STREAM_WARN`、`KIRIMA_UVM_FIX_PORT_BASE`、`KIRIMA_UVM_FIX_POOL_LOOKUP`、`KIRIMA_UVM_FIX_FREE_STREAM`、`KIRIMA_UVM_FIX_FIFO_PEEK`、`KIRIMA_UVM_FIX_POOL_PRECEDENCE`、`KIRIMA_UVM_FIX_REAL_RADIX`、`KIRIMA_UVM_FIX_DOMAINS_LIST`、`KIRIMA_UVM_FIX_CB_NEXT` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

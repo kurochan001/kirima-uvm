@@ -1,0 +1,100 @@
+Write the transactions that uvm_tlm_fifo returns from peek and try_peek to
+get_ap, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FIFO_PEEK, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 12.2.8.1.6
+Tests: the tests of the CORE group L037
+Impact: In the fix mode peek of uvm_tlm_fifo and uvm_tlm_analysis_fifo
+writes each transaction it returns to get_ap, and try_peek writes it when
+it succeeds, as get and try_get already do. Subscribers of get_ap therefore
+see a transaction once for each peek and again when it is got. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_tlm_fifos.svh keeps its line count. The change notice and the
+include go on blank lines; the writes are macros on the lines of peek and
+try_peek.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_fifo_peek.svh b/src/kirima/fix_fifo_peek.svh
+new file mode 100644
+index 0000000..1a79da4
+--- /dev/null
++++ b/src/kirima/fix_fifo_peek.svh
+@@ -0,0 +1,31 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FIFO-PEEK: the get analysis port of uvm_tlm_fifo.
++//
++// IEEE 1800.2-2020 12.2.8.1.6 says that the transactions passed through get,
++// try_get, peek or try_peek of the fifo are written to get_ap. The official
++// fifo writes them for get and try_get only.
++//
++// In the fix mode peek writes each transaction it returns to get_ap, and
++// try_peek writes it when it succeeds. The official code is kept unless
++// KIRIMA_UVM_FIX_FIFO_PEEK or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FIFO_PEEK_SVH
++`define KIRIMA_UVM_FIX_FIFO_PEEK_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FIFO_PEEK
++`define KIRIMA_UVM_FIX_FIFO_PEEK
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FIFO_PEEK
++`define KIRIMA_UVM_FIFO_PEEK_WRITE(T) get_ap.write(T);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIFO_PEEK_WRITE(T)
++`endif
++
++`endif
+diff --git a/src/tlm1/uvm_tlm_fifos.svh b/src/tlm1/uvm_tlm_fifos.svh
+index dc544a7..b80683c 100644
+--- a/src/tlm1/uvm_tlm_fifos.svh
++++ b/src/tlm1/uvm_tlm_fifos.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: FIFO-PEEK, see src/kirima/fix_fifo_peek.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_fifo_peek.svh"
+
+ typedef class uvm_tlm_event;
+
+@@ -143,7 +143,7 @@ class uvm_tlm_fifo #(type T=int) extends uvm_tlm_fifo_base #(T);
+   endtask
+   
+   virtual task peek( output T t );
+-    m.peek( t );
++    m.peek( t ); `KIRIMA_UVM_FIFO_PEEK_WRITE(t)
+   endtask
+    
+   virtual function bit try_get( output T t );
+@@ -159,7 +159,7 @@ class uvm_tlm_fifo #(type T=int) extends uvm_tlm_fifo_base #(T);
+     if( !m.try_peek( t ) ) begin
+       return 0;
+     end
+-    return 1;
++    `KIRIMA_UVM_FIFO_PEEK_WRITE(t) return 1;
+   endfunction
+
+   virtual function bit try_put( input T t );

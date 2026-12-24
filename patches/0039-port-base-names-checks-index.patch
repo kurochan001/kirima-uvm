@@ -1,0 +1,143 @@
+Return the generic port type names, let a check_connection_relationships
+setting of 0 disable the check, and make set_default_index select the
+implementation, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PORT_BASE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 5.5.2.5, 5.5.2.13, 5.5.2.14
+Tests: the tests of the CORE groups L027, L071 and L084
+Impact: In the fix mode uvm_port_base::get_type_name returns "uvm_port",
+"uvm_export" or "uvm_implementation" for a port class without a concrete
+name, a check_connection_relationships setting of 0 leaves the
+relationship warnings disabled, and set_default_index switches the
+implementation that interface methods call when the index is in range.
+The TLM port, export and imp classes return concrete names, so their
+names are unchanged. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_port_base.svh keeps its line count. The change notice and the
+include go on blank lines; the other changes are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_port_base.svh b/src/base/uvm_port_base.svh
+index dbdbfbb..7fc7edf 100644
+--- a/src/base/uvm_port_base.svh
++++ b/src/base/uvm_port_base.svh
+@@ -25,7 +25,7 @@
+ //   License for the specific language governing permissions and limitations
+ //   under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PORT-BASE, see src/kirima/fix_port_base.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_port_base.svh"
+
+ const int UVM_UNBOUNDED_CONNECTIONS = -1;
+ const string s_connection_error_id = "Connection Error";
+@@ -302,7 +302,7 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+     m_max_size  = max_size;
+     m_comp = new(name, parent, this);
+
+-    if (!uvm_config_int::get(m_comp, "", "check_connection_relationships",tmp)) begin
++    if (!uvm_config_int::get(m_comp, "", "check_connection_relationships",tmp) `KIRIMA_UVM_PORT_CHECK_DISABLED(tmp)) begin
+       
+       m_comp.set_report_id_action(s_connection_warning_id, UVM_NO_ACTION);
+     end
+@@ -366,15 +366,15 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+   virtual function string get_type_name();
+     case( m_port_type )
+       UVM_PORT : begin
+-        return "port";
++        return `KIRIMA_UVM_PORT_NAME_PORT;
+       end
+
+       UVM_EXPORT : begin
+-        return "export";
++        return `KIRIMA_UVM_PORT_NAME_EXPORT;
+       end
+
+       UVM_IMPLEMENTATION : begin
+-        return "implementation";
++        return `KIRIMA_UVM_PORT_NAME_IMPLEMENTATION;
+       end
+
+     endcase
+@@ -475,7 +475,7 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+
+   // @uvm-ieee 1800.2-2020 auto 5.5.2.13
+   function void set_default_index (int index);
+-    m_def_index = index;
++    `KIRIMA_UVM_PORT_DEFAULT_INDEX(index)
+   endfunction
+
+
+diff --git a/src/kirima/fix_port_base.svh b/src/kirima/fix_port_base.svh
+new file mode 100644
+index 0000000..fffeb87
+--- /dev/null
++++ b/src/kirima/fix_port_base.svh
+@@ -0,0 +1,52 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PORT-BASE: the generic type names, the relationship check setting and the
++// default index of uvm_port_base.
++//
++// IEEE 1800.2-2020 5.5.2.5 says that get_type_name returns the generic names
++// "uvm_port", "uvm_export" or "uvm_implementation" when a derived class does
++// not return a concrete type. The official method returns "port", "export"
++// and "implementation".
++//
++// 5.5.2.14 says that a check_connection_relationships setting of 0 disables
++// the relationship check and any other value enables it. The official
++// constructor enables the check whenever the setting exists, whatever its
++// value.
++//
++// 5.5.2.13 says that set_default_index selects the implementation used when
++// an interface method is called. The official method stores the index, but
++// the interface methods keep calling the implementation chosen when the
++// bindings were resolved.
++//
++// In the fix mode get_type_name returns the generic names, a setting of 0
++// disables the check, and set_default_index also selects the implementation
++// when the index is in range. The official code is kept unless
++// KIRIMA_UVM_FIX_PORT_BASE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PORT_BASE_SVH
++`define KIRIMA_UVM_FIX_PORT_BASE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PORT_BASE
++`define KIRIMA_UVM_FIX_PORT_BASE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PORT_BASE
++`define KIRIMA_UVM_PORT_CHECK_DISABLED(VALUE) || ((VALUE) == 0)
++`define KIRIMA_UVM_PORT_NAME_PORT "uvm_port"
++`define KIRIMA_UVM_PORT_NAME_EXPORT "uvm_export"
++`define KIRIMA_UVM_PORT_NAME_IMPLEMENTATION "uvm_implementation"
++`define KIRIMA_UVM_PORT_DEFAULT_INDEX(INDEX) m_def_index = INDEX; if ((INDEX) >= 0 && (INDEX) < size()) m_if = get_if(INDEX);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PORT_CHECK_DISABLED(VALUE)
++`define KIRIMA_UVM_PORT_NAME_PORT "port"
++`define KIRIMA_UVM_PORT_NAME_EXPORT "export"
++`define KIRIMA_UVM_PORT_NAME_IMPLEMENTATION "implementation"
++`define KIRIMA_UVM_PORT_DEFAULT_INDEX(INDEX) m_def_index = INDEX;
++`endif
++
++`endif

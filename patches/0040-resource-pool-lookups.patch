@@ -1,0 +1,148 @@
+Declare the lookups of uvm_resource_pool virtual, and warn when lookup_name
+finds no match, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_POOL_LOOKUP, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 C.2.4.4.1, C.2.4.4.5, C.2.4.4.7, C.2.4.4.8
+Tests: the tests of the CORE groups L149 and L150
+Impact: In the fix mode lookup_name, lookup_type, lookup_regex and
+lookup_scope of uvm_resource_pool are virtual, so overrides in a derived
+pool are called through a base handle, and lookup_name reports
+UVM/RSRC/NO_MATCH as a warning when rpterr is 1 and nothing matches a name
+that is not empty. The library calls lookup_name with rpterr 0, so its own
+lookups report nothing new. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_resource_pool.svh keeps its line count. The change notice, the
+include and the two warnings go on blank lines; the declarations take a
+macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_resource_pool.svh b/src/base/uvm_resource_pool.svh
+index dc81863..cbb8302 100644
+--- a/src/base/uvm_resource_pool.svh
++++ b/src/base/uvm_resource_pool.svh
+@@ -28,7 +28,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: POOL-LOOKUP, see src/kirima/fix_pool_lookup.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -37,7 +37,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_pool_lookup.svh"
+
+
+
+@@ -545,7 +545,7 @@ class uvm_resource_pool extends uvm_void;
+   // ~scope~.
+
+   // @uvm-ieee 1800.2-2020 auto C.2.4.4.1
+-  function uvm_resource_types::rsrc_q_t lookup_name(string scope = "",
++  `KIRIMA_UVM_POOL_VIRTUAL function uvm_resource_types::rsrc_q_t lookup_name(string scope = "",
+                                                     string name,
+                                                     uvm_resource_base type_handle = null,
+                                                     bit rpterr = 1);
+@@ -584,7 +584,7 @@ class uvm_resource_pool extends uvm_void;
+       if(rpterr) begin
+         void'(spell_check(name));
+       end
+-    
++      `KIRIMA_UVM_POOL_NO_MATCH(name, scope)
+       return q;
+     end    
+
+@@ -602,7 +602,7 @@ class uvm_resource_pool extends uvm_void;
+       end
+
+     end
+-
++    `KIRIMA_UVM_POOL_NO_MATCH(name, scope)
+     return q;
+   endfunction
+
+@@ -773,7 +773,7 @@ class uvm_resource_pool extends uvm_void;
+   // queue is empty.
+
+   // @uvm-ieee 1800.2-2020 auto C.2.4.4.5
+-  function uvm_resource_types::rsrc_q_t lookup_type(string scope = "",
++  `KIRIMA_UVM_POOL_VIRTUAL function uvm_resource_types::rsrc_q_t lookup_type(string scope = "",
+                                                     uvm_resource_base type_handle);
+
+     uvm_resource_types::rsrc_q_t q = new();
+@@ -856,7 +856,7 @@ class uvm_resource_pool extends uvm_void;
+   // expression argument and whose scope matches the current scope.
+
+   // @uvm-ieee 1800.2-2020 auto C.2.4.4.7
+-  function uvm_resource_types::rsrc_q_t lookup_regex(string re, scope);
++  `KIRIMA_UVM_POOL_VIRTUAL function uvm_resource_types::rsrc_q_t lookup_regex(string re, scope);
+
+     table_q_t rq;
+     uvm_resource_types::rsrc_q_t result_q;
+@@ -895,7 +895,7 @@ class uvm_resource_pool extends uvm_void;
+   // database.
+
+   // @uvm-ieee 1800.2-2020 auto C.2.4.4.8
+-  function uvm_resource_types::rsrc_q_t lookup_scope(string scope);
++  `KIRIMA_UVM_POOL_VIRTUAL function uvm_resource_types::rsrc_q_t lookup_scope(string scope);
+
+     table_q_t rq;
+     uvm_resource_base r;
+diff --git a/src/kirima/fix_pool_lookup.svh b/src/kirima/fix_pool_lookup.svh
+new file mode 100644
+index 0000000..50d838f
+--- /dev/null
++++ b/src/kirima/fix_pool_lookup.svh
+@@ -0,0 +1,41 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// POOL-LOOKUP: the lookups of uvm_resource_pool.
++//
++// IEEE 1800.2-2020 C.2.4.4.1, C.2.4.4.5, C.2.4.4.7 and C.2.4.4.8 declare
++// lookup_name, lookup_type, lookup_regex and lookup_scope as virtual. The
++// official pool declares them without virtual, so an override in a derived
++// pool is not called through a uvm_resource_pool handle.
++//
++// C.2.4.4.1 says that lookup_name issues a warning when no resources match
++// and rpterr is 1. The official method only runs the spelling check, which
++// reports an info, when the name is unknown, and reports nothing when the
++// name is known but no scope or type matches.
++//
++// In the fix mode the four lookups are virtual, and lookup_name reports
++// UVM/RSRC/NO_MATCH as a warning when rpterr is 1 and no resource matches a
++// name that is not empty. The library calls lookup_name with rpterr 0. The
++// official code is kept unless KIRIMA_UVM_FIX_POOL_LOOKUP or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_POOL_LOOKUP_SVH
++`define KIRIMA_UVM_FIX_POOL_LOOKUP_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_POOL_LOOKUP
++`define KIRIMA_UVM_FIX_POOL_LOOKUP
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_POOL_LOOKUP
++`define KIRIMA_UVM_POOL_VIRTUAL virtual
++`define KIRIMA_UVM_POOL_NO_MATCH(NAME,SCOPE) if (rpterr && q.size() == 0) uvm_report_warning("UVM/RSRC/NO_MATCH", $sformatf("lookup_name found no resource named '%s' visible in scope '%s'", NAME, SCOPE), UVM_NONE);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_POOL_VIRTUAL
++`define KIRIMA_UVM_POOL_NO_MATCH(NAME,SCOPE)
++`endif
++
++`endif

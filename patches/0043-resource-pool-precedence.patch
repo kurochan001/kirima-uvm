@@ -1,0 +1,91 @@
+Make get_by_name of uvm_resource_pool return the matching resource with the
+highest precedence, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_POOL_PRECEDENCE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0040, which
+changes the same file
+Clauses: IEEE 1800.2-2020 C.2.4.4.4, C.2.4.5
+Tests: the tests of the CORE group L062
+Impact: In the fix mode the internal sort_by_precedence_q puts the highest
+precedence first and keeps the queue order among equal precedences, so
+get_by_name, its only caller, and the methods built on it, such as
+uvm_resource#(T)::get_by_name and uvm_resource_db#(T)::read_by_name, return
+the matching resource with the highest precedence instead of the lowest.
+The library itself uses them only to test whether a resource exists.
+Lookups by type and the other lookups are unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_resource_pool.svh keeps its line count. The change notice and
+the include go on blank lines; the join is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_resource_pool.svh b/src/base/uvm_resource_pool.svh
+index cbb8302..f070c48 100644
+--- a/src/base/uvm_resource_pool.svh
++++ b/src/base/uvm_resource_pool.svh
+@@ -38,8 +38,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_pool_lookup.svh"
+-
+-
++// Modified by Kirima UVM in 2026: POOL-PRECEDENCE, see src/kirima/fix_pool_precedence.svh.
++`include "kirima/fix_pool_precedence.svh"
+
+
+ //----------------------------------------------------------------------
+@@ -687,7 +687,7 @@ class uvm_resource_pool extends uvm_void;
+     end
+     q.delete();
+     foreach(all[iter]) begin
+-      q = {q, all[iter]};
++      q = `KIRIMA_UVM_POOL_PRECEDENCE_JOIN(q, all[iter]);
+     end
+   endfunction // sort_by_precedence_q    
+
+diff --git a/src/kirima/fix_pool_precedence.svh b/src/kirima/fix_pool_precedence.svh
+new file mode 100644
+index 0000000..4eabe79
+--- /dev/null
++++ b/src/kirima/fix_pool_precedence.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// POOL-PRECEDENCE: the precedence of get_by_name.
++//
++// IEEE 1800.2-2020 C.2.4.4.4 says that get_by_name returns the matching
++// resource with the highest precedence, and C.2.4.5 says that a higher
++// precedence outranks a lower one in lookups by name. The official
++// get_by_name sorts the resources with the internal sort_by_precedence_q,
++// which puts the lowest precedence first, and returns the first match, so it
++// returns the matching resource with the lowest precedence.
++//
++// In the fix mode sort_by_precedence_q puts the highest precedence first and
++// keeps the queue order among equal precedences, as sort_by_precedence does.
++// get_by_name is its only caller. The official code is kept unless
++// KIRIMA_UVM_FIX_POOL_PRECEDENCE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_POOL_PRECEDENCE_SVH
++`define KIRIMA_UVM_FIX_POOL_PRECEDENCE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_POOL_PRECEDENCE
++`define KIRIMA_UVM_FIX_POOL_PRECEDENCE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_POOL_PRECEDENCE
++`define KIRIMA_UVM_POOL_PRECEDENCE_JOIN(SORTED, NEXT) {NEXT, SORTED}
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_POOL_PRECEDENCE_JOIN(SORTED, NEXT) {SORTED, NEXT}
++`endif
++
++`endif

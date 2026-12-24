@@ -1,0 +1,118 @@
+Make get_next of uvm_callbacks keep returning null after the last callback
+until get_first resets the iterator, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_CB_NEXT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0022, which
+changes the same file
+Clauses: IEEE 1800.2-2020 10.7.2.4.3
+Tests: the tests of the CORE group L035
+Impact: In the fix mode uvm_callbacks::get_next sets the iterator to the
+largest int when it finds no more callbacks, and does not advance an
+iterator with that value, so callbacks added after that are not returned
+until get_first sets a position again. get_prev starts an iterator with that
+value from the last callback, as the official get_prev does after get_next
+has run past the end; if callbacks were added or deleted in between, it
+starts from the current last callback. Loops that start with get_first and
+stop at null, such as `uvm_do_callbacks, are unchanged. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_callback.svh keeps its line count. The change notice, the
+include and the final assignment go on blank lines; the starts of the
+get_next and get_prev loops are macros in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_callback.svh b/src/base/uvm_callback.svh
+index b373f10..2c522b5 100644
+--- a/src/base/uvm_callback.svh
++++ b/src/base/uvm_callback.svh
+@@ -33,9 +33,9 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_cb_delete.svh"
+-
++// Modified by Kirima UVM in 2026: CB-NEXT, see src/kirima/fix_cb_next.svh.
+ `include "uvm_macros.svh"
+-
++`include "kirima/fix_cb_next.svh"
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Callbacks Classes
+ //
+@@ -1056,7 +1056,7 @@ class uvm_callbacks #(type T=uvm_object, type CB=uvm_callback)
+     CB cb;
+     void'(get());
+     m_get_q(q,obj);
+-    for(itr = itr+1; itr<q.size(); ++itr) begin
++    for(itr = `KIRIMA_UVM_CB_NEXT_START(itr); itr<q.size(); ++itr) begin
+       
+       if ($cast(cb, q.get(itr)) && cb.callback_mode()) begin
+          
+@@ -1064,7 +1064,7 @@ class uvm_callbacks #(type T=uvm_object, type CB=uvm_callback)
+       end
+
+     end
+-
++    `KIRIMA_UVM_CB_NEXT_DONE(itr)
+     return null;
+   endfunction
+
+@@ -1089,7 +1089,7 @@ class uvm_callbacks #(type T=uvm_object, type CB=uvm_callback)
+     CB cb;
+     void'(get());
+     m_get_q(q,obj);
+-    for(itr = itr-1; itr>= 0; --itr) begin
++    for(itr = `KIRIMA_UVM_CB_PREV_START(itr, q.size()); itr>= 0; --itr) begin
+       
+       if($cast(cb, q.get(itr)) && cb.callback_mode()) begin
+          
+diff --git a/src/kirima/fix_cb_next.svh b/src/kirima/fix_cb_next.svh
+new file mode 100644
+index 0000000..40c7178
+--- /dev/null
++++ b/src/kirima/fix_cb_next.svh
+@@ -0,0 +1,41 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// CB-NEXT: the callback iterator after the last callback.
++//
++// IEEE 1800.2-2020 10.7.2.4.3 says that once uvm_callbacks::get_next finds
++// no more callbacks, it continues to return null until get_first resets the
++// iterator. The official iterator keeps the position after the last
++// callback, so callbacks added later are returned by the next get_next.
++//
++// In the fix mode get_next sets the iterator to the largest int when it finds
++// no more callbacks, and does not advance an iterator with that value, so it
++// returns null until get_first sets a position again. get_prev starts an
++// iterator with that value from the last callback, as the official get_prev
++// does after get_next has run past the end. get_prev already returns null
++// after the first callback until get_last, since its position stays below 0.
++// The official code is kept unless KIRIMA_UVM_FIX_CB_NEXT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_CB_NEXT_SVH
++`define KIRIMA_UVM_FIX_CB_NEXT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_CB_NEXT
++`define KIRIMA_UVM_FIX_CB_NEXT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_CB_NEXT
++`define KIRIMA_UVM_CB_NEXT_START(ITR) (((ITR) == 32'sh7fffffff) ? (ITR) : (ITR) + 1)
++`define KIRIMA_UVM_CB_NEXT_DONE(ITR) ITR = 32'sh7fffffff;
++`define KIRIMA_UVM_CB_PREV_START(ITR, SIZE) (((ITR) == 32'sh7fffffff) ? (SIZE) - 1 : (ITR) - 1)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_CB_NEXT_START(ITR) ITR+1
++`define KIRIMA_UVM_CB_NEXT_DONE(ITR)
++`define KIRIMA_UVM_CB_PREV_START(ITR, SIZE) ITR-1
++`endif
++
++`endif
