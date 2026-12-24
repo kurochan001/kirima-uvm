@@ -138,16 +138,17 @@ The candidates were investigated in the research report "Kirima UVM 互換モー
 
 ### Decisions to make first
 
-These decisions affect which candidates are acceptable. Make them by C1.
+These eight decisions affect which candidates are acceptable. We made them on
+24 December 2026 with the breakdown from the [C1 loads](load.md).
 
-1. Whether calls to overridable virtual methods count as observable. We recommend that they do. A change that reduces the number of calls is then observable from a user's derived class and stays out of the compatible mode (see 8).
-2. Whether fast paths are limited to the factory, resources and report handlers that the library itself creates. We recommend this. User-derived classes and custom implementations take the official path.
-3. Whether user code that writes public or protected internal members directly (resource name and type tables, callback pools and others) is within the compatibility scope. If not, document it as a limitation.
-4. Which build configurations to compare (`UVM_NO_DPI` and DPI, `CONFIG_STRICT`, the regex cache and others).
-5. How to keep line numbers (same line count, inclusion from a separate file, or restoring with `` `line ``).
-6. Whether to allow advancing the instance counter at the same place when a temporary object is removed. This would add a small function to `uvm_object`.
-7. No simulator-specific branches in the library.
-8. Only changes with no observable difference even when enabled by default go into the compatible mode. Anything that may differ goes into the fix mode or behind an explicit switch.
+1. **Calls to virtual methods count as observable.** Where an overridable method can reach user code, keep the number, order and arguments of its calls.
+2. **Fast paths serve only what the library creates itself.** They apply to factories, registry wrappers, resources and report handlers that the library constructs from its own classes, marked where it constructs them. Virtual methods then reach only library code, so this does not conflict with 1. Anything unmarked, such as a derived class or a custom implementation, takes the official path.
+3. **Direct writes to internal members outside the standard are out of scope.** The API and public members that IEEE 1800.2-2020 defines are in scope. If user code writes other members, such as the resource name table or the callback pools, we make no promise, and the patch concerned says so.
+4. **The default defines and `UVM_NO_DPI` must be compared.** A patch that changes code under another define, such as `CONFIG_STRICT` or the regex cache, is also compared with that define. Until a runner with DPI is available, leave the code that uses DPI unchanged.
+5. **Keep line numbers by keeping the number of lines in the replaced range.** As in 0001 and later patches, new code goes to `src/kirima/` and is included from an existing line. We do not use `` `line ``.
+6. **Do not compensate by advancing the instance counter.** The temporary objects of the official release stay. Their cost is a matter for simulator cooperation.
+7. **No simulator-specific branches in the library.**
+8. **Only changes without any observable difference go into the compatible mode.** Anything that may differ goes into the fix mode or behind an explicit switch.
 
 ## Fix mode
 
@@ -182,6 +183,15 @@ detected all three deliberately incompatible builds. The whole standard
 output of the compatible-mode build matched the official release on all
 2,517 tests that print output. C0 is complete. See
 [the C0 checks](../checks/compat.md).
+
+**C1 progress, 24 December 2026.** We made the
+[eight decisions](#decisions-to-make-first) and added thirteen
+[loads with a measurement tool](load.md). From measurements with UVM 2020.3.1
+we chose [eight targets](load.md#targets) and classified them as functions or
+stateful operations. The first are the functions `uvm_oneway_hash`,
+`uvm_re_match` and the packer. Reporting moves back because no cost was
+concentrated there. The targets and their order are provisional until the
+measurement is repeated with 2020.3.2.
 
 ### Fix-mode stages
 

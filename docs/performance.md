@@ -56,8 +56,9 @@ includes bookkeeping remains open.
 
 ## Candidates for measurement
 
-Only the packer has preliminary measurements. We will prioritize operations
-by their share of the time spent in representative testbenches.
+The [C1 loads](load.md) give the cost of single operations and a breakdown by
+function, from which we chose [the order of work](load.md#targets). The table
+lists the proposed change and the checks for each area.
 
 | Area | Proposed change | Controls | How to show it matches the official release |
 |---|---|---|---|

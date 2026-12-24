@@ -1,0 +1,142 @@
+# C1 loads and what to speed up
+
+[日本語](load.ja.md) · [C1 plan](development-plan.md#compatible-mode-stages) · [Performance](performance.md) · [Work list](../TODO.md)
+
+We measured thirteen small loads to choose where the compatible mode should
+start. **The config database, the factory, sequencer arbitration and analysis
+ports cost much more as entries are added. One hash function takes about half
+of the instructions of creating a component. Reporting has no concentrated
+cost.**
+
+These are provisional results for Accellera UVM 2020.3.1. They still have to be
+repeated with 2020.3.2.
+
+## How we measure
+
+[`uvm_load.sv`](../bench/uvm_load.sv) selects a load with `+LOAD`, the number
+of operations with `+N` and the number of entries to search or walk with `+M`.
+The design is the same for every load. [`measure_load.py`](../tools/measure_load.py)
+subtracts two runs that differ only in the number of operations and divides by
+the difference, which gives the cost of one operation. Compilation, start and
+end cancel out.
+
+| Measure | What it is | Use |
+|---|---|---|
+| Instructions | Instructions that the kirimasim VM ran (`vm.instrs` of `--stats=json`) | The same in every run of a condition, so it shows small changes. One instruction can stand for much work, such as joining strings |
+| Time | Difference of the median wall-clock times, with the widest range that the samples allow | The final decision. Measure on a steady host with nothing else running |
+
+With several libraries, the tool alternates between them and also requires the
+same whole output for each condition. It exits with status 1 when an output
+differs.
+
+```sh
+python3 tools/measure_load.py "$SUITE/third_party/uvm/2020.3.2" \
+  "$SUITE/third_party/uvm/2020.3.2-c0compat" --kirimasim "$KIRIMASIM" --json out/load.json
+```
+
+The [Load](../.github/workflows/load.yml) workflow measures the official
+release and the compatible-mode build. It is started by hand and has not
+succeeded yet, because accellera.org did not give the archive to the runner.
+
+## Cost of one operation
+
+We measured on 24 December 2026 with five runs on a cloud virtual machine
+(Intel Xeon 2.10 GHz, 2 CPUs, Ubuntu 24.04.5). The simulator is the
+[baseline commit](https://github.com/kurochan001/kirimasim/commit/1e4bf8f73a0c08eca301e146588d5ddc4b082501)
+of kirimasim 0.7.0, built with GCC 13.3 without Z3 and DPI. We used
+`UVM_NO_DPI` and the default seed. The instruction counts were the same in all
+five runs. The times varied widely and give only the order of magnitude.
+
+| Load | Operation | Entries | Instructions | Median time (µs) | What the entries are |
+|---|---|---:|---:|---:|---|
+| `hier` | Create one component and run all phases | 10 | 42,718 | 3,500 | Components in a group |
+| | | 100 | 39,406 | 4,200 | |
+| `item` | Pass one item | 1 | 2,559 | 350 | Competing sequences |
+| | | 16 | 5,049 | 580 | |
+| `objection` | One raise and drop | 2 | 3,257 | 300 | Levels of hierarchy |
+| | | 8 | 8,927 | 1,200 | |
+| `config_get` | One get | 1 | 1,271 | 70 | Settings of the same name, no wildcard |
+| | | 64 | 41,637 | 1,100 | |
+| `config_glob` | One get | 1 | 1,287 | 160 | Settings of the same name ending in `*` |
+| | | 64 | 41,653 | 1,300 | |
+| `config_set` | One set of a new scope | 1 | 18,127 | 900 | Earlier settings of the same name; the measurement adds 490 |
+| | | 2,000 | 146,063 | 11,000 | |
+| `factory` | One create | 1 | 272 | 20 | Overrides of other types, plus one |
+| | | 64 | 10,226 | 940 | |
+| `report_off` | One suppressed message | 1 | 68 | 9 | |
+| `report_on` | One printed message | 1 | 922 | 130 | |
+| `analysis` | One write | 1 | 120 | 10 | Connected subscribers |
+| | | 8 | 1,219 | 120 | |
+| `pack` | Pack and unpack one 32-bit value | 64 | 1,493 | 320 | Values in a batch |
+| `reg` | Write and read one register | 1 | 14,686 | 2,700 | Registers in the map |
+| | | 64 | 14,686 | 2,700 | |
+| `env` | Drive, observe and compare one random item | 10 | 5,209 | 1,300 | Items per objection |
+
+- Each extra entry adds about 640 instructions to a config database get, 64 to a set and 160 to a factory create per override.
+- A wildcard hardly changes the cost of a get. With `UVM_NO_DPI` both forms run the same matching loop.
+- `env` has a fixed cost of about 2.18 million instructions, as much as about 420 items. The fixed cost dominates a short test and the cost per item a long one.
+- Of the 1.3 to 2.6 seconds that `env` takes, about 1.2 seconds is a fixed cost that includes compilation. A faster library does not reduce it.
+
+## Breakdown
+
+We temporarily changed the kirimasim VM to count the calls, instructions and
+own time of each function. That change is not published. The shares of own time
+include the cost of counting, which inflates small functions that are called
+often.
+
+| Load | Functions | Calls per operation | Share of instructions | Share of own time |
+|---|---|---:|---:|---:|
+| `hier` (100) | `uvm_oneway_hash` | 2.0 | 47% | 12% |
+| | `uvm_phase::get_domain` | 75.8 | 12% | 7% |
+| | `uvm_task_phase::m_traverse` | 52.5 | 9% | 13% |
+| | `uvm_create_random_seed` | 22.2 | 4% | 7% |
+| `item` (1) | `uvm_callbacks#(uvm_event)::get_all` | 4.0 | 11% | 5% |
+| | `uvm_sequencer_base::grant_queued_locks` | 3.0 | 8% | 3% |
+| `item` (16) | `uvm_sequencer_base::grant_queued_locks` | 3.0 | 34% | 10% |
+| `objection` (8) | `m_raise`, `m_drop` and `m_forked_drain` together | 36.0 | 28% | 24% |
+| | Three callback lookup functions together | 84.0 | 17% | 13% |
+| `config_get` (64) | `uvm_re_match` | 64.0 | 88% | 60% |
+| | `uvm_resource_pool::lookup_name` | 1.0 | 8% | 20% |
+| `config_set` (2,000) | `set_scope`, `set_precedence` and `set_priority_queue` together | 3.0 | 99% | 100% |
+| `factory` (64) | Five functions that walk the overrides together | 253.0 | 86% | 80% |
+| `report_on` | `compose_report_message`, the largest | 1.0 | 10% | 10% |
+| `analysis` (8) | `uvm_port_base::get_if` | 8.0 | 63% | 49% |
+| `pack` | `pack_field_int` and `unpack_field_int` together | 2.0 | 96% | 98% |
+| `reg` | `uvm_reg_map::do_bus_access`, the largest | 4.0 | 10% | 5% |
+| `env` | Expanded field macros, the largest | 2.0 | 7% | 4% |
+
+## Targets
+
+Functions come first and stateful operations second, each ordered by how
+concentrated the cost is and how often the situation arises. The effects are
+hypotheses until each patch is measured.
+
+| Order | Target | Class | Where it helps | How to show it matches the official release |
+|---:|---|---|---|---|
+| 1 | Table-driven `uvm_oneway_hash` | Function | Start of environments with many components | Equivalence check, recording the limit on string length |
+| 2 | `uvm_re_match` without DPI: compare strings when the scope has no special characters | Function | Gets with many settings of the same name | Equivalence check at bounded lengths and random strings |
+| 3 | Packing and unpacking | Function | Environments that pack and unpack often | Equivalence check. See the [preliminary experiment](performance.md#preliminary-32-bit-packer-experiment) |
+| 4 | Walking subscribers through `uvm_port_base::get_if` | Stateful | Analysis ports with many subscribers | Whole-output comparison and controls that change connections |
+| 5 | The three scans of a config database set | Stateful | Hundreds of settings of the same name or more | Differential tests of API calls and controls for precedence |
+| 6 | Walking the factory overrides | Stateful | Many overrides together with many creates | Differential tests of API calls and comparison of `print` |
+| 7 | Early returns in `grant_queued_locks` and the event callback lookup when nothing is there | Stateful | Tests with many items | All arbitration modes and controls for wake-up order |
+| 8 | Repeated `get_domain` and similar lookups while walking phases | Stateful | Start of environments with many components | Hook logs and controls with several domains |
+
+**Later.**
+
+- Reporting. A suppressed message costs 68 instructions, and the cost of a printed one is spread thinly over many functions. We had expected reporting to be a good target, but the measurement shows no concentrated cost.
+- Objections and register operations. Their cost is spread out, and little of it can go without changing forks or waits.
+
+**What to expect at most.** The largest function of `env` takes 7%. Removing
+the two functions of target 7, the walk over the overrides and the seed
+calculation entirely would save about 15% of the instructions. A large
+reduction of the cost per item in a small environment needs
+[cooperation with the simulator](development-plan.md#how-to-speed-things-up).
+
+## Limits
+
+- The source is 2020.3.1. We have not checked whether the growth with entries or the concentrated functions differ in 2020.3.2.
+- Instructions describe only the kirimasim VM. The breakdown differs in another simulator.
+- The results are for `UVM_NO_DPI`. With DPI, target 2 uses the regular expressions of C.
+- The peak resident memory was about 246 MiB for every load. Compilation uses more than the runs, so differences between loads do not show.
+- `env` is a small environment of our own. The shares in a large real testbench are not measured.

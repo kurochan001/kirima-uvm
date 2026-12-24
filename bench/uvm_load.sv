@@ -468,11 +468,10 @@ package uvm_load_pkg;
       int value;
       for (int i = 0; i < m + n; i++)
         uvm_config_db#(int)::set(this, $sformatf("e%0d_", i), "value", i);
-      for (int i = 0; i < m + n; i = 2 * i + 1) begin
-        if (!uvm_config_db#(int)::get(this, $sformatf("e%0d_", i), "value", value))
-          `uvm_error("LOAD", "not found")
-        add(value);
-      end
+      // One get only: each walks every entry and would count as part of the sets.
+      if (!uvm_config_db#(int)::get(this, "e0_", "value", value))
+        `uvm_error("LOAD", "not found")
+      add(value + m + n);
     endfunction
 
     function void run_creates();

@@ -7,17 +7,13 @@ name: Load
 # compatible-mode build of every patch (docs/load.md). The outputs must be the
 # same. The instruction counts are exact; the times are those of a shared
 # runner and only show large differences.
+#
+# Manual only for now. On 24 December 2026 accellera.org answered the runners with
+# an HTML page instead of the archive in every attempt, and this repository has
+# no cached copy of the release yet. Once one run has fetched and checked it,
+# the cache serves later runs, and a push of a patch can start this workflow.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - patches/*.patch
-      - bench/uvm_load.sv
-      - tools/measure_load.py
-      - tools/prepare_build.py
-      - .github/actions/setup-suite/action.yml
-      - .github/workflows/load.yml
   workflow_dispatch:
 
 permissions:

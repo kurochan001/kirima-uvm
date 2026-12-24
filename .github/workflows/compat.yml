@@ -14,21 +14,12 @@ name: Compat
 # library differs. The runner is Linux x86-64; the baseline of docs/failures.md
 # was measured on macOS arm64.
 #
-# This takes much longer than Check, so it runs only when a patch or the
-# comparison itself changes, or by hand.
+# Manual only for now. On 24 December 2026 accellera.org answered the runners with
+# an HTML page instead of the archive in every attempt, and this repository has
+# no cached copy of the release yet. Once one run has fetched and checked it,
+# the cache serves later runs, and a push of a patch can start this workflow.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - patches/*.patch
-      - checks/compat_probe.*
-      - checks/controls/*.patch
-      - tools/prepare_build.py
-      - tools/check_lines.py
-      - tools/full_output_uvm.py
-      - .github/actions/setup-suite/action.yml
-      - .github/workflows/compat.yml
   workflow_dispatch:
 
 permissions:

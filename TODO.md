@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** Next come the C1 decisions and M3.
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** In C1 we made the [decisions](docs/development-plan.md#decisions-to-make-first) and [chose what to speed up from measured loads](docs/load.md). Next come the measurement with 2020.3.2, the first performance patch and M3.
 In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [ENDIAN](checks/endian.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. This completes M2: every test of the seven tasks has a result, and one FIFO test is deferred with its reason. In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
@@ -28,8 +28,11 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 ### C1–C3 Speedups
 
 - [x] Try 32-bit packing and unpacking on a temporary copy. Record the [preliminary results](docs/performance.md) and check the packed representation at all 32 offsets.
-- [ ] Make the eight [decisions to make first](docs/development-plan.md#decisions-to-make-first).
-- [ ] Choose representative testbenches and record build and simulation times, total wall time and peak resident memory. Select targets from the time breakdown and classify them as functions or stateful operations.
+- [x] Make the eight [decisions to make first](docs/development-plan.md#decisions-to-make-first).
+- [x] Prepare small loads with adjustable sizes and a measurement tool. Select targets from the breakdown by function and classify them as functions or stateful operations. See the [results with 2020.3.1 and the eight targets](docs/load.md).
+- [ ] Repeat the [loads](docs/load.md) with 2020.3.2 and settle the targets and their order. Also record times on a steady host.
+- [ ] Choose at least one real testbench and record compilation, simulation and total times and peak resident memory.
+- [ ] Make a table-driven `uvm_oneway_hash` the first performance patch. Extract the official and faster function bodies mechanically and confirm them with an equivalence check and the whole-output comparison.
 - [ ] Make the packer experiment reproducible with a versioned workload, patch, commands and output checks. Add mixed widths and capacity boundaries.
 - [ ] Extract the packer function bodies mechanically from the official and faster versions and show with formal checks that they produce the same output for every input. Compare the extracted functions with the real ones in simulation.
 - [ ] Add a random-stability control. Confirm that it detects a trial build that creates one extra object inside the library.

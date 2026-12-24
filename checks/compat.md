@@ -143,5 +143,5 @@ python3 tools/full_output_uvm.py capture "$SUITE" -- --simulator kirimasim \
   --kirimasim "$KIRIMASIM" --output "$SUITE/out/cap-a" -j 4
 python3 tools/full_output_uvm.py capture "$SUITE" --lock "$SUITE/out/2020.3.2-c0compat.lock" -- \
   --simulator kirimasim --kirimasim "$KIRIMASIM" --output "$SUITE/out/cap-c0compat" -j 4
-python3 tools/full_output_uvm.py compare "$SUITE/out/cap-a" "$SUITE/out/cap-c0compat"
+python3 tools/full_output_uvm.py compare --expect-count 2729 "$SUITE/out/cap-a" "$SUITE/out/cap-c0compat"
 ```
