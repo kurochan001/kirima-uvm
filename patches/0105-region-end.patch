@@ -1,0 +1,114 @@
+Reject the first offset after a memory region.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REGION_END, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0077 and 0092, which change the same file, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.12.7.2.8, 18.12.7.2.9, 18.12.7.2.12 and
+18.12.7.2.13
+Tests: the test of the READ group I030
+Impact: In the fix mode, read, write, peek and poke of a memory region
+reject the offset that equals its length. Burst writes were checked
+correctly already. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_mem_mam.svh keeps its line count. The change notice and the
+include go on blank lines; four conditions are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_region_end.svh b/src/kirima/fix_region_end.svh
+new file mode 100644
+index 0000000..35e24e6
+--- /dev/null
++++ b/src/kirima/fix_region_end.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REGION-END: the first offset after a memory region.
++//
++// IEEE 1800.2-2020 18.12.7.2.8 to 18.12.7.2.13 describe accesses to a
++// location of a memory region by its offset in the region. The official read,
++// write, peek and poke compare the offset with the length and reject only
++// offsets greater than it, so the offset equal to the length reaches the
++// location after the region, which can belong to another region.
++//
++// In the fix mode that offset gives the official error and the status
++// UVM_NOT_OK, as larger offsets do. The official code is kept unless
++// KIRIMA_UVM_FIX_REGION_END or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REGION_END_SVH
++`define KIRIMA_UVM_FIX_REGION_END_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REGION_END
++`define KIRIMA_UVM_FIX_REGION_END
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REGION_END
++`define KIRIMA_UVM_REGION_END_PAST(OFFSET, LEN) (OFFSET >= LEN)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_REGION_END_PAST(OFFSET, LEN) (OFFSET > LEN)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem_mam.svh b/src/reg/uvm_mem_mam.svh
+index e7e2535..f863fe0 100644
+--- a/src/reg/uvm_mem_mam.svh
++++ b/src/reg/uvm_mem_mam.svh
+@@ -52,10 +52,10 @@
+ // A region will remain reserved until it is explicitly released. 
+ //
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: REGION-END, see src/kirima/fix_region_end.svh.
+ `ifndef UVM_MEM_MAM__SV
+ `define UVM_MEM_MAM__SV
+-
++`include "kirima/fix_region_end.svh"
+
+ typedef class uvm_mem_mam_cfg;
+ typedef class uvm_mem_region;
+@@ -797,7 +797,7 @@ task uvm_mem_region::write(output uvm_status_e       status,
+      return;
+    end
+
+-   if (offset > this.len) begin
++   if (`KIRIMA_UVM_REGION_END_PAST(offset, this.len)) begin
+      `uvm_error("RegModel",
+      $sformatf("Attempting to write to an offset outside of the allocated region (%0d > %0d)",
+      offset, this.len))
+@@ -830,7 +830,7 @@ task uvm_mem_region::read(output uvm_status_e       status,
+      return;
+    end
+
+-   if (offset > this.len) begin
++   if (`KIRIMA_UVM_REGION_END_PAST(offset, this.len)) begin
+      `uvm_error("RegModel",
+      $sformatf("Attempting to read from an offset outside of the allocated region (%0d > %0d)",
+      offset, this.len))
+@@ -928,7 +928,7 @@ task uvm_mem_region::poke(output uvm_status_e       status,
+      return;
+    end
+
+-   if (offset > this.len) begin
++   if (`KIRIMA_UVM_REGION_END_PAST(offset, this.len)) begin
+      `uvm_error("RegModel",
+      $sformatf("Attempting to poke to an offset outside of the allocated region (%0d > %0d)",
+      offset, this.len))
+@@ -957,7 +957,7 @@ task uvm_mem_region::peek(output uvm_status_e       status,
+      return;
+    end
+
+-   if (offset > this.len) begin
++   if (`KIRIMA_UVM_REGION_END_PAST(offset, this.len)) begin
+      `uvm_error("RegModel",
+      $sformatf("Attempting to peek from an offset outside of the allocated region (%0d > %0d)",
+      offset, this.len))

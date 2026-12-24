@@ -24,7 +24,7 @@ macOS arm64 の kirimasim 0.7.0 基準ビルド（SHA-256 は `fccb8b97` で始�
 13件目の [`test_reg_hdl_full_ancestor_defaults_standard_view79`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/tests/u18/test_reg_hdl_full_ancestor_defaults_standard_view79.sv) はコンパイルできるようになり、公開配列を読む対照と同じ行を出します。
 この対照は公式版でも期待値と異なり、解釈の分かれるグループ READ I032 に入っています。
 種類を省くと、公式版の `uvm_reg::get_full_hdl_path` はレジスタの親の既定の種類を取り、それをすべての祖先に渡します。
-テストは、祖先のブロックがそれぞれ自分の既定の種類を使うことを期待しています。このテストは READ I032 の判断に委ねます。
+テストは、祖先のブロックがそれぞれ自分の既定の種類を使うことを期待しています。これは後に [HDL-ANCESTORS](hdl-ancestors.ja.md) で修正しました。
 
 [`hdl_api_controls.sv`](hdl_api_controls.sv) は、定義なしでビルドすると名前を取るコンストラクタ、`set_slices`、`get_slices` を使い、`-DHDL_API_MEMBERS` を付けてビルドすると引数のないコンストラクタと公開配列を使います。
 kirimasim では、公式版、配列を使う互換モードと修正モードのビルド、メソッドを使う修正モードのビルドが、同じ行を出しました。

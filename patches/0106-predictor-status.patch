@@ -1,0 +1,92 @@
+Keep the status of every bus word in the predictor.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PREDICTOR_STATUS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0017, 0088 and 0091, which change the same file, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.3.2.1 and 17.2.2.1
+Tests: the test of the READ group I035
+Impact: In the fix mode, a failed bus word of a wide register leaves the
+mirror unchanged, and the item on reg_ap has the failed status. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_predictor.svh keeps its line count. All additions go on blank
+lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_predictor_status.svh b/src/kirima/fix_predictor_status.svh
+new file mode 100644
+index 0000000..6183087
+--- /dev/null
++++ b/src/kirima/fix_predictor_status.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PREDICTOR-STATUS: failed bus words of a wide register in the predictor.
++//
++// IEEE 1800.2-2020 19.3.2.1 says that the predictor updates the mirror with
++// the observed data, and 17.2.2.1 says that a status other than UVM_IS_OK
++// marks a failed operation. For a register that needs several bus words the
++// official predictor keeps only the status of the first one, so a failure of
++// a later word still updates the mirror with its data.
++//
++// In the fix mode the first status that is not UVM_IS_OK becomes the status
++// of the whole operation, and the mirror keeps its value. The official code
++// is kept unless KIRIMA_UVM_FIX_PREDICTOR_STATUS or KIRIMA_UVM_FIX_ALL is
++// set.
++
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_STATUS_SVH
++`define KIRIMA_UVM_FIX_PREDICTOR_STATUS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_STATUS
++`define KIRIMA_UVM_FIX_PREDICTOR_STATUS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PREDICTOR_STATUS
++`define KIRIMA_UVM_PREDICTOR_STATUS_MERGE \
++  if (reg_item.get_status() == UVM_IS_OK) reg_item.set_status(rw.status);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PREDICTOR_STATUS_MERGE
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_predictor.svh b/src/reg/uvm_reg_predictor.svh
+index 79eadcb..32d4740 100644
+--- a/src/reg/uvm_reg_predictor.svh
++++ b/src/reg/uvm_reg_predictor.svh
+@@ -49,7 +49,7 @@ class uvm_predict_s;
+    bit addr[uvm_reg_addr_t];
+    uvm_reg_item reg_item;
+ endclass
+-
++// Modified by Kirima UVM in 2026: PREDICTOR-STATUS, see src/kirima/fix_predictor_status.svh.
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_reg_predictor
+@@ -72,7 +72,7 @@ endclass
+ // documented in 1800.2.
+ //----------------------------------------------------------------------
+ // Modified by Kirima UVM in 2026: PREDICTOR-BYTE-ENABLES, see src/kirima/fix_predictor_byte_enables.svh.
+-
++`include "kirima/fix_predictor_status.svh"
+ // @uvm-ieee 1800.2-2020 auto 19.3.1
+ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+
+@@ -198,7 +198,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+        end
+        predict_info = m_pending[rg];
+        reg_item = predict_info.reg_item;
+-
++       `KIRIMA_UVM_PREDICTOR_STATUS_MERGE
+        if (predict_info.addr.exists(rw.addr)) begin
+          `uvm_error("REG_PREDICT_COLLISION",{"Collision detected for register '",
+          rg.get_full_name(),"'"})

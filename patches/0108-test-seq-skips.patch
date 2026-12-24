@@ -1,0 +1,190 @@
+Follow the standard in what the register sequences skip.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TEST_SEQ_SKIPS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0072, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.1, E.2.1 and E.5.1
+Tests: the tests of the READ groups I043 and I044 and of the TEXT group I045
+Impact: In the fix mode, the reset sequence also reads registers without
+compared fields, which can have side effects. The bit-bash sequence skips
+registers with user-defined access policies. NO_MEM_SHARED_ACCESS_TEST also
+excludes a memory from the single-memory access sequence. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_reg_hw_reset_seq.svh, uvm_reg_bit_bash_seq.svh and
+uvm_mem_access_seq.svh keep their line counts. The change notices, the
+includes, the member and the check go on blank lines; two conditions are
+changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_test_seq_skips.svh b/src/kirima/fix_test_seq_skips.svh
+new file mode 100644
+index 0000000..36c067d
+--- /dev/null
++++ b/src/kirima/fix_test_seq_skips.svh
+@@ -0,0 +1,58 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TEST-SEQ-SKIPS: what the predefined register sequences skip.
++//
++// IEEE 1800.2-2020 E.1 says that uvm_reg_hw_reset_seq reads all registers of
++// the block. E.2.1 says that registers with unknown access policies cannot be
++// tested by the bit-bash sequence. E.5.1 says that a resource named
++// NO_MEM_SHARED_ACCESS_TEST excludes a memory from uvm_mem_single_access_seq.
++// The official sequences do not read a register if no field is compared, bash
++// the bits of unknown policies, and look only for NO_MEM_ACCESS_TEST.
++//
++// In the fix mode the reset sequence reads such a register without comparing
++// it, unless NO_REG_HW_RESET_TEST resources exclude all its fields. The
++// bit-bash sequence skips a register with an unknown policy in one of its
++// maps, with a message. The memory sequence accepts both resource names. The
++// official code is kept unless KIRIMA_UVM_FIX_TEST_SEQ_SKIPS or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TEST_SEQ_SKIPS_SVH
++`define KIRIMA_UVM_FIX_TEST_SEQ_SKIPS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TEST_SEQ_SKIPS
++`define KIRIMA_UVM_FIX_TEST_SEQ_SKIPS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TEST_SEQ_SKIPS
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_READ(COMPARED) (COMPARED || kirima_reads(fields))
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_READ_MEMBERS \
++  local function bit kirima_reads(ref uvm_reg_field fields[$]); \
++    foreach (fields[i]) \
++      if (uvm_resource_db#(bit)::get_by_name({"REG::", fields[i].get_full_name()}, \
++                                             "NO_REG_HW_RESET_TEST", 0) == null) return 1; \
++    return 0; \
++  endfunction
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_UNKNOWN \
++  foreach (maps[m]) foreach (fields[f]) \
++    if (!fields[f].is_known_access(maps[m]) && fields[f].get_access(maps[m]) != "NOACCESS") begin \
++      uvm_report_info("uvm_reg_bit_bash_seq", {"Register '", rg.get_full_name(), \
++        "' has a field with the unknown access type '", fields[f].get_access(maps[m]), \
++        "', skipping"}, UVM_LOW); \
++      return; \
++    end
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_SHARED(MEM) \
++  || uvm_resource_db#(bit)::get_by_name({"REG::", MEM.get_full_name()}, \
++                                        "NO_MEM_SHARED_ACCESS_TEST", 0) != null
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_READ(COMPARED) (COMPARED)
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_READ_MEMBERS
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_UNKNOWN
++`define KIRIMA_UVM_TEST_SEQ_SKIPS_SHARED(MEM)
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_mem_access_seq.svh b/src/reg/sequences/uvm_mem_access_seq.svh
+index fd83ed5..c3dd9d6 100644
+--- a/src/reg/sequences/uvm_mem_access_seq.svh
++++ b/src/reg/sequences/uvm_mem_access_seq.svh
+@@ -35,7 +35,7 @@
+ //
+ // TITLE -- NODOCS -- Memory Access Test Sequence
+ //
+-
++// Modified by Kirima UVM in 2026: TEST-SEQ-SKIPS, see src/kirima/fix_test_seq_skips.svh.
+ //
+ // class -- NODOCS -- uvm_mem_single_access_seq
+ //
+@@ -58,7 +58,7 @@
+ //
+ // The DUT should be idle and not modify the memory during this test.
+ //
+-
++`include "kirima/fix_test_seq_skips.svh"
+ // @uvm-ieee 1800.2-2020 auto E.5.1.1
+ class uvm_mem_single_access_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_item));
+
+@@ -93,7 +93,7 @@ class uvm_mem_single_access_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_re
+           uvm_resource_db#(bit)::get_by_name({"REG::",mem.get_full_name()},
+                                              "NO_MEM_TESTS", 0) != null ||
+           uvm_resource_db#(bit)::get_by_name({"REG::",mem.get_full_name()},
+-                                             "NO_MEM_ACCESS_TEST", 0) != null) begin
++                                             "NO_MEM_ACCESS_TEST", 0) != null `KIRIMA_UVM_TEST_SEQ_SKIPS_SHARED(mem)) begin
+          
+         return;
+       end
+diff --git a/src/reg/sequences/uvm_reg_bit_bash_seq.svh b/src/reg/sequences/uvm_reg_bit_bash_seq.svh
+index c8328d1..4872cbb 100644
+--- a/src/reg/sequences/uvm_reg_bit_bash_seq.svh
++++ b/src/reg/sequences/uvm_reg_bit_bash_seq.svh
+@@ -24,7 +24,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: TEST-SEQ-SKIPS, see src/kirima/fix_test_seq_skips.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_test_seq_skips.svh"
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Bit Bashing Test Sequences
+ //------------------------------------------------------------------------------
+@@ -111,7 +111,7 @@ class uvm_reg_single_bit_bash_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_
+
+       // Registers may be accessible from multiple physical interfaces (maps)
+       rg.get_maps(maps);
+-
++      `KIRIMA_UVM_TEST_SEQ_SKIPS_UNKNOWN
+       // Bash the bits in the register via each map
+       foreach (maps[j]) begin
+         uvm_status_e status;
+diff --git a/src/reg/sequences/uvm_reg_hw_reset_seq.svh b/src/reg/sequences/uvm_reg_hw_reset_seq.svh
+index 50b143d..0a15322 100644
+--- a/src/reg/sequences/uvm_reg_hw_reset_seq.svh
++++ b/src/reg/sequences/uvm_reg_hw_reset_seq.svh
+@@ -24,7 +24,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TEST-SEQ-SKIPS, see src/kirima/fix_test_seq_skips.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_test_seq_skips.svh"
+ //
+ // class -- NODOCS -- uvm_reg_hw_reset_seq
+ // Test the hard reset values of registers
+@@ -61,7 +61,7 @@
+
+ // @uvm-ieee 1800.2-2020 auto E.1.1
+ class uvm_reg_hw_reset_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_item));
+-
++   `KIRIMA_UVM_TEST_SEQ_SKIPS_READ_MEMBERS
+    `uvm_object_utils(uvm_reg_hw_reset_seq)
+
+    // @uvm-ieee 1800.2-2020 auto E.1.2.1.1
+@@ -146,7 +146,7 @@ class uvm_reg_hw_reset_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_ite
+             end
+           end  
+           // if there are some fields to check
+-          if(fields.size() != field_check_restore.size()) begin
++          if`KIRIMA_UVM_TEST_SEQ_SKIPS_READ(fields.size() != field_check_restore.size()) begin
+             foreach(rm[midx]) begin
+               `uvm_info(get_type_name(),
+               $sformatf("Verifying reset value of register %s in map \"%s\"...",

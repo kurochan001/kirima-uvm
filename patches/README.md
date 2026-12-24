@@ -203,7 +203,27 @@ Apply [0099](0099-component-rename.patch) after 0098, which changes the same fil
 
 Apply [0100](0100-core-service-base.patch) after 0048, which changes the same file, to accept core services that implement only the methods of the standard. [Checks and results](../checks/core-service-base.md)
 
-0001 to 0100 are fix patches. Without a macro they compile the official
+Apply [0101](0101-record-counts.patch) after 0028 and 0038, which change the same files, to return the number of streams and recorders. [Checks and results](../checks/record-counts.md)
+
+Apply [0102](0102-printed-names.patch) after 0012, 0062 and 0064, which change the same files, to add two names that the standard prints. [Checks and results](../checks/printed-names.md)
+
+Apply [0103](0103-event-cb-mode.patch) after 0094, which changes the same file, to skip the disabled callbacks of an event. [Checks and results](../checks/event-cb-mode.md)
+
+Apply [0104](0104-mem-map-access.patch) after 0012, 0068, 0070, 0071 and 0081 to 0084, which change the same file, to apply the rights of the map to a memory in one address map. [Checks and results](../checks/mem-map-access.md)
+
+Apply [0105](0105-region-end.patch) after 0077 and 0092, which change the same file, to reject the first offset after a memory region. [Checks and results](../checks/region-end.md)
+
+Apply [0106](0106-predictor-status.patch) after 0017, 0088 and 0091, which change the same file, to keep the status of every bus word in the predictor. [Checks and results](../checks/predictor-status.md)
+
+Apply [0107](0107-relevant-limit.patch) after 0062, 0064 and 0102, which change the same file, to count every `wait_for_relevant` call of a time step. [Checks and results](../checks/relevant-limit.md)
+
+Apply [0108](0108-test-seq-skips.patch) after 0072, which changes the same file, to follow the standard in what the register sequences skip. [Checks and results](../checks/test-seq-skips.md)
+
+Apply [0109](0109-hdl-ancestors.patch) after 0012, 0068 to 0071, 0078 to 0085 and 0104, which change the same files, to use the default design abstraction of each ancestor block. [Checks and results](../checks/hdl-ancestors.md)
+
+Apply [0110](0110-payload-setters.patch) to unpack a generic payload through its setters. [Checks and results](../checks/payload-setters.md)
+
+0001 to 0110 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -252,7 +272,12 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_FIELD_BYTE_LANES`, `KIRIMA_UVM_FIX_EVENT_WAITERS`,
 `KIRIMA_UVM_FIX_GLOB_PLUS`, `KIRIMA_UVM_FIX_FLUSH_SETTINGS`,
 `KIRIMA_UVM_FIX_PRINTER_COLUMNS`, `KIRIMA_UVM_FIX_CONFIG_OP`,
-`KIRIMA_UVM_FIX_COMPONENT_RENAME` and `KIRIMA_UVM_FIX_CORE_SERVICE_BASE`. Pass
+`KIRIMA_UVM_FIX_COMPONENT_RENAME`, `KIRIMA_UVM_FIX_CORE_SERVICE_BASE`,
+`KIRIMA_UVM_FIX_RECORD_COUNTS`, `KIRIMA_UVM_FIX_PRINTED_NAMES`,
+`KIRIMA_UVM_FIX_EVENT_CB_MODE`, `KIRIMA_UVM_FIX_MEM_MAP_ACCESS`,
+`KIRIMA_UVM_FIX_REGION_END`, `KIRIMA_UVM_FIX_PREDICTOR_STATUS`,
+`KIRIMA_UVM_FIX_RELEVANT_LIMIT`, `KIRIMA_UVM_FIX_TEST_SEQ_SKIPS`,
+`KIRIMA_UVM_FIX_HDL_ANCESTORS` and `KIRIMA_UVM_FIX_PAYLOAD_SETTERS`. Pass
 `+define+` on the command line, or let
 [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:

@@ -1,0 +1,84 @@
+Count every wait_for_relevant call of a time step.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RELEVANT_LIMIT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0062, 0064 and 0102, which change the same file, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.3.2.21
+Tests: the test of the READ group I025
+Impact: In the fix mode, the zero-time loop error comes after the same
+number of calls at every simulation time, one call earlier than before when
+the time is not 0. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_sequencer_base.svh keeps its line count. The change notice and
+the include go on blank lines; one else is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_relevant_limit.svh b/src/kirima/fix_relevant_limit.svh
+new file mode 100644
+index 0000000..d41de5d
+--- /dev/null
++++ b/src/kirima/fix_relevant_limit.svh
+@@ -0,0 +1,31 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RELEVANT-LIMIT: the limit on wait_for_relevant at a positive time.
++//
++// IEEE 1800.2-2020 15.3.2.21 says that set_max_zero_time_wait_relevant_count
++// sets how often wait_for_relevant can be called in zero time before an
++// error. The official sequencer does not count the first call of a time step
++// unless the time is 0, so later in the simulation it allows one call more.
++//
++// In the fix mode every call counts, at time 0 and later. The official code
++// is kept unless KIRIMA_UVM_FIX_RELEVANT_LIMIT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RELEVANT_LIMIT_SVH
++`define KIRIMA_UVM_FIX_RELEVANT_LIMIT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RELEVANT_LIMIT
++`define KIRIMA_UVM_FIX_RELEVANT_LIMIT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RELEVANT_LIMIT
++`define KIRIMA_UVM_RELEVANT_LIMIT_ELSE begin
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_RELEVANT_LIMIT_ELSE else begin
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 2f22b6a..04308c9 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -58,10 +58,10 @@ endclass : uvm_sequence_process_wrapper
+ `include "kirima/fix_printed_names.svh"
+ // @uvm-ieee 1800.2-2020 auto 15.3.1
+ virtual class uvm_sequencer_base extends uvm_component;
+-
++// Modified by Kirima UVM in 2026: RELEVANT-LIMIT, see src/kirima/fix_relevant_limit.svh.
+   typedef enum {SEQ_TYPE_REQ,
+                 SEQ_TYPE_LOCK} seq_req_t; 
+-
++`include "kirima/fix_relevant_limit.svh"
+ // queue of sequences waiting for arbitration
+   protected uvm_sequence_request arb_sequence_q[$];
+
+@@ -860,7 +860,7 @@ task uvm_sequencer_base::m_wait_for_available_sequence();
+                       m_last_wait_relevant_time = $realtime ;
+                       m_wait_relevant_count = 0 ;
+                     end
+-                    else begin
++                    `KIRIMA_UVM_RELEVANT_LIMIT_ELSE
+                       m_wait_relevant_count++ ;
+                       if (m_wait_relevant_count > m_max_zero_time_wait_relevant_count) begin
+                         `uvm_fatal("SEQRELEVANTLOOP",$sformatf("Zero time loop detected, passed wait_for_relevant %0d times without time advancing",m_wait_relevant_count))

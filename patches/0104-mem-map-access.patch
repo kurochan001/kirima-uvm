@@ -1,0 +1,110 @@
+Apply the rights of the map to a memory in one address map.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_MAP_ACCESS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0012, 0068, 0070, 0071 and 0081 to 0084, which change the same
+file, and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.6.4.5 and 18.6.4.6
+Tests: the tests of the READ groups I008 and I029
+Impact: In the fix mode, get_access of a memory in one map returns the
+access restricted by the rights given to add_mem. Backdoor writes to a
+memory in a read-only map and backdoor reads of a memory in a write-only map
+give UVM_NOT_OK, as they already did for a memory in several maps; peek and
+poke still work. The predefined memory sequences follow the restriction too.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_mem.svh keeps its line count. The change notice, the include and
+the member go on blank lines; two conditions are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_map_access.svh b/src/kirima/fix_mem_map_access.svh
+new file mode 100644
+index 0000000..e9aafaf
+--- /dev/null
++++ b/src/kirima/fix_mem_map_access.svh
+@@ -0,0 +1,42 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-MAP-ACCESS: the access mode of a memory in one address map.
++//
++// IEEE 1800.2-2020 18.6.4.6 says that get_access of a memory takes the
++// restrictions of the address map into account, so a read-write memory in a
++// read-only map is "RO". The official method skips the restriction when the
++// memory is in only one map.
++//
++// In the fix mode the rights given to add_mem always count. get_rights still
++// returns "RW" for a memory in one map, as 18.6.4.5 says. read and write
++// through the backdoor imitate an access through the default map, so they
++// follow the same restriction; peek and poke do not. The official code is
++// kept unless KIRIMA_UVM_FIX_MEM_MAP_ACCESS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_MAP_ACCESS_SVH
++`define KIRIMA_UVM_FIX_MEM_MAP_ACCESS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_MAP_ACCESS
++`define KIRIMA_UVM_FIX_MEM_MAP_ACCESS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_MAP_ACCESS
++`define KIRIMA_UVM_MEM_MAP_ACCESS_SKIP(ONE_MAP) (map != null && map == uvm_reg_map::backdoor())
++`define KIRIMA_UVM_MEM_MAP_ACCESS_RIGHTS(MAP) kirima_map_rights(MAP)
++`define KIRIMA_UVM_MEM_MAP_ACCESS_MEMBERS \
++  local function string kirima_map_rights(uvm_reg_map map); \
++    uvm_reg_map_info info = map.get_mem_map_info(this); \
++    return info.rights; \
++  endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_MAP_ACCESS_SKIP(ONE_MAP) ONE_MAP
++`define KIRIMA_UVM_MEM_MAP_ACCESS_RIGHTS(MAP) get_rights(MAP)
++`define KIRIMA_UVM_MEM_MAP_ACCESS_MEMBERS
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index 7626ebd..fbe97d6 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -101,13 +101,13 @@ class uvm_mem extends uvm_object;
+                                    string        hdl_path = "");
+ // Modified by Kirima UVM in 2026: BACKDOOR-INHERIT, see src/kirima/fix_backdoor_inherit.svh.
+    `include "kirima/fix_backdoor_inherit.svh"
+-
++// Modified by Kirima UVM in 2026: MEM-MAP-ACCESS, see src/kirima/fix_mem_map_access.svh.
+    // @uvm-ieee 1800.2-2020 auto 18.6.3.3
+    extern virtual function void set_offset (uvm_reg_map    map,
+                                             uvm_reg_addr_t offset,
+                                             bit            unmapped = 0);
+-
+-
++`include "kirima/fix_mem_map_access.svh"
++   `KIRIMA_UVM_MEM_MAP_ACCESS_MEMBERS
+    /*local*/ extern virtual function void set_parent(uvm_reg_block parent);
+    /*local*/ extern function void add_map(uvm_reg_map map);
+    /*local*/ extern function void Xlock_modelX();
+@@ -782,7 +782,7 @@ endfunction
+
+ function string uvm_mem::get_access(uvm_reg_map map = null);
+    get_access = m_access;
+-   if (get_n_maps() == 1) begin
++   if (`KIRIMA_UVM_MEM_MAP_ACCESS_SKIP(get_n_maps() == 1)) begin
+      return get_access;
+    end
+
+@@ -794,7 +794,7 @@ function string uvm_mem::get_access(uvm_reg_map map = null);
+
+
+    // Is the memory restricted in this map?
+-   case (get_rights(map))
++   case (`KIRIMA_UVM_MEM_MAP_ACCESS_RIGHTS(map))
+      "RW": begin
+        // No restrictions
+

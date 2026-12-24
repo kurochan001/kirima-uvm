@@ -1,0 +1,98 @@
+Skip the disabled callbacks of an event.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_EVENT_CB_MODE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0094, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 10.7.1.2.2 and 10.1.2.2.4
+Tests: the test of the READ group I020
+Impact: In the fix mode, the trigger of an event does not call disabled
+callbacks. A disabled callback cannot stop the trigger either. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_event.svh keeps its line count. The change notice and the include
+go on blank lines; a macro precedes two calls on their lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_event.svh b/src/base/uvm_event.svh
+index b472a5e..ea471c1 100644
+--- a/src/base/uvm_event.svh
++++ b/src/base/uvm_event.svh
+@@ -23,7 +23,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: EVENT-CB-MODE, see src/kirima/fix_event_cb_mode.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_event_cb_mode.svh"
+ // Modified by Kirima UVM in 2026: EVENT-WAITERS, see src/kirima/fix_event_waiters.svh.
+ //------------------------------------------------------------------------------
+ //
+@@ -373,7 +373,7 @@ class uvm_event#(type T=uvm_object) extends uvm_event_base;
+       // if any return !0
+       foreach (cb_q[i])
+         begin
+-          skip += cb_q[i].pre_trigger(this, data);
++          `KIRIMA_UVM_EVENT_CB_MODE_ENABLED(cb_q[i]) skip += cb_q[i].pre_trigger(this, data);
+         end
+
+       if (skip==0) 
+@@ -384,7 +384,7 @@ class uvm_event#(type T=uvm_object) extends uvm_event_base;
+           ->m_event; `KIRIMA_UVM_EVENT_WAITERS_TRIGGER
+           foreach (cb_q[i])
+           begin
+-            cb_q[i].post_trigger(this, data);
++            `KIRIMA_UVM_EVENT_CB_MODE_ENABLED(cb_q[i]) cb_q[i].post_trigger(this, data);
+           end
+
+           `KIRIMA_UVM_EVENT_WAITERS_RELEASE
+diff --git a/src/kirima/fix_event_cb_mode.svh b/src/kirima/fix_event_cb_mode.svh
+new file mode 100644
+index 0000000..cb0342e
+--- /dev/null
++++ b/src/kirima/fix_event_cb_mode.svh
+@@ -0,0 +1,32 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// EVENT-CB-MODE: disabled callbacks of events.
++//
++// IEEE 1800.2-2020 10.7.1.2.2 says that callback_mode disables and enables a
++// callback. uvm_event::trigger calls pre_trigger and post_trigger of every
++// callback of the event itself, without the check that the callback macros
++// make, so a disabled callback still runs.
++//
++// In the fix mode trigger skips a callback that is disabled when its turn
++// comes. The official code is kept unless KIRIMA_UVM_FIX_EVENT_CB_MODE or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_EVENT_CB_MODE_SVH
++`define KIRIMA_UVM_FIX_EVENT_CB_MODE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_EVENT_CB_MODE
++`define KIRIMA_UVM_FIX_EVENT_CB_MODE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_EVENT_CB_MODE
++`define KIRIMA_UVM_EVENT_CB_MODE_ENABLED(CB) if (CB.callback_mode())
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_EVENT_CB_MODE_ENABLED(CB)
++`endif
++
++`endif

@@ -1,0 +1,122 @@
+Add two names that the standard prints.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PRINTED_NAMES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0012, 0062 and 0064, which change the same files, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 D.4.3 and 15.3.2.23
+Tests: the tests of the TEXT groups I023 and I042
+Impact: In the fix mode, uvm_report_db and is_auto_enabled_recording_enabled
+exist beside the names of the official release. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_report_catcher.svh and uvm_sequencer_base.svh keep their line
+counts. All additions go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_report_catcher.svh b/src/base/uvm_report_catcher.svh
+index 2ef9870..d25da04 100644
+--- a/src/base/uvm_report_catcher.svh
++++ b/src/base/uvm_report_catcher.svh
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PRINTED-NAMES, see src/kirima/fix_printed_names.svh.
+
+ `ifndef UVM_REPORT_CATCHER_SVH
+ `define UVM_REPORT_CATCHER_SVH
+@@ -43,10 +43,10 @@ typedef class uvm_report_object;
+ typedef class uvm_report_handler;
+ typedef class uvm_report_server;
+ typedef class uvm_report_catcher;
+-
++`include "kirima/fix_printed_names.svh"
+ typedef uvm_callbacks    #(uvm_report_object, uvm_report_catcher) uvm_report_cb;
+ typedef uvm_callback_iter#(uvm_report_object, uvm_report_catcher) uvm_report_cb_iter /* @uvm-ieee 1800.2-2020 auto D.4.4*/ ;
+-
++`KIRIMA_UVM_PRINTED_NAMES_REPORT_DB
+ class sev_id_struct;
+   bit sev_specified ;
+   bit id_specified ;
+diff --git a/src/kirima/fix_printed_names.svh b/src/kirima/fix_printed_names.svh
+new file mode 100644
+index 0000000..17b2f40
+--- /dev/null
++++ b/src/kirima/fix_printed_names.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PRINTED-NAMES: two names that the standard prints and the library lacks.
++//
++// IEEE 1800.2-2020 D.4.3 declares the callback type of report objects as
++// uvm_report_db, and 15.3.2.23 declares is_auto_enabled_recording_enabled for
++// the sequencer base class. The official release has them only as
++// uvm_report_cb and is_auto_item_recording_enabled, the name that 15.2.1.2.11
++// uses.
++//
++// In the fix mode the printed names exist too. The type is the same as
++// uvm_report_cb, and the method returns the result of
++// is_auto_item_recording_enabled. The official code is kept unless
++// KIRIMA_UVM_FIX_PRINTED_NAMES or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PRINTED_NAMES_SVH
++`define KIRIMA_UVM_FIX_PRINTED_NAMES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PRINTED_NAMES
++`define KIRIMA_UVM_FIX_PRINTED_NAMES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PRINTED_NAMES
++`define KIRIMA_UVM_PRINTED_NAMES_REPORT_DB typedef uvm_report_cb uvm_report_db;
++`define KIRIMA_UVM_PRINTED_NAMES_AUTO_RECORDING \
++  virtual function bit is_auto_enabled_recording_enabled(); \
++    return is_auto_item_recording_enabled(); \
++  endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PRINTED_NAMES_REPORT_DB
++`define KIRIMA_UVM_PRINTED_NAMES_AUTO_RECORDING
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 3f3d0d5..2f22b6a 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -46,7 +46,7 @@ class uvm_sequence_process_wrapper;
+     process pid;
+     uvm_sequence_base seq;
+ endclass : uvm_sequence_process_wrapper
+-
++// Modified by Kirima UVM in 2026: PRINTED-NAMES, see src/kirima/fix_printed_names.svh.
+ //------------------------------------------------------------------------------
+ //
+ // CLASS: uvm_sequencer_base
+@@ -55,7 +55,7 @@ endclass : uvm_sequence_process_wrapper
+ // in 1800.2.  
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_printed_names.svh"
+ // @uvm-ieee 1800.2-2020 auto 15.3.1
+ virtual class uvm_sequencer_base extends uvm_component;
+
+@@ -422,7 +422,7 @@ virtual class uvm_sequencer_base extends uvm_component;
+   virtual function bit is_auto_item_recording_enabled();
+     return m_auto_item_recording;
+   endfunction
+-
++  `KIRIMA_UVM_PRINTED_NAMES_AUTO_RECORDING
+   static uvm_sequencer_base all_sequencer_insts[int unsigned];
+ endclass
+

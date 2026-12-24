@@ -1,0 +1,174 @@
+Use the default design abstraction of each ancestor block.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HDL_ANCESTORS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0012, 0068 to 0071, 0078 to 0085 and 0104, which change the same
+files, and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.6.9, 18.6.7.9, 18.3.4.5 and 18.1.6.9
+Tests: the tests of the READ group I032 and of the HDL-API group L003 that
+is still open
+Impact: In the fix mode, a full HDL path without a kind is built from the
+default abstraction of each ancestor. This changes paths, and backdoor
+accesses that use them, only if a block and its parent have different
+defaults. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_reg.svh, uvm_mem.svh and uvm_reg_block.svh keep their line
+counts. The change notices, the includes and the declarations go on blank
+lines, and the argument is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_hdl_ancestors.svh b/src/kirima/fix_hdl_ancestors.svh
+new file mode 100644
+index 0000000..9e90533
+--- /dev/null
++++ b/src/kirima/fix_hdl_ancestors.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HDL-ANCESTORS: the default design abstraction of each ancestor.
++//
++// IEEE 1800.2-2020 18.4.6.9 and 18.6.7.9 say that, if no design abstraction
++// is specified, the default abstraction of each ancestor block gives its part
++// of the full HDL path of a register or a memory. The official methods take
++// the default of the nearest parent and use it for all ancestors.
++//
++// In the fix mode get_full_hdl_path of registers, memories and blocks passes
++// the omitted kind on to the parent block, so each block uses its own
++// default. A register file still uses one kind for all its ancestors, as
++// 18.3.4.5 says, and so does a register in it. A kind that the caller gives
++// is used everywhere, as before. The official code is kept unless
++// KIRIMA_UVM_FIX_HDL_ANCESTORS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_HDL_ANCESTORS_SVH
++`define KIRIMA_UVM_FIX_HDL_ANCESTORS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HDL_ANCESTORS
++`define KIRIMA_UVM_FIX_HDL_ANCESTORS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HDL_ANCESTORS
++`define KIRIMA_UVM_HDL_ANCESTORS_DECL string kirima_kind = kind;
++`define KIRIMA_UVM_HDL_ANCESTORS_KIND(KIND) kirima_kind
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HDL_ANCESTORS_DECL
++`define KIRIMA_UVM_HDL_ANCESTORS_KIND(KIND) KIND
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index fbe97d6..fcef973 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -113,8 +113,8 @@ class uvm_mem extends uvm_object;
+    /*local*/ extern function void Xlock_modelX();
+    /*local*/ extern function void Xadd_vregX(uvm_vreg vreg);
+    /*local*/ extern function void Xdelete_vregX(uvm_vreg vreg);
+-
+-
++// Modified by Kirima UVM in 2026: HDL-ANCESTORS, see src/kirima/fix_hdl_ancestors.svh.
++`include "kirima/fix_hdl_ancestors.svh"
+    // variable -- NODOCS -- mam
+    //
+    // Memory allocation manager
+@@ -2091,7 +2091,7 @@ endfunction
+ function void uvm_mem::get_full_hdl_path(ref uvm_hdl_path_concat paths[$],
+                                          input string kind = "",
+                                          input string separator = ".");
+-
++   `KIRIMA_UVM_HDL_ANCESTORS_DECL
+    if (kind == "") begin
+
+      kind = m_parent.get_default_hdl_path();
+@@ -2108,7 +2108,7 @@ function void uvm_mem::get_full_hdl_path(ref uvm_hdl_path_concat paths[$],
+      uvm_queue #(uvm_hdl_path_concat) hdl_paths = m_hdl_paths_pool.get(kind);
+      string parent_paths[$];
+
+-     m_parent.get_full_hdl_path(parent_paths, kind, separator);
++     m_parent.get_full_hdl_path(parent_paths, `KIRIMA_UVM_HDL_ANCESTORS_KIND(kind), separator);
+
+      for (int i=0; i<hdl_paths.size();i++) begin
+        uvm_hdl_path_concat hdl_concat = hdl_paths.get(i);
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 7e6d4a3..31e3fe8 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -65,7 +65,7 @@ class uvm_reg_err_service extends uvm_object ;
+       if (inst == null) begin
+         inst = uvm_reg_err_service::type_id::create("uvm_inst");
+       end
+-
++// Modified by Kirima UVM in 2026: HDL-ANCESTORS, see src/kirima/fix_hdl_ancestors.svh.
+       return inst ;
+    endfunction
+ // Modified by Kirima UVM in 2026: BACKDOOR-READ-PREDICT, see src/kirima/fix_backdoor_read_predict.svh.
+@@ -77,7 +77,7 @@ class uvm_reg_err_service extends uvm_object ;
+    static function void set(uvm_reg_err_service es) ;
+       inst = es ;
+    endfunction
+-
++`include "kirima/fix_hdl_ancestors.svh"
+    function new (string name="");
+       super.new(name);
+    endfunction
+@@ -1059,7 +1059,7 @@ endfunction
+ function void uvm_reg::get_full_hdl_path(ref uvm_hdl_path_concat paths[$],
+                                          input string kind = "",
+                                          input string separator = ".");
+-
++   `KIRIMA_UVM_HDL_ANCESTORS_DECL
+    if (kind == "") begin
+      if (m_regfile_parent != null) begin
+
+@@ -1090,7 +1090,7 @@ function void uvm_reg::get_full_hdl_path(ref uvm_hdl_path_concat paths[$],
+
+      else begin
+
+-       m_parent.get_full_hdl_path(parent_paths, kind, separator);
++       m_parent.get_full_hdl_path(parent_paths, `KIRIMA_UVM_HDL_ANCESTORS_KIND(kind), separator);
+      end
+
+
+diff --git a/src/reg/uvm_reg_block.svh b/src/reg/uvm_reg_block.svh
+index e5eb946..65df629 100644
+--- a/src/reg/uvm_reg_block.svh
++++ b/src/reg/uvm_reg_block.svh
+@@ -43,9 +43,9 @@ class uvm_reg_block extends uvm_object;
+ // Modified by Kirima UVM in 2026: HDL-DEFAULT-INHERIT, see src/kirima/fix_hdl_default_inherit.svh.
+    `uvm_object_utils(uvm_reg_block)
+    `include "kirima/fix_hdl_default_inherit.svh"
+-
++// Modified by Kirima UVM in 2026: HDL-ANCESTORS, see src/kirima/fix_hdl_ancestors.svh.
+    local uvm_reg_block  parent;
+-
++`include "kirima/fix_hdl_ancestors.svh"
+    local static bit     m_roots[uvm_reg_block];
+    local static int unsigned m_root_names[string];
+
+@@ -2496,7 +2496,7 @@ endfunction
+ function void uvm_reg_block::get_full_hdl_path(ref string paths[$],
+                                                input string kind = "",
+                                                string separator = ".");
+-
++   `KIRIMA_UVM_HDL_ANCESTORS_DECL
+    if (kind == "") begin
+
+      kind = get_default_hdl_path();
+@@ -2524,7 +2524,7 @@ function void uvm_reg_block::get_full_hdl_path(ref string paths[$],
+
+      if (parent != null) begin
+
+-       parent.get_full_hdl_path(parent_paths, kind, separator);
++       parent.get_full_hdl_path(parent_paths, `KIRIMA_UVM_HDL_ANCESTORS_KIND(kind), separator);
+      end
+
+

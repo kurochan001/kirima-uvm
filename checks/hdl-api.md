@@ -37,7 +37,7 @@ array, which also differs from the expectation on the official release and is
 in the interpretation group READ I032. When the kind is omitted, the official
 `uvm_reg::get_full_hdl_path` takes the default kind of the register's parent
 and passes it to every ancestor. The test expects each ancestor block to use
-its own default kind. We leave this test to the decision on READ I032.
+its own default kind. [HDL-ANCESTORS](hdl-ancestors.md) fixed this later.
 
 [`hdl_api_controls.sv`](hdl_api_controls.sv) uses the constructor with a name,
 `set_slices` and `get_slices` when it is built without a define, and the

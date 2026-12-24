@@ -225,7 +225,7 @@ set order and rerun all three tasks after each one.
 M3 began with the 27 API cases. [0009](../checks/seq-api.md) and
 [0010](../checks/hdl-api.md) add the missing accessors. kirimasim cannot
 elaborate the sequence library, so the SEQ-API tests were checked with
-Verilator, and one HDL-API test now waits for the decision on READ I032. Of
+Verilator, and one HDL-API test waited for 0109, which decided READ I032. Of
 the build cases, [0011](../checks/active-policy.md) and
 [0012](../checks/decls.md) fixed the 15 cases that only need declarations of
 the standard. [0013](../checks/abstract.md) to
@@ -309,6 +309,15 @@ columns of tree and line printers, the operations of the automatic
 configuration, new names for components, and core services with only the methods
 of the standard. We took the decisions that some of them were waiting for in
 favor of the standard, and kept what the library itself relies on.
+[0101](../checks/record-counts.md) to [0110](../checks/payload-setters.md) fixed
+17 cases of READ, TEXT and HDL-API: the number of streams and recorders, two
+names that the standard prints, disabled callbacks of events, the access of a
+memory in one address map, the first offset after a memory region, failed words
+of a wide register, the limit on `wait_for_relevant`, what the register
+sequences skip, the default design abstractions of ancestor blocks, and the
+setters of an unpacked payload. They follow the reading that the text of the
+standard supports. Fixes that would cost another test its match are left out, as
+the acceptance criteria require.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
