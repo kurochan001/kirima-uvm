@@ -2,8 +2,8 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** Next come the C1 decisions and the remaining M2 tasks.
-In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. In M0 the official release and an
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** Next come the C1 decisions and M3.
+In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [ENDIAN](checks/endian.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. This completes M2: every test of the seven tasks has a result, and one FIFO test is deferred with its reason. In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
@@ -73,7 +73,7 @@ the 12 cases in the `FIFO` task share one note group.
 | P1 | `ABORT` | 1 | 1 | [Fixed](checks/abort.md). Traced child, parent, callback and final state under F.7.3.2 and counted the summaries. |
 | P1 | `FIFO` | 12 | 1 | [Fixed](checks/fifo.md) in 11 cases. Checked construction, `build()`, writes, updates and mirrors against a DUT queue. The twelfth creates a component in the run phase and stops at `ILLCRT`; deferred to test review. |
 | P1 | `MAP` | 17 | 2 | [Fixed](checks/map.md). Checked the effective width, the translation and the bus operations of child maps narrower and wider than the root. |
-| P1 | `ENDIAN` | 12 | 3 | Compare 48/64-bit split register and memory transfers in both byte orders. Check each beat's order, address and data. |
+| P1 | `ENDIAN` | 12 | 3 | [Fixed](checks/endian.md). Checked the data, addresses and read order of split, wide and field accesses in both byte orders. |
 | P1 | `EXCLUDE` | 1 | 1 | [Fixed](checks/exclude.md). Counted register and memory accesses and `reset_blk` calls under each exclusion. |
 | P1 | `VIRTUAL` | 1 | 1 | [Fixed](checks/virtual.md). Direct construction no longer compiles in the fix mode; subclasses and factory overrides still work. |
 | P2 | `SEQ-API` | 14 | 1 | Verify `uvm_sequence_library` selection, random count bounds and executed count through the specified API and behavior. |
@@ -89,6 +89,10 @@ the 12 cases in the `FIFO` task share one note group.
 | R | `READ` | 53 | 34 | Pair competing readings with discriminating examples. Start with output arguments on failed `try_get` and `try_peek`. |
 | R | `TEXT` | 11 | 9 | Compare conflicting declarations, prose and uses. Record which side follows the printed form. |
 | | Total | 381 | 207 | One assignment per test |
+
+### Findings outside the index
+
+- [ ] On a byte-addressed map with a bus wider than one byte, an individual field access adds the number of skipped bus words to the register address in address units, so a field in the second word of a 64-bit register on a 4-byte bus goes to `'h21` instead of `'h24`. Found by the [ENDIAN controls](checks/endian.md#limits); no suite test covers it.
 
 ### Working through a case
 

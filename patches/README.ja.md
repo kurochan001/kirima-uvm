@@ -17,8 +17,10 @@
 
 [0007](0007-map-effective-width.patch) は 0006 の後に適用します。`uvm_reg_map` の実効バス幅とアドレス変換を修正します。[検査手順と結果](../checks/map.ja.md)
 
-0001 から 0007 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP` のいずれかを定義します。
+[0008](0008-big-endian-data.patch) は 0007 の後に適用します。ビッグエンディアンのバスのデータを値の順のまま渡し、読み出しをアドレスの順で組み立てます。64ビットのビッグエンディアンのバスで公式版のデータを反転していたアダプタは、修正モードでは異なるデータを受け取ります。[検査手順と結果](../checks/endian.ja.md)
+
+0001 から 0008 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

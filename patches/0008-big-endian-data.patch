@@ -1,0 +1,199 @@
+Keep big-endian data in value order and assemble reads by address.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ENDIAN, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0002 and 0007, which
+change the same file
+Clauses: IEEE 1800.2-2020 17.2.2.4 and 19.1.2
+Tests: the 12 tests of the ENDIAN task; the 4 u19 big-endian wide64 tests of
+the READ task (group I003) and one RAL test (group L127) also pass
+Impact: In the fix mode, uvm_reg_map no longer reverses the bytes of the data
+of each bus operation on a big-endian map: the data is the portion of the
+value transferred in that cycle, and on a bus as wide as the value it is the
+value itself. The official release reverses the whole 64-bit word, so a
+narrower operation carries zeros, and an adapter for a 64-bit big-endian bus
+receives the bytes reversed. Such an adapter sees different data in the fix
+mode. When an order policy reorders the operations, a read is assembled in
+the order of the addresses instead of the new order. An individual field
+access on a big-endian map counts its bus words from the lowest address.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_map.svh keeps its line count. The change notice of 0007 now
+names both tasks, the include and three statements go on blank lines, and the
+other changes are macro calls on official lines.
+Upstream: No report linked.
+Remove when the official release passes the ENDIAN tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_endian.svh b/src/kirima/fix_endian.svh
+new file mode 100644
+index 0000000..a334abb
+--- /dev/null
++++ b/src/kirima/fix_endian.svh
+@@ -0,0 +1,84 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ENDIAN, IEEE 1800.2-2020 17.2.2.4 and 19.1.2: on a big-endian map the most
++// significant bytes go to the lowest addresses. The data of each bus operation
++// is the portion of the value transferred in that cycle, and the adapter
++// accounts for the endianness of the bus.
++//
++// The official release reverses the bytes of the whole 64-bit data word of
++// each operation on a big-endian map, so an operation narrower than 64 bits
++// carries zeros. When an order policy reorders the operations of a read, it
++// assembles the value in the new order. An individual field access counts the
++// bus words of the field from the least significant end, which on a big-endian
++// map is the highest address.
++//
++// In the fix mode the data is not reversed, a read is assembled in the order
++// of the addresses, and a field access on a big-endian map counts its bus
++// words from the lowest address. The official code is kept unless
++// KIRIMA_UVM_FIX_ENDIAN or KIRIMA_UVM_FIX_ALL is set. The macros expand
++// inside uvm_reg_map.
++
++`ifndef KIRIMA_UVM_FIX_ENDIAN_SVH
++`define KIRIMA_UVM_FIX_ENDIAN_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ENDIAN
++`define KIRIMA_UVM_FIX_ENDIAN
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ENDIAN
++// Puts the operations of one access back in the order they were made, after an
++// order policy has reordered and run them. unordered and ordered hold the
++// operations before and after the policy. The order is kept when the policy
++// changed or dropped an operation.
++function automatic void kirima_uvm_endian_restore_order(ref uvm_reg_bus_op accesses[$],
++                                                        input uvm_reg_bus_op unordered[$],
++                                                        input uvm_reg_bus_op ordered[$]);
++  uvm_reg_bus_op restored[$];
++  bit used[];
++  if (unordered.size() != accesses.size() || ordered.size() != accesses.size()) return;
++  used = new[ordered.size()];
++  foreach (unordered[j]) begin
++    int found;
++    found = -1;
++    foreach (ordered[i])
++      if (found < 0 && !used[i] && ordered[i].kind == unordered[j].kind &&
++          ordered[i].addr == unordered[j].addr && ordered[i].data === unordered[j].data &&
++          ordered[i].n_bits == unordered[j].n_bits && ordered[i].byte_en == unordered[j].byte_en)
++        found = i;
++    if (found < 0) return;
++    used[found] = 1;
++    restored.push_back(accesses[found]);
++  end
++  accesses = restored;
++endfunction
++// Whether the data of an operation is byte-reversed.
++`define KIRIMA_UVM_ENDIAN_SWAP(endian) 1'b0
++// In the declarations of perform_accesses.
++`define KIRIMA_UVM_ENDIAN_ORDER_DECLS uvm_reg_bus_op kirima_unordered[$], kirima_ordered[$];
++// Before the order policy is applied.
++`define KIRIMA_UVM_ENDIAN_ORDER_SAVE(accesses) kirima_unordered = accesses;
++// After the order policy is applied.
++`define KIRIMA_UVM_ENDIAN_ORDER_KEEP(accesses) kirima_ordered = accesses;
++// After the operations have run.
++`define KIRIMA_UVM_ENDIAN_ORDER_RESTORE(accesses) \
++  kirima_uvm_endian_restore_order(accesses, kirima_unordered, kirima_ordered);
++// The bus words to skip before a field, counted from the lowest address.
++`define KIRIMA_UVM_ENDIAN_FIELD_SKIP(f, skip) \
++  ((get_endian(UVM_HIER) == UVM_BIG_ENDIAN) ? \
++   ceil((f).get_parent().get_n_bytes(), get_n_bytes()) - (skip) - \
++   ceil(ceil((f).get_n_bits(), 8), get_n_bytes()) : (skip))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ENDIAN_SWAP(endian) ((endian) == UVM_BIG_ENDIAN)
++`define KIRIMA_UVM_ENDIAN_ORDER_DECLS
++`define KIRIMA_UVM_ENDIAN_ORDER_SAVE(accesses)
++`define KIRIMA_UVM_ENDIAN_ORDER_KEEP(accesses)
++`define KIRIMA_UVM_ENDIAN_ORDER_RESTORE(accesses)
++`define KIRIMA_UVM_ENDIAN_FIELD_SKIP(f, skip) skip
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index 97b8730..2d61434 100644
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -34,7 +34,7 @@
+ // $File:     src/reg/uvm_reg_map.svh $
+ // $Rev:      2026-08-10 12:49:20 -0700 $
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+-// Modified by Kirima UVM in 2026: MAP, see src/kirima/fix_map.svh.
++// Modified by Kirima UVM in 2026: MAP and ENDIAN, see src/kirima/fix_*.svh.
+ //----------------------------------------------------------------------
+ `include "kirima/fix_map.svh"
+ // Class -- NODOCS -- uvm_reg_transaction_order_policy
+@@ -51,7 +51,7 @@ class uvm_reg_map_info;
+   // has not been locked accidently and the maps have not been computed before)
+   bit                    is_initialized;
+ endclass
+-
++`include "kirima/fix_endian.svh"
+
+ // Class -- NODOCS -- uvm_reg_transaction_order_policy
+ virtual class uvm_reg_transaction_order_policy extends uvm_object;
+@@ -1928,7 +1928,7 @@ task uvm_reg_map::perform_accesses(ref uvm_reg_bus_op    accesses[$],
+         input uvm_reg_item rw,
+         input uvm_reg_adapter adapter,
+         input  uvm_sequencer_base sequencer);
+-
++    `KIRIMA_UVM_ENDIAN_ORDER_DECLS
+     string op;
+     uvm_reg_data_logic_t data;
+         uvm_endianness_e endian;
+@@ -1938,10 +1938,10 @@ task uvm_reg_map::perform_accesses(ref uvm_reg_bus_op    accesses[$],
+
+         // if set utilize the order policy
+     if(policy!=null) begin
+-
++      `KIRIMA_UVM_ENDIAN_ORDER_SAVE(accesses)
+       policy.order(accesses);
+     end
+-
++    `KIRIMA_UVM_ENDIAN_ORDER_KEEP(accesses)
+
+     // perform accesses
+     foreach(accesses[i]) begin
+@@ -1951,7 +1951,7 @@ task uvm_reg_map::perform_accesses(ref uvm_reg_bus_op    accesses[$],
+       uvm_reg_map rw_map;
+       uvm_status_e rw_status;
+
+-      if ((rw_access.kind == UVM_WRITE) && (endian == UVM_BIG_ENDIAN)) begin
++      if ((rw_access.kind == UVM_WRITE) && `KIRIMA_UVM_ENDIAN_SWAP(endian)) begin
+         { >> { rw_access.data }} = { << byte { rw_access.data}};
+       end
+
+@@ -1993,7 +1993,7 @@ task uvm_reg_map::perform_accesses(ref uvm_reg_bus_op    accesses[$],
+         adapter.bus2reg(bus_req,rw_access);
+       end
+
+-      if ((rw_access.kind == UVM_READ) && (endian == UVM_BIG_ENDIAN)) begin
++      if ((rw_access.kind == UVM_READ) && `KIRIMA_UVM_ENDIAN_SWAP(endian)) begin
+         { >> { rw_access.data }} = { << byte { rw_access.data}};
+       end
+
+@@ -2037,7 +2037,7 @@ task uvm_reg_map::perform_accesses(ref uvm_reg_bus_op    accesses[$],
+
+       accesses[i]=rw_access;
+     end
+-endtask
++`KIRIMA_UVM_ENDIAN_ORDER_RESTORE(accesses) endtask
+
+ // do_bus_read
+
+@@ -2088,7 +2088,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+         $cast(f,rw.get_element());
+
+         // adjust adr bit skipped bytes; still need to shift data by byte fractions (lsb)
+-        void'(get_physical_addresses_to_map(m_regs_info[f.get_parent()].offset+skip,0,ceil(f.get_n_bits(),8),adr,null,byte_offset));
++        void'(get_physical_addresses_to_map(m_regs_info[f.get_parent()].offset+`KIRIMA_UVM_ENDIAN_FIELD_SKIP(f, skip),0,ceil(f.get_n_bits(),8),adr,null,byte_offset));
+         num_stream_bytes =ceil(f.get_n_bits(),8);
+         n_bytes=get_n_bytes(UVM_NO_HIER);
+         bytes_per_value=ceil(f.get_n_bits(),8);

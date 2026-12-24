@@ -17,11 +17,13 @@ Apply [0006](0006-access-seq-block-exclusion.patch) after 0005 to make `uvm_reg_
 
 Apply [0007](0007-map-effective-width.patch) after 0006 to correct the effective bus width and the address translation of `uvm_reg_map`. [Checks and results](../checks/map.md)
 
-0001 to 0007 are fix patches. Without a macro they compile the official
+Apply [0008](0008-big-endian-data.patch) after 0007 to keep big-endian bus data in value order and assemble reads in address order. An adapter that reversed the official data on a 64-bit big-endian bus receives different data in the fix mode. [Checks and results](../checks/endian.md)
+
+0001 to 0008 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
-`KIRIMA_UVM_FIX_EXCLUDE` and `KIRIMA_UVM_FIX_MAP`. Pass `+define+` on
+`KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP` and `KIRIMA_UVM_FIX_ENDIAN`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

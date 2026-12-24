@@ -148,7 +148,7 @@ done
 cd "$KIRIMA_UVM"
 python3 tools/full_output_uvm.py capture "$SUITE" --lock "$SUITE/out/2020.3.2-m7compat.lock" -- \
   --simulator kirimasim --kirimasim "$KIRIMASIM" --output "$SUITE/out/cap-m7compat" -j 4
-python3 tools/full_output_uvm.py compare "$SUITE/out/cap-a" "$SUITE/out/cap-m7compat"
+python3 tools/full_output_uvm.py compare --expect-count 2729 "$SUITE/out/cap-a" "$SUITE/out/cap-m7compat"
 python3 tools/compare_runs.py --identical --expect-count 2829 "$SUITE/out/a.json" "$SUITE/out/m7compat.json"
 expect=()
 for id in $(awk -F, '($1 == "MAP" || $1 == "FIFO") && $3 !~ /external_predictor/ {print $3}' docs/failures.csv) \

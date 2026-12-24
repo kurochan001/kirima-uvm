@@ -2,8 +2,8 @@
 
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
-**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** 次は C1 の方針決めと、M2 の残りの項目です。
-修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
+**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** 次は C1 の方針決めと M3 です。
+修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`ENDIAN`](checks/endian.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。これで M2 は完了です。7課題のすべてのテストに結果があり、FIFO の1件は理由を付けて保留しました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。下の図は修正モードの段階です。
 
 ![M0 で入力を照合し、M1 から M3 で順に1件、45件、262件を調査。並行調査の73件を含めて M4 で全件を再測定する。](docs/diagrams/roadmap.ja.svg)
@@ -71,7 +71,7 @@
 | P1 | `ABORT` | 1 | 1 | [修正済み](checks/abort.ja.md)。F.7.3.2 の終了処理で、子、親、コールバック、終了状態の順序と要約の回数を記録。 |
 | P1 | `FIFO` | 12 | 1 | 11件を[修正済み](checks/fifo.ja.md)。生成、`build()`、書き込み、更新、ミラーを DUT のキューと照合。残る1件は run フェーズでコンポーネントを生成して `ILLCRT` で止まるため、テストの見直しに回す。 |
 | P1 | `MAP` | 17 | 2 | [修正済み](checks/map.ja.md)。ルートより狭い子マップと広い子マップで、実効幅、変換、バス操作を確認。 |
-| P1 | `ENDIAN` | 12 | 3 | レジスタとメモリで 48/64 ビットの分割転送を調べる。各転送の順序・アドレス・データを逆エンディアンと比較する。 |
+| P1 | `ENDIAN` | 12 | 3 | [修正済み](checks/endian.ja.md)。分割、全幅、フィールドのアクセスで、データ、アドレス、読み出しの順序を両方のバイト順で確認。 |
 | P1 | `EXCLUDE` | 1 | 1 | [修正済み](checks/exclude.ja.md)。除外の種類ごとに、レジスタとメモリへのアクセスと `reset_blk` の呼び出しを数えた。 |
 | P1 | `VIRTUAL` | 1 | 1 | [修正済み](checks/virtual.ja.md)。修正モードでは直接生成がコンパイルエラーになり、派生クラスとファクトリの上書きは使えることを確認。 |
 | P2 | `SEQ-API` | 14 | 1 | `uvm_sequence_library` の選択モード、乱数の上下限、実行数の API を照合し、値の反映まで試す。 |
@@ -87,6 +87,10 @@
 | R | `READ` | 53 | 34 | 二つの読み方と判別できる例を並べる。まず `try_get`、`try_peek` 失敗時の出力引数を調べる。 |
 | R | `TEXT` | 11 | 9 | 宣言・本文・使用例が矛盾する箇所を照合し、どちらが印刷どおりに読んだかを残す。 |
 | | 合計 | 381 | 207 | 各テストの担当は1つ |
+
+### 索引にない発見
+
+- [ ] 1バイトより広いバスを持つバイトアドレスのマップで、フィールド単位のアクセスは、飛ばすバス語の数をそのままアドレス単位でレジスタのアドレスに足します。4バイトのバス上の64ビットのレジスタで2番目の語にあるフィールドは、`'h24` ではなく `'h21` に行きます。[ENDIAN の対照](checks/endian.ja.md#限界)で見つけたもので、スイートにはこれを確かめるテストがありません。
 
 ### 1件ずつ進める手順
 
