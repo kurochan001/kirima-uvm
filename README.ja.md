@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [性能評価](docs/performance.ja.md)
+[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [性能評価](docs/performance.ja.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -10,6 +10,9 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とし、同じソースから二つのモードを作ります。
 互換モードは公式版と同じ動作のまま速くする版、修正モードは規格に合わせる修正を加えた版です。
+
+**M2 の FIFO、MAP、EXCLUDE、VIRTUAL を修正しました。** 修正モードでは、パッチ 0004 から 0007 でさらに36件が期待値と一致しました。0001 から 0007 までの互換モードのビルドは、全件で判定、理由、出力全体が引き続き公式版と一致しました（[結果](checks/map.ja.md#全件比較)）。
+[0004](checks/fifo.ja.md) は `uvm_reg_fifo` を `new` の直後から使えるようにし、[0005](checks/virtual.ja.md) は `uvm_reg_mem_built_in_seq` を抽象クラスにします。[0006](checks/exclude.ja.md) は複合アクセスシーケンスでブロックの除外を守り、[0007](checks/map.ja.md) は入れ子のマップの実効バス幅とアドレス変換を修正します。
 
 **C0 を終え、M2 の ABORT を修正しました。** 互換モードのビルドは、全件で判定、理由、標準出力の全体が公式版と一致しました（[C0 の検査](checks/compat.ja.md)）。
 [パッチ 0003](patches/0003-run-test-abort-order.patch) は、run_test コールバックの `pre_abort` を、F.7.3.2 の順序どおりコンポーネントのフックの後に呼びます（[検査](checks/abort.ja.md)）。
@@ -56,7 +59,7 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 互換モードでは、判定だけでなく、標準出力の全体、乱数の結果、実行順まで公式版と同じであることを確かめます。
 入力だけで出力が決まる関数を速くするときは、公式版の関数と同じ出力になることをフォーマル検証で確かめます。
 修正モードでは、根拠となる条項と利用者への影響を明記し、修正ごとにマクロで有効にできるようにします。
-[0001](patches/0001-field-op-flags.patch)、[0002](patches/0002-field-write-mask.patch)、[0003](patches/0003-run-test-abort-order.patch) は修正パッチです。
+[0001](patches/0001-field-op-flags.patch) から [0007](patches/0007-map-effective-width.patch) は修正パッチです。
 マクロがなければ公式版のコードがコンパイルされます。[モードの選び方](patches/README.ja.md)と [C0 の検査](checks/compat.ja.md)を見てください。
 
 高速化は、移植可能な SystemVerilog で改善し、複数のシミュレータで効果を確かめます。

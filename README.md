@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [Performance](docs/performance.md)
+[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [Performance](docs/performance.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -13,6 +13,9 @@ Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloa
 We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
+
+**M2 FIFO, MAP, EXCLUDE and VIRTUAL fixed.** Patches 0004 to 0007 make 36 more tests match in the fix mode, and the compatible-mode build of 0001 to 0007 still matches the official release in verdicts, reasons and the whole output on the full suite ([results](checks/map.md#full-suite)).
+[0004](checks/fifo.md) makes `uvm_reg_fifo` work after `new`, [0005](checks/virtual.md) makes `uvm_reg_mem_built_in_seq` abstract, [0006](checks/exclude.md) honors block exclusion in the combined access sequence, and [0007](checks/map.md) corrects the effective bus width and address translation of nested maps.
 
 **C0 complete and M2 ABORT fixed.** A compatible-mode build matched the official release in verdicts, reasons and the whole standard output on the full suite ([C0 checks](checks/compat.md)).
 [Patch 0003](patches/0003-run-test-abort-order.patch) calls the run-test `pre_abort` callbacks after the component hooks, in the order of F.7.3.2 ([checks](checks/abort.md)).
@@ -62,9 +65,8 @@ output, random results and execution order match the official release. When
 we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
-macro. [0001](patches/0001-field-op-flags.patch),
-[0002](patches/0002-field-write-mask.patch) and
-[0003](patches/0003-run-test-abort-order.patch) are fix patches. Without a macro
+macro. [0001](patches/0001-field-op-flags.patch) to
+[0007](patches/0007-map-effective-width.patch) are fix patches. Without a macro
 they compile the official code; see [how to select the mode](patches/README.md)
 and [the C0 checks](checks/compat.md).
 

@@ -3,7 +3,7 @@
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
 **We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). [C0](checks/compat.md), which both modes need, is complete: the compatible-mode build matched the official release in verdicts, reasons and the whole output.** Next come the C1 decisions and the remaining M2 tasks.
-In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md) and [ABORT](checks/abort.md) are fixed. In M0 the official release and an
+In the fix mode, [M1 is complete](checks/README.md#full-suite), and M2 [MASK](checks/mask.md), [ABORT](checks/abort.md), [FIFO](checks/fifo.md), [MAP](checks/map.md), [EXCLUDE](checks/exclude.md) and [VIRTUAL](checks/virtual.md) are fixed. In M0 the official release and an
 unmodified copy gave the same result on all 2,829 tests.
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
@@ -71,11 +71,11 @@ the 12 cases in the `FIFO` task share one note group.
 | P0 | `FLAGS` | 1 | 1 | Test a minimal change to the 5.7.2.2 combined flag check. Verify error counts and object reuse. |
 | P1 | `MASK` | 1 | 1 | [Fixed](checks/mask.md). Checked the write mask, DUT value and mirror independently. |
 | P1 | `ABORT` | 1 | 1 | [Fixed](checks/abort.md). Traced child, parent, callback and final state under F.7.3.2 and counted the summaries. |
-| P1 | `FIFO` | 12 | 1 | Exercise a newly constructed `uvm_reg_fifo`. Check for duplicate registration when existing code calls `build()`. |
-| P1 | `MAP` | 17 | 2 | Check the return value and address array of `get_physical_addresses` for nested maps, nonzero indices and word addressing. |
+| P1 | `FIFO` | 12 | 1 | [Fixed](checks/fifo.md) in 11 cases. Checked construction, `build()`, writes, updates and mirrors against a DUT queue. The twelfth creates a component in the run phase and stops at `ILLCRT`; deferred to test review. |
+| P1 | `MAP` | 17 | 2 | [Fixed](checks/map.md). Checked the effective width, the translation and the bus operations of child maps narrower and wider than the root. |
 | P1 | `ENDIAN` | 12 | 3 | Compare 48/64-bit split register and memory transfers in both byte orders. Check each beat's order, address and data. |
-| P1 | `EXCLUDE` | 1 | 1 | Compare standalone and combined sequences under E.3.3 block exclusions. Count both register and memory accesses. |
-| P1 | `VIRTUAL` | 1 | 1 | Require rejection of direct construction for the E.8.1 reason and successful use of a concrete subclass. |
+| P1 | `EXCLUDE` | 1 | 1 | [Fixed](checks/exclude.md). Counted register and memory accesses and `reset_blk` calls under each exclusion. |
+| P1 | `VIRTUAL` | 1 | 1 | [Fixed](checks/virtual.md). Direct construction no longer compiles in the fix mode; subclasses and factory overrides still work. |
 | P2 | `SEQ-API` | 14 | 1 | Verify `uvm_sequence_library` selection, random count bounds and executed count through the specified API and behavior. |
 | P2 | `HDL-API` | 13 | 1 | Check named construction, `set_slices` and `get_slices` on `uvm_hdl_path_concat`. Test replacement, append and existing calls. |
 | P2 | `BUILD` | 38 | 17 | Start with seven recording macro argument cases. Separate declaration, type and expansion issues and check output after the build. |

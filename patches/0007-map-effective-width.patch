@@ -1,0 +1,201 @@
+Use the narrowest bus width in address translation and return it.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MAP, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0002, which changes
+the same file
+Clauses: IEEE 1800.2-2020 18.2.4.5 and 18.2.4.16
+Tests: the 17 u18 tests of the MAP task; two RAL tests on the effective width
+(groups L125 and L128) also pass
+Impact: In the fix mode, uvm_reg_map::get_n_bytes(UVM_HIER) returns the
+narrowest bus width on the path to the root map, also for a map without
+registers. get_physical_addresses splits a transfer by that width of the map
+it starts from and returns the width instead of 0. Without a memory handle,
+an index moves by n_bytes when n_bytes is at least one address unit, and by
+one unit otherwise; a child map no longer dereferences the null handle. Bus
+accesses through a child map whose width differs from its parent's use the
+narrowest width for both the addresses and the data. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_reg_map.svh keeps its line count. The change notice and the
+include replace a comment line and a blank line, the member and two
+statements go on blank lines, and the other changes are macro calls on
+official lines.
+Upstream: No report linked.
+Remove when the official release passes the MAP tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_map.svh b/src/kirima/fix_map.svh
+new file mode 100644
+index 0000000..c611e7a
+--- /dev/null
++++ b/src/kirima/fix_map.svh
+@@ -0,0 +1,82 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MAP, IEEE 1800.2-2020 18.2.4.5 and 18.2.4.16: get_n_bytes with UVM_HIER
++// returns the narrowest bus width from the map to the root map, and each bus
++// access is limited to it. get_physical_addresses returns the number of bytes
++// of valid data in each access, and a memory location is given by its index.
++//
++// The official release returns nothing from get_physical_addresses_to_map,
++// so the result is 0 and the effective width of a map falls back to its own
++// width. It splits a transfer by the width of the map that computes the
++// addresses, so a narrow child map under a wide root map gets fewer addresses
++// than accesses. Without a memory handle it adds an index unscaled in the
++// root map and dereferences the null handle in a child map.
++//
++// In the fix mode get_n_bytes(UVM_HIER) returns the narrowest width on the
++// path to the root map, a translation splits the transfer by the narrowest
++// width on the path of the map it started from, and returns that width.
++// Without a memory handle, n_bytes is the size of one location, as for a
++// memory: an index moves by n_bytes if n_bytes is at least one address unit,
++// and by one unit otherwise. The official code is kept unless
++// KIRIMA_UVM_FIX_MAP or KIRIMA_UVM_FIX_ALL is set. The macros expand inside
++// uvm_reg_map.
++
++`ifndef KIRIMA_UVM_FIX_MAP_SVH
++`define KIRIMA_UVM_FIX_MAP_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MAP
++`define KIRIMA_UVM_FIX_MAP
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MAP
++// The narrowest width so far on the path of the translation in progress. A
++// child map sets it in its parent before passing the translation up. Zero
++// when no translation is passing through.
++`define KIRIMA_UVM_MAP_MEMBERS local int unsigned m_kirima_split;
++// In get_n_bytes, before the official return for UVM_HIER.
++`define KIRIMA_UVM_MAP_EFFECTIVE_WIDTH \
++  begin \
++    int unsigned narrowest = m_n_bytes; \
++    for (uvm_reg_map up = m_parent_map; up != null; up = up.m_parent_map) \
++      if (up.m_n_bytes < narrowest) narrowest = up.m_n_bytes; \
++    return narrowest; \
++  end
++// The width that splits the transfer.
++`define KIRIMA_UVM_MAP_SPLIT_WIDTH \
++  ((m_kirima_split != 0 && m_kirima_split < get_n_bytes(UVM_NO_HIER)) ? \
++   m_kirima_split : get_n_bytes(UVM_NO_HIER))
++// Before a child map passes the translation to its parent.
++`define KIRIMA_UVM_MAP_PASS_SPLIT(up_map) \
++  up_map.m_kirima_split = (m_kirima_split != 0 && m_kirima_split < m_n_bytes) ? \
++                          m_kirima_split : m_n_bytes; \
++  m_kirima_split = 0;
++// In the map that splits the transfer, after the split width is read.
++`define KIRIMA_UVM_MAP_TAKE_SPLIT m_kirima_split = 0;
++// At the end of the map that splits the transfer.
++`define KIRIMA_UVM_MAP_RETURN_SPLIT(width) return width;
++// The size of one location in bytes.
++`define KIRIMA_UVM_MAP_ENTRY_BYTES(mem, n_bytes) ((mem) != null ? (mem).get_n_bytes() : (n_bytes))
++// The address units of an index in a child map.
++`define KIRIMA_UVM_MAP_ENTRY_UNITS(mem, mem_offset, n_bytes, aub) \
++  ((mem) != null ? (mem_offset)*(mem).get_n_bytes()/(aub) : \
++   (n_bytes) >= (aub) ? (mem_offset)*(n_bytes)/(aub) : (mem_offset))
++// Whether locations are packed, one or more address units each.
++`define KIRIMA_UVM_MAP_PACKED(mem, n_bytes, aub) (`KIRIMA_UVM_MAP_ENTRY_BYTES(mem, n_bytes) >= (aub))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MAP_MEMBERS
++`define KIRIMA_UVM_MAP_EFFECTIVE_WIDTH
++`define KIRIMA_UVM_MAP_SPLIT_WIDTH get_n_bytes(UVM_NO_HIER)
++`define KIRIMA_UVM_MAP_PASS_SPLIT(up_map)
++`define KIRIMA_UVM_MAP_TAKE_SPLIT
++`define KIRIMA_UVM_MAP_RETURN_SPLIT(width)
++`define KIRIMA_UVM_MAP_ENTRY_BYTES(mem, n_bytes) (mem).get_n_bytes()
++`define KIRIMA_UVM_MAP_ENTRY_UNITS(mem, mem_offset, n_bytes, aub) (mem_offset)*(mem).get_n_bytes()/(aub)
++`define KIRIMA_UVM_MAP_PACKED(mem, n_bytes, aub) (mem)!=null && ((mem).get_n_bytes() >= (aub))
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index f84b060..97b8730 100644
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -34,9 +34,9 @@
+ // $File:     src/reg/uvm_reg_map.svh $
+ // $Rev:      2026-08-10 12:49:20 -0700 $
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+-//
++// Modified by Kirima UVM in 2026: MAP, see src/kirima/fix_map.svh.
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_map.svh"
+ // Class -- NODOCS -- uvm_reg_transaction_order_policy
+ // Not in LRM.
+ class uvm_reg_map_info;
+@@ -116,7 +116,7 @@ class uvm_reg_map extends uvm_object;
+   local uvm_reg_block      m_parent;
+
+   local int unsigned       m_system_n_bytes;
+-
++  `KIRIMA_UVM_MAP_MEMBERS
+   local uvm_reg_map        m_parent_map;
+   local uvm_reg_addr_t     m_submaps[uvm_reg_map];       // value=offset of submap at this level
+   local string m_submap_rights[uvm_reg_map]; // value=rights of submap at this level
+@@ -1050,7 +1050,7 @@ function int unsigned uvm_reg_map::get_n_bytes(uvm_hier_e hier=UVM_HIER);
+     return m_n_bytes;
+   end
+
+-  return m_system_n_bytes;
++  `KIRIMA_UVM_MAP_EFFECTIVE_WIDTH return m_system_n_bytes;
+ endfunction
+
+
+@@ -1367,7 +1367,7 @@ function int uvm_reg_map::get_physical_addresses_to_map(
+                                                 input uvm_mem mem=null
+                                                 );
+
+-  int                                                         bus_width = get_n_bytes(UVM_NO_HIER);
++  int                                                         bus_width = `KIRIMA_UVM_MAP_SPLIT_WIDTH;
+   uvm_reg_map  up_map;
+   uvm_reg_addr_t  local_addr[];
+   uvm_reg_addr_t lbase_addr;
+@@ -1390,25 +1390,25 @@ function int uvm_reg_map::get_physical_addresses_to_map(
+     begin
+       // adjust base_addr to find the base of memword(mem_offset)
+       if(mem_offset) begin
+-        base_addr+=mem_offset*mem.get_n_bytes()/get_addr_unit_bytes();
++        base_addr+=`KIRIMA_UVM_MAP_ENTRY_UNITS(mem, mem_offset, n_bytes, get_addr_unit_bytes());
+       end
+       laddr=lbase_addr + base_addr*get_addr_unit_bytes()/up_map.get_addr_unit_bytes(); // start address in terms of the upper map
+       lb = (base_addr*get_addr_unit_bytes()) % up_map.get_addr_unit_bytes(); // potential byte offset on top of the start address in the upper map
+       byte_offset += lb; // accumulate!
+     end
+-    return up_map.get_physical_addresses_to_map(laddr, 0, n_bytes+lb, addr,parent_map,byte_offset);
++    `KIRIMA_UVM_MAP_PASS_SPLIT(up_map) return up_map.get_physical_addresses_to_map(laddr, 0, n_bytes+lb, addr,parent_map,byte_offset);
+   end else begin
+     uvm_reg_addr_t lbase_addr2;
+     // first need to compute set of addresses
+     // each address is for one full bus width (the last beat may have less bytes to transfer)
+     local_addr= new[ceil(n_bytes,bus_width)];
+-
++    `KIRIMA_UVM_MAP_TAKE_SPLIT
+     lbase_addr2 = base_addr;
+     if(mem_offset) begin
+
+-      if(mem!=null && (mem.get_n_bytes() >= get_addr_unit_bytes())) begin // packed model
+-        lbase_addr2 = base_addr + mem_offset*mem.get_n_bytes()/get_addr_unit_bytes();
+-        byte_offset += (mem_offset*mem.get_n_bytes() % get_addr_unit_bytes());
++      if(`KIRIMA_UVM_MAP_PACKED(mem, n_bytes, get_addr_unit_bytes())) begin // packed model
++        lbase_addr2 = base_addr + mem_offset*`KIRIMA_UVM_MAP_ENTRY_BYTES(mem, n_bytes)/get_addr_unit_bytes();
++        byte_offset += (mem_offset*`KIRIMA_UVM_MAP_ENTRY_BYTES(mem, n_bytes) % get_addr_unit_bytes());
+       end     else begin
+         lbase_addr2 = base_addr + mem_offset;
+       end
+@@ -1457,7 +1457,7 @@ function int uvm_reg_map::get_physical_addresses_to_map(
+
+       addr[idx] += lbase_addr;
+     end
+-
++    `KIRIMA_UVM_MAP_RETURN_SPLIT(bus_width)
+
+     //            foreach(addr[idx])
+     //                `uvm_info("UVM/REG/ADDR",$sformatf("top %0x:",addr[idx]),UVM_DEBUG)

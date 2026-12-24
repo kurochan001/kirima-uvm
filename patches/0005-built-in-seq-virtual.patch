@@ -1,0 +1,86 @@
+Declare uvm_reg_mem_built_in_seq as a virtual class.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_VIRTUAL, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.8.1 and B.2.1.2
+Test: uE/test_builtin_dispatcher_virtual_class_rejects_direct_construction
+Impact: In the fix mode, code that constructs uvm_reg_mem_built_in_seq
+directly no longer compiles, and its factory registration is abstract, so
+uvm_reg_mem_built_in_seq::type_id::create reports an error unless an override
+names a derived class. Derived classes that select the tests are unchanged.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_mem_built_in_seq.svh keeps its line count. The change notice
+and the include replace blank lines, and the class header and the utility
+macro become macro calls on their own lines.
+Upstream: No report linked.
+Remove when the official release declares the class virtual.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_virtual.svh b/src/kirima/fix_virtual.svh
+new file mode 100644
+index 0000000..d67a4ba
+--- /dev/null
++++ b/src/kirima/fix_virtual.svh
+@@ -0,0 +1,30 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// VIRTUAL, IEEE 1800.2-2020 E.8.1: uvm_reg_mem_built_in_seq is a virtual
++// class. The official release declares it as a concrete class, so code can
++// construct it directly. In the fix mode it is virtual and is registered with
++// uvm_object_abstract_utils, as B.2.1.2 provides for virtual classes. A
++// derived class that selects the tests is constructed as before. The official
++// code is kept unless KIRIMA_UVM_FIX_VIRTUAL or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_VIRTUAL_SVH
++`define KIRIMA_UVM_FIX_VIRTUAL_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_VIRTUAL
++`define KIRIMA_UVM_FIX_VIRTUAL
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_VIRTUAL
++`define KIRIMA_UVM_BUILT_IN_SEQ_CLASS virtual class
++`define KIRIMA_UVM_BUILT_IN_SEQ_UTILS(T) `uvm_object_abstract_utils(T)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_BUILT_IN_SEQ_CLASS class
++`define KIRIMA_UVM_BUILT_IN_SEQ_UTILS(T) `uvm_object_utils(T)
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_reg_mem_built_in_seq.svh b/src/reg/sequences/uvm_reg_mem_built_in_seq.svh
+index 14d6a9a..d0679b9 100644
+--- a/src/reg/sequences/uvm_reg_mem_built_in_seq.svh
++++ b/src/reg/sequences/uvm_reg_mem_built_in_seq.svh
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: VIRTUAL, see src/kirima/fix_virtual.svh.
+ //------------------------------------------------------------------------------
+
+ // Class -- NODOCS -- uvm_reg_mem_built_in_seq
+@@ -40,12 +40,12 @@
+ // of pre-defined register and memory test sequences.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_virtual.svh"
+
+ // @uvm-ieee 1800.2-2020 auto E.8.1
+-class uvm_reg_mem_built_in_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_item));
++`KIRIMA_UVM_BUILT_IN_SEQ_CLASS uvm_reg_mem_built_in_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_item));
+
+-   `uvm_object_utils(uvm_reg_mem_built_in_seq)
++   `KIRIMA_UVM_BUILT_IN_SEQ_UTILS(uvm_reg_mem_built_in_seq)
+
+    // @uvm-ieee 1800.2-2020 auto E.8.3.1
+    function new(string name="uvm_reg_mem_built_in_seq");

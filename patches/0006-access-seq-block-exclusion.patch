@@ -1,0 +1,111 @@
+Skip the memories of an excluded block in uvm_reg_mem_access_seq.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_EXCLUDE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.3.3, E.3.2 and E.5.2
+Test: uE/test_combined_access_wrapper_honors_block_exclusion_with_direct_controls
+Impact: In the fix mode, uvm_reg_mem_access_seq skips the memory part, and
+its reset_blk call, when its block has NO_REG_ACCESS_TEST, and the memory
+part also skips child blocks with that attribute. Exclusions that the
+official sequence already honored are unchanged, and uvm_mem_access_seq used
+on its own is unchanged. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_reg_access_seq.svh keeps its line count. The change notice and the
+include replace blank lines. The condition of the memory part gains a macro
+call, and the type of its sequence becomes a macro.
+Upstream: No report linked.
+Remove when the official release passes the test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_exclude.svh b/src/kirima/fix_exclude.svh
+new file mode 100644
+index 0000000..34130b4
+--- /dev/null
++++ b/src/kirima/fix_exclude.svh
+@@ -0,0 +1,49 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// EXCLUDE, IEEE 1800.2-2020 E.3.3: uvm_reg_mem_access_seq does not verify a
++// block with the NO_REG_TESTS or NO_REG_ACCESS_TEST attribute. The official
++// release skips only the registers of such a block and still runs
++// uvm_mem_access_seq on its memories. In the fix mode the sequence skips the
++// memory part when its block has NO_REG_ACCESS_TEST, and runs a memory access
++// sequence that also skips child blocks with that attribute. The official code
++// is kept unless KIRIMA_UVM_FIX_EXCLUDE or KIRIMA_UVM_FIX_ALL is set. The file
++// is included after uvm_mem_access_seq is declared.
++
++`ifndef KIRIMA_UVM_FIX_EXCLUDE_SVH
++`define KIRIMA_UVM_FIX_EXCLUDE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_EXCLUDE
++`define KIRIMA_UVM_FIX_EXCLUDE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_EXCLUDE
++// Used only by uvm_reg_mem_access_seq. It registers no type of its own, so
++// get_type_name still returns "uvm_mem_access_seq".
++class kirima_uvm_mem_access_seq extends uvm_mem_access_seq;
++  function new(string name = "mem_access_seq");
++    super.new(name);
++  endfunction
++  protected virtual task do_block(uvm_reg_block blk);
++    if (uvm_resource_db#(bit)::get_by_name({"REG::", blk.get_full_name()},
++                                           "NO_REG_ACCESS_TEST", 0) != null) begin
++      return;
++    end
++    super.do_block(blk);
++  endtask
++endclass
++// Appended to the condition of the memory part of uvm_reg_mem_access_seq.
++`define KIRIMA_UVM_EXCLUDE_MEMORIES_TOO(blk) \
++  && uvm_resource_db#(bit)::get_by_name({"REG::", blk.get_full_name()}, \
++                                        "NO_REG_ACCESS_TEST", 0) == null
++`define KIRIMA_UVM_EXCLUDE_MEM_SEQ kirima_uvm_mem_access_seq
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_EXCLUDE_MEMORIES_TOO(blk)
++`define KIRIMA_UVM_EXCLUDE_MEM_SEQ uvm_mem_access_seq
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_reg_access_seq.svh b/src/reg/sequences/uvm_reg_access_seq.svh
+index 3559a2c..dc2dc8f 100644
+--- a/src/reg/sequences/uvm_reg_access_seq.svh
++++ b/src/reg/sequences/uvm_reg_access_seq.svh
+@@ -24,7 +24,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: EXCLUDE, see src/kirima/fix_exclude.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_exclude.svh"
+ //------------------------------------------------------------------------------
+ //
+ // Title -- NODOCS -- Register Access Test Sequences
+@@ -364,8 +364,8 @@ class uvm_reg_mem_access_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_i
+           sub_seq.start(null,this);
+         end
+         if (uvm_resource_db#(bit)::get_by_name({"REG::",model.get_full_name()},
+-        "NO_MEM_ACCESS_TEST", 0) == null) begin
+-          uvm_mem_access_seq sub_seq = new("mem_access_seq");
++        "NO_MEM_ACCESS_TEST", 0) == null `KIRIMA_UVM_EXCLUDE_MEMORIES_TOO(model)) begin
++          `KIRIMA_UVM_EXCLUDE_MEM_SEQ sub_seq = new("mem_access_seq");
+           this.reset_blk(model);
+           model.reset();
+           sub_seq.model = model;

@@ -9,8 +9,16 @@
 
 [0003](0003-run-test-abort-order.patch) は 0002 の後に適用します。`die` で、run_test コールバックの `pre_abort` をコンポーネントのフックの後に呼ぶよう修正します。[検査手順と結果](../checks/abort.ja.md)
 
-0001、0002、0003 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT` のいずれかを定義します。
+[0004](0004-reg-fifo-construction.patch) は 0003 の後に適用します。`uvm_reg_fifo` を `new` の後すぐ使えるようにし、`write` と、検査付きミラーの期待値を修正します。[検査手順と結果](../checks/fifo.ja.md)
+
+[0005](0005-built-in-seq-virtual.patch) は 0004 の後に適用します。`uvm_reg_mem_built_in_seq` を抽象クラスとして宣言します。修正モードでは、このクラスを直接生成するコードはコンパイルできなくなります。[検査手順と結果](../checks/virtual.ja.md)
+
+[0006](0006-access-seq-block-exclusion.patch) は 0005 の後に適用します。レジスタアクセス検査を除外したブロックのメモリを、`uvm_reg_mem_access_seq` が検査しないよう修正します。[検査手順と結果](../checks/exclude.ja.md)
+
+[0007](0007-map-effective-width.patch) は 0006 の後に適用します。`uvm_reg_map` の実効バス幅とアドレス変換を修正します。[検査手順と結果](../checks/map.ja.md)
+
+0001 から 0007 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

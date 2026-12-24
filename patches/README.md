@@ -9,10 +9,19 @@ Apply [0002](0002-field-write-mask.patch) after 0001 to correct the byte enables
 
 Apply [0003](0003-run-test-abort-order.patch) after 0002 to call the run-test `pre_abort` callbacks after the component hooks in `die`. [Checks and results](../checks/abort.md)
 
-0001, 0002 and 0003 are fix patches. Without a macro they compile the official
+Apply [0004](0004-reg-fifo-construction.patch) after 0003 to make `uvm_reg_fifo` usable after `new` and correct its `write` and the expected value of a checked mirror. [Checks and results](../checks/fifo.md)
+
+Apply [0005](0005-built-in-seq-virtual.patch) after 0004 to declare `uvm_reg_mem_built_in_seq` as an abstract class. Code that constructs it directly no longer compiles in the fix mode. [Checks and results](../checks/virtual.md)
+
+Apply [0006](0006-access-seq-block-exclusion.patch) after 0005 to make `uvm_reg_mem_access_seq` skip the memories of a block that excludes register access tests. [Checks and results](../checks/exclude.md)
+
+Apply [0007](0007-map-effective-width.patch) after 0006 to correct the effective bus width and the address translation of `uvm_reg_map`. [Checks and results](../checks/map.md)
+
+0001 to 0007 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
-fix, or `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK` or `KIRIMA_UVM_FIX_ABORT`
-for one. Pass `+define+` on
+fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
+`KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
+`KIRIMA_UVM_FIX_EXCLUDE` and `KIRIMA_UVM_FIX_MAP`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

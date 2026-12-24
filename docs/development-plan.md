@@ -210,7 +210,7 @@ In M2 the ledger cites `src/reg/uvm_reg_map.svh` for all 30 cases in `MASK`,
 `MAP` and `ENDIAN`. Their patches may affect one another, so apply them in a
 set order and rerun all three tasks after each one.
 
-[The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged and remain open.
+[The M2 MASK comparison](../checks/mask.md) confirmed one fix after adding 0002 to 0001. All 17 MAP and 12 ENDIAN verdicts were unchanged. [0007](../checks/map.md) then fixed all 17 MAP tests and left the MASK and ENDIAN verdicts unchanged.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

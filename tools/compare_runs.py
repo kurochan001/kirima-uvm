@@ -142,14 +142,22 @@ def main():
     mode.add_argument("--identical", action="store_true", help="fail on any verdict or reason change")
     mode.add_argument("--expect-fix", action="append", metavar="ID",
                       help="require exactly these fail-to-pass changes and no others (repeatable)")
+    parser.add_argument("--expect-reason", action="append", metavar="ID",
+                        help="with --expect-fix, also require exactly these failing tests to "
+                             "fail with a different, normal reason (repeatable)")
     args = parser.parse_args()
+    if args.expect_reason and not args.expect_fix:
+        parser.error("--expect-reason needs --expect-fix")
     try:
         a, b = (json.loads(p.read_text(encoding="utf-8")) for p in (args.a, args.b))
         changes = compare(a, b)
         if args.expect_count is not None and len(a["tests"]) != args.expect_count:
             raise ValueError(f"expected {args.expect_count} tests, found {len(a['tests'])}")
         expected = set(args.expect_fix or [])
-        missing = expected - a["tests"].keys()
+        reasons = set(args.expect_reason or [])
+        if expected & reasons:
+            raise ValueError(f"expected both fixed and failing: {', '.join(sorted(expected & reasons))}")
+        missing = (expected | reasons) - a["tests"].keys()
         if missing:
             raise ValueError(f"expected test not in the runs: {', '.join(sorted(missing))}")
     except (OSError, ValueError, KeyError) as error:
@@ -157,8 +165,12 @@ def main():
     print("\n".join(report(a, b, changes)))
     if expected:
         fixed = {test for test, *_ in changes.get("fixed", [])}
-        if fixed != expected or changes.keys() - {"same", "fixed"}:
+        changed = {test for test, *_ in changes.get("different reason", [])}
+        if fixed != expected or changed != reasons or changes.keys() - {"same", "fixed",
+                                                                         "different reason"}:
             print("expected only these fixes: " + ", ".join(sorted(expected)), file=sys.stderr)
+            if reasons or changed:
+                print("and these changed reasons: " + ", ".join(sorted(reasons)), file=sys.stderr)
             return 1
         return 0
     rejected = changes.keys() - {"same"} if args.identical else changes.keys() & set(REGRESSIONS)

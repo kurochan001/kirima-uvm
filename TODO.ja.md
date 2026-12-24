@@ -3,7 +3,7 @@
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
 **[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** 次は C1 の方針決めと、M2 の残りの項目です。
-修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md) と [`ABORT`](checks/abort.ja.md) を修正しました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
+修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。下の図は修正モードの段階です。
 
 ![M0 で入力を照合し、M1 から M3 で順に1件、45件、262件を調査。並行調査の73件を含めて M4 で全件を再測定する。](docs/diagrams/roadmap.ja.svg)
@@ -69,11 +69,11 @@
 | P0 | `FLAGS` | 1 | 1 | 5.7.2.2 の複合フラグ判定を最小の変更で検証する。エラー件数と再利用を確認する。 |
 | P1 | `MASK` | 1 | 1 | [修正済み](checks/mask.ja.md)。マスク、DUT の値、ミラーを別々に確認。 |
 | P1 | `ABORT` | 1 | 1 | [修正済み](checks/abort.ja.md)。F.7.3.2 の終了処理で、子、親、コールバック、終了状態の順序と要約の回数を記録。 |
-| P1 | `FIFO` | 12 | 1 | `uvm_reg_fifo` の生成直後の動作を確認する。既存の `build()` 呼び出しでも二重登録がないことを試す。 |
-| P1 | `MAP` | 17 | 2 | `get_physical_addresses` の戻り値と配列を確認する。入れ子、非ゼロの添字、ワード単位を分ける。 |
+| P1 | `FIFO` | 12 | 1 | 11件を[修正済み](checks/fifo.ja.md)。生成、`build()`、書き込み、更新、ミラーを DUT のキューと照合。残る1件は run フェーズでコンポーネントを生成して `ILLCRT` で止まるため、テストの見直しに回す。 |
+| P1 | `MAP` | 17 | 2 | [修正済み](checks/map.ja.md)。ルートより狭い子マップと広い子マップで、実効幅、変換、バス操作を確認。 |
 | P1 | `ENDIAN` | 12 | 3 | レジスタとメモリで 48/64 ビットの分割転送を調べる。各転送の順序・アドレス・データを逆エンディアンと比較する。 |
-| P1 | `EXCLUDE` | 1 | 1 | E.3.3 のブロック除外を単独と複合のシーケンスで比較し、レジスタとメモリのアクセス回数を数える。 |
-| P1 | `VIRTUAL` | 1 | 1 | E.8.1 の直接生成は意図した理由で拒否され、具象派生クラスは使えることを確認する。 |
+| P1 | `EXCLUDE` | 1 | 1 | [修正済み](checks/exclude.ja.md)。除外の種類ごとに、レジスタとメモリへのアクセスと `reset_blk` の呼び出しを数えた。 |
+| P1 | `VIRTUAL` | 1 | 1 | [修正済み](checks/virtual.ja.md)。修正モードでは直接生成がコンパイルエラーになり、派生クラスとファクトリの上書きは使えることを確認。 |
 | P2 | `SEQ-API` | 14 | 1 | `uvm_sequence_library` の選択モード、乱数の上下限、実行数の API を照合し、値の反映まで試す。 |
 | P2 | `HDL-API` | 13 | 1 | `uvm_hdl_path_concat` の名前付き生成、`set_slices`、`get_slices` を確認し、置換・追記と既存の呼び方を試す。 |
 | P2 | `BUILD` | 38 | 17 | 記録マクロの引数に関する7件から着手し、宣言・型・展開の差を分ける。ビルド後の出力も必ず確認する。 |

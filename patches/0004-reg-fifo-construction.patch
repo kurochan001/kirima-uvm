@@ -1,0 +1,150 @@
+Make uvm_reg_fifo usable after new and correct its write and mirror check.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FIFO, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.8.3.1, 18.8.5.1, 18.8.5.3 and 18.8.5.6
+Tests: 11 of the 12 u18/test_register_fifo_* tests of the FIFO task, and four
+FIFO tests in RAL groups L055 and L056 and READ group I031. The twelfth
+creates a component in the run phase and stops at ILLCRT.
+Impact: In the fix mode, new creates the FIFO's field, and build creates it
+only if it does not exist yet. write no longer pushes the written value to
+the abstract FIFO through set; its prediction or the calling update does.
+get_mirrored_value returns the front of a nonempty abstract FIFO, so a
+mirror with UVM_CHECK compares the read value with it. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_reg_fifo.svh keeps its line count. The change notice and the
+include replace a comment line and a blank line, the members go on a blank
+line, and the other changes are macro calls appended to official lines.
+Upstream: No report linked.
+Remove when the official release passes the FIFO tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_fifo.svh b/src/kirima/fix_fifo.svh
+new file mode 100644
+index 0000000..cf5cc0b
+--- /dev/null
++++ b/src/kirima/fix_fifo.svh
+@@ -0,0 +1,66 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FIFO, IEEE 1800.2-2020 18.8: a uvm_reg_fifo is usable after new and
++// configure. The official release creates its field only in build, which
++// the standard does not list, and its write pushes the value to the abstract
++// FIFO through set and then rejects itself as a write before update. A mirror
++// with UVM_CHECK compares the read value with the field instead of the front
++// of the abstract FIFO, which 18.8.5.1 names as the expected value. The
++// official code is kept unless KIRIMA_UVM_FIX_FIFO or KIRIMA_UVM_FIX_ALL is
++// set. The macros expand inside uvm_reg_fifo.
++
++`ifndef KIRIMA_UVM_FIX_FIFO_SVH
++`define KIRIMA_UVM_FIX_FIFO_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FIFO
++`define KIRIMA_UVM_FIX_FIFO
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FIFO
++// write marks, for its own process, the set call that uvm_reg::write makes
++// for the bus value, so that set does not push that value to the abstract
++// FIFO. The prediction of the write pushes it instead, or the update that is
++// writing it already did. The mark is kept per process because write may wait
++// for the register's lock before its set, while another process calls set.
++`define KIRIMA_UVM_FIFO_MEMBERS \
++  local bit m_write_set[process]; \
++  virtual task write(output uvm_status_e status, input uvm_reg_data_t value, \
++                     input uvm_door_e path = UVM_DEFAULT_DOOR, input uvm_reg_map map = null, \
++                     input uvm_sequence_base parent = null, input int prior = -1, \
++                     input uvm_object extension = null, input string fname = "", \
++                     input int lineno = 0); \
++    process writer = process::self(); \
++    m_write_set[writer] = 1; \
++    super.write(status, value, path, map, parent, prior, extension, fname, lineno); \
++    m_write_set.delete(writer); \
++  endtask \
++  virtual function uvm_reg_data_t get_mirrored_value(string fname = "", int lineno = 0); \
++    if (fifo.size() > 0) return get(fname, lineno); \
++    return super.get_mirrored_value(fname, lineno); \
++  endfunction
++// In new, after the official statements: create the field as build does.
++`define KIRIMA_UVM_FIFO_NEW_FIELD \
++  begin value = uvm_reg_field::type_id::create("value"); \
++    value.configure(this, get_n_bits(), 0, "RW", 0, 32'h0, 1, 0, 1); end
++// Around the two statements of build: create the field only once.
++`define KIRIMA_UVM_FIFO_BUILD_BEGIN if (value == null) begin
++`define KIRIMA_UVM_FIFO_BUILD_END end
++// In set, after masking the value.
++`define KIRIMA_UVM_FIFO_SET_FOR_WRITE(value, fname, lineno) \
++  if (m_write_set.exists(process::self()) && m_write_set[process::self()]) begin \
++    m_write_set[process::self()] = 0; super.set(value, fname, lineno); return; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIFO_MEMBERS
++`define KIRIMA_UVM_FIFO_NEW_FIELD
++`define KIRIMA_UVM_FIFO_BUILD_BEGIN
++`define KIRIMA_UVM_FIFO_BUILD_END
++`define KIRIMA_UVM_FIFO_SET_FOR_WRITE(value, fname, lineno)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_fifo.svh b/src/reg/uvm_reg_fifo.svh
+index b4130b2..88ffe06 100644
+--- a/src/reg/uvm_reg_fifo.svh
++++ b/src/reg/uvm_reg_fifo.svh
+@@ -21,8 +21,8 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+-//
+-
++// Modified by Kirima UVM in 2026: FIFO, see src/kirima/fix_fifo.svh.
++`include "kirima/fix_fifo.svh"
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -60,7 +60,7 @@ class uvm_reg_fifo extends uvm_reg;
+     // to enable subtypes to add constraints on it and randomize.
+     //
+     rand uvm_reg_data_t fifo[$];
+-
++    `KIRIMA_UVM_FIFO_MEMBERS
+     constraint valid_fifo_size {
+       fifo.size() <= m_size;
+     }
+@@ -77,7 +77,7 @@ class uvm_reg_fifo extends uvm_reg;
+                  int unsigned n_bits,
+                  int has_cover);
+        super.new(name,n_bits,has_cover);
+-       m_size = size;
++       m_size = size; `KIRIMA_UVM_FIFO_NEW_FIELD
+     endfunction
+
+
+@@ -87,8 +87,8 @@ class uvm_reg_fifo extends uvm_reg;
+     // the instantiating block, a <uvm_reg_block> subtype.
+     //
+     virtual function void build();
+-        value = uvm_reg_field::type_id::create("value");
+-        value.configure(this, get_n_bits(), 0, "RW", 0, 32'h0, 1, 0, 1);
++        `KIRIMA_UVM_FIFO_BUILD_BEGIN value = uvm_reg_field::type_id::create("value");
++        value.configure(this, get_n_bits(), 0, "RW", 0, 32'h0, 1, 0, 1); `KIRIMA_UVM_FIFO_BUILD_END
+     endfunction
+
+
+@@ -150,7 +150,7 @@ class uvm_reg_fifo extends uvm_reg;
+                               string          fname = "",
+                               int             lineno = 0);
+       // emulate write, with intention of update
+-      value &= ((1 << get_n_bits())-1);
++      value &= ((1 << get_n_bits())-1); `KIRIMA_UVM_FIFO_SET_FOR_WRITE(value, fname, lineno)
+       if (fifo.size() == m_size) begin
+         return;
+       end
