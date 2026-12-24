@@ -55,6 +55,11 @@ M0 で使った macOS arm64 の kirimasim 0.7.0 基準ビルド（SHA-256 は `f
 Verilator 5.054 が進めるのは、制約を持つクラスか `randomize()` を呼ぶクラスだけなので、
 Verilator ではこの種の変更はオブジェクト数と出力にしか現れません。プローブは両方で実行してください。
 
+`--verilator` を付けると、スクリプトは Verilator 5.054 でライブラリごとに一度プローブをビルドし、`+verilator+seed+N` で実行します。
+所要時間を含む最後の統計行は比較から除き、エラーで終わった実行や、プローブの行を1行も出さない実行は失敗とします。
+シード1と73で、公式版と 0001 から 0007 までの互換モードのビルドは同じ126行を出しました。
+シード1では、kirimasim と同じく drop-object と drop-pound-zero を区別し、extra-object では予想どおり同じ出力になりました。
+
 ## 台帳
 
 公式の 2020.3.2 の `src/` に対する[台帳](../docs/compat-ledger.csv)は623行です。
@@ -94,6 +99,7 @@ python3 tools/ledger.py "$L/2020.3.2" --csv out/compat-ledger.csv
 ```
 
 対照が異なるため、プローブのスクリプトは終了コード1になります。対照以外のライブラリはすべて `identical` になるはずです。
+Verilator で実行するには、`--kirimasim "$KIRIMASIM"` を `--verilator verilator` に置き換えます。このとき extra-object も `identical` になります。
 
 全件では、`$SUITE/out/a.json` を[準備](../docs/failures.ja.md#再現方法)で得た公式版の結果、
 `$SUITE/out/old.json` を[以前のパッチ](https://github.com/kurochan001/kirima-uvm/tree/c30fd19/patches)での結果とします。

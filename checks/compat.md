@@ -67,6 +67,14 @@ advances on every `new`. Verilator 5.054 advances it only for classes with
 constraints or that call `randomize()`, so on Verilator only the object
 count and the output can show such a change. Run the probe on both.
 
+With `--verilator`, the script builds the probe once per library with
+Verilator 5.054 and runs it with `+verilator+seed+N`. It leaves out the
+closing statistics lines, which hold timings, and fails a run that exits with
+an error or prints no probe line. With seeds 1 and 73 the official release and
+the compatible-mode build of patches 0001 to 0007 gave the same 126 lines.
+With seed 1 the probe told drop-object and drop-pound-zero apart, as on
+kirimasim, and printed the same output for extra-object, as expected.
+
 ## Ledger
 
 The [ledger](../docs/compat-ledger.csv) for the official 2020.3.2 `src/` has
@@ -108,7 +116,9 @@ python3 tools/ledger.py "$L/2020.3.2" --csv out/compat-ledger.csv
 ```
 
 The probe script exits 1 because the controls differ. Every library except
-the controls should be `identical`.
+the controls should be `identical`. To run the probe on Verilator, replace
+`--kirimasim "$KIRIMASIM"` with `--verilator verilator`; extra-object is then
+`identical` as well.
 
 For the full suite, `$SUITE/out/a.json` is the official run from the
 [setup](../docs/failures.md#reproduction), and `$SUITE/out/old.json` a run
