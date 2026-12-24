@@ -223,7 +223,21 @@ Apply [0109](0109-hdl-ancestors.patch) after 0012, 0068 to 0071, 0078 to 0085 an
 
 Apply [0110](0110-payload-setters.patch) to unpack a generic payload through its setters. [Checks and results](../checks/payload-setters.md)
 
-0001 to 0110 are fix patches. Without a macro they compile the official
+Apply [0111](0111-none-verbosity.patch) to issue reports with the verbosity `UVM_NONE` always. [Checks and results](../checks/none-verbosity.md)
+
+Apply [0112](0112-root-sequence.patch) after 0065 and 0066, which change the same file, to return a sequence without a parent as its own root. [Checks and results](../checks/root-sequence.md)
+
+Apply [0113](0113-packer-capacity.patch) after 0025, which changes the same file, to give the packer all the bits that the standard promises. [Checks and results](../checks/packer-capacity.md)
+
+Apply [0114](0114-frontdoor-clear.patch) after 0069, 0070, 0080, 0081, 0084, 0085 and 0109, which change the same file, to remove the frontdoor of a register with null. [Checks and results](../checks/frontdoor-clear.md)
+
+Apply [0115](0115-phase-schedule-find.patch) after 0048, 0050 and 0051, which change the same file, to search the schedule of the phase first. [Checks and results](../checks/phase-schedule-find.md)
+
+Apply [0116](0116-lock-order.patch) after 0062 to 0064, 0067, 0102 and 0107, which change the same files, to grant locks in the order of requests. [Checks and results](../checks/lock-order.md)
+
+Apply [0117](0117-event-pool-defaults.patch) to show the events `begin`, `accept` and `end` in every event pool. [Checks and results](../checks/event-pool-defaults.md)
+
+0001 to 0117 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -277,9 +291,12 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_EVENT_CB_MODE`, `KIRIMA_UVM_FIX_MEM_MAP_ACCESS`,
 `KIRIMA_UVM_FIX_REGION_END`, `KIRIMA_UVM_FIX_PREDICTOR_STATUS`,
 `KIRIMA_UVM_FIX_RELEVANT_LIMIT`, `KIRIMA_UVM_FIX_TEST_SEQ_SKIPS`,
-`KIRIMA_UVM_FIX_HDL_ANCESTORS` and `KIRIMA_UVM_FIX_PAYLOAD_SETTERS`. Pass
-`+define+` on the command line, or let
-[`prepare_build.py`](../tools/prepare_build.py) write the definitions into
+`KIRIMA_UVM_FIX_HDL_ANCESTORS`, `KIRIMA_UVM_FIX_PAYLOAD_SETTERS`,
+`KIRIMA_UVM_FIX_NONE_VERBOSITY`, `KIRIMA_UVM_FIX_ROOT_SEQUENCE`,
+`KIRIMA_UVM_FIX_PACKER_CAPACITY`, `KIRIMA_UVM_FIX_FRONTDOOR_CLEAR`,
+`KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND`, `KIRIMA_UVM_FIX_LOCK_ORDER` and
+`KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS`. Pass `+define+` on the command line, or
+let [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:
 
 ```sh

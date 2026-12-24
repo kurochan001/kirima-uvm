@@ -1,0 +1,90 @@
+Return a root sequence as its own root.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ROOT_SEQUENCE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0065 and 0066, which change the same file, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.1.2.12, 14.1.2.13 and 14.2.3.1
+Tests: the tests of the READ group I004
+Impact: In the fix mode, get_root_sequence and get_root_sequence_name of a
+sequence without a parent return the sequence and its name. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_sequence_item.svh keeps its line count. The change notice and the
+include go on blank lines; a macro precedes one return on its line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_root_sequence.svh b/src/kirima/fix_root_sequence.svh
+new file mode 100644
+index 0000000..c07520f
+--- /dev/null
++++ b/src/kirima/fix_root_sequence.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ROOT-SEQUENCE: the root of a sequence without a parent.
++//
++// IEEE 1800.2-2020 14.1.2.12 and 14.1.2.13 describe the root sequence of an
++// item or a sequence, and 14.2.3.1 says that a sequence without a parent
++// sequence is a root sequence. For such a sequence the official
++// get_root_sequence returns null and get_root_sequence_name an empty string.
++//
++// In the fix mode a sequence without a parent sequence is its own root. For a
++// sequence item without a parent sequence both methods return null and an
++// empty string as before. The official code is kept unless
++// KIRIMA_UVM_FIX_ROOT_SEQUENCE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ROOT_SEQUENCE_SVH
++`define KIRIMA_UVM_FIX_ROOT_SEQUENCE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ROOT_SEQUENCE
++`define KIRIMA_UVM_FIX_ROOT_SEQUENCE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ROOT_SEQUENCE
++`define KIRIMA_UVM_ROOT_SEQUENCE_SELF(ROOT) if (ROOT == null) void'($cast(ROOT, this));
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_ROOT_SEQUENCE_SELF(ROOT)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_item.svh b/src/seq/uvm_sequence_item.svh
+index 42cabab..1e43cb3 100644
+--- a/src/seq/uvm_sequence_item.svh
++++ b/src/seq/uvm_sequence_item.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: ROOT-SEQUENCE, see src/kirima/fix_root_sequence.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -47,7 +47,7 @@ typedef class uvm_sequencer_base;
+ // the sequence mechanism.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_root_sequence.svh"
+ // @uvm-ieee 1800.2-2020 auto 14.1.1
+ class uvm_sequence_item extends uvm_transaction;
+
+@@ -347,7 +347,7 @@ class uvm_sequence_item extends uvm_transaction;
+       curr_seq = next_seq;
+       next_seq = curr_seq.get_parent_sequence();
+ 	end
+-	return curr_seq;
++	`KIRIMA_UVM_ROOT_SEQUENCE_SELF(curr_seq) return curr_seq;
+
+   endfunction
+

@@ -1,0 +1,145 @@
+Show begin, accept and end in every event pool.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 10.4.1
+Tests: the test of the CORE group L079
+Impact: In the fix mode, an event pool that is asked for its content also
+has the events begin, accept and end. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_pool.svh keeps its line count. The change notice, the include and
+the declarations go on blank lines; one macro precedes a statement on its
+line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_pool.svh b/src/base/uvm_pool.svh
+index f285728..2d27bb4 100644
+--- a/src/base/uvm_pool.svh
++++ b/src/base/uvm_pool.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: EVENT-POOL-DEFAULTS, see src/kirima/fix_event_pool_defaults.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_event_pool_defaults.svh"
+
+ // Title -- NODOCS -- Pool Classes
+ // This section defines the <uvm_pool #(KEY, T)> class and derivative.
+@@ -277,7 +277,7 @@ class uvm_object_string_pool #(type T=uvm_object) extends uvm_pool #(string,T);
+
+   `uvm_object_param_utils(uvm_object_string_pool#(T))
+   `uvm_type_name_decl("uvm_obj_str_pool")
+-
++  `KIRIMA_UVM_EVENT_POOL_DEFAULTS_DECL
+   // Function -- NODOCS -- new
+   //
+   // Creates a new pool with the given ~name~.
+@@ -358,7 +358,7 @@ class uvm_object_string_pool #(type T=uvm_object) extends uvm_pool #(string,T);
+
+   virtual function void do_print (uvm_printer printer);
+     string key;
+-    printer.print_array_header("pool",pool.num(),"aa_object_string");
++    `KIRIMA_UVM_EVENT_POOL_DEFAULTS_FILL printer.print_array_header("pool",pool.num(),"aa_object_string");
+     if (pool.first(key))
+       begin
+         do
+diff --git a/src/kirima/fix_event_pool_defaults.svh b/src/kirima/fix_event_pool_defaults.svh
+new file mode 100644
+index 0000000..064faca
+--- /dev/null
++++ b/src/kirima/fix_event_pool_defaults.svh
+@@ -0,0 +1,79 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// EVENT-POOL-DEFAULTS: the events that every event pool contains.
++//
++// IEEE 1800.2-2020 10.4.1 says that by default an event pool contains the
++// events begin, accept and end. A new pool of the official release is empty,
++// and the pool of a transaction has begin and end but not accept.
++//
++// In the fix mode the first call that shows the content of an event pool,
++// such as exists, num, first or print, adds the events that are missing.
++// Pools that are only used with get, like those of most transactions, create
++// no additional event, so the random numbers of existing tests stay the same.
++// Pools of other types do not change. The official code is kept unless
++// KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS_SVH
++`define KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS
++`define KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS
++typedef class uvm_event;
++`define KIRIMA_UVM_EVENT_POOL_DEFAULTS_DECL \
++  local bit kirima_filled; \
++  function void kirima_fill(); \
++    uvm_object_string_pool #(uvm_event #(uvm_object)) events; \
++    if (kirima_filled) return; \
++    kirima_filled = 1; \
++    if (!$cast(events, this)) return; \
++    void'(events.get("begin")); \
++    void'(events.get("accept")); \
++    void'(events.get("end")); \
++  endfunction \
++  virtual function int exists(string key); \
++    kirima_fill(); \
++    return super.exists(key); \
++  endfunction \
++  virtual function int num(); \
++    kirima_fill(); \
++    return super.num(); \
++  endfunction \
++  virtual function int first(ref string key); \
++    kirima_fill(); \
++    return super.first(key); \
++  endfunction \
++  virtual function int last(ref string key); \
++    kirima_fill(); \
++    return super.last(key); \
++  endfunction \
++  virtual function int next(ref string key); \
++    kirima_fill(); \
++    return super.next(key); \
++  endfunction \
++  virtual function int prev(ref string key); \
++    kirima_fill(); \
++    return super.prev(key); \
++  endfunction \
++  virtual function void do_copy(uvm_object rhs); \
++    this_type source; \
++    if ($cast(source, rhs) && source != null) begin \
++      source.kirima_fill(); \
++      kirima_filled = 1; \
++    end \
++    super.do_copy(rhs); \
++  endfunction
++`define KIRIMA_UVM_EVENT_POOL_DEFAULTS_FILL kirima_fill();
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_EVENT_POOL_DEFAULTS_DECL
++`define KIRIMA_UVM_EVENT_POOL_DEFAULTS_FILL
++`endif
++
++`endif

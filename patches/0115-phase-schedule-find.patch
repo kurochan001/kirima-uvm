@@ -1,0 +1,132 @@
+Prefer the schedule of the phase in find and find_by_name.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0048, 0050 and 0051, which change the same file, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 9.3.1.4.3 and 9.3.1.4.4
+Tests: the tests of the READ group I014
+Impact: In the fix mode, find and find_by_name return another node if the
+schedule of the phase and another schedule in the same domain contain the
+phase. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_phase.svh keeps its line count. The change notice, the include
+and two macros go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_phase.svh b/src/base/uvm_phase.svh
+index 7c92a21..aa8e3b3 100644
+--- a/src/base/uvm_phase.svh
++++ b/src/base/uvm_phase.svh
+@@ -24,7 +24,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PHASE-SCHEDULE-FIND, see src/kirima/fix_phase_schedule_find.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -142,7 +142,7 @@ typedef class uvm_phase_state_change;
+ // APIs. In many cases, the singleton phase handles can be
+ // used (eg. <uvm_run_phase::get()>) in APIs. For those APIs that need to look
+ // up that phase in the graph, this is done automatically.
+-
++`include "kirima/fix_phase_schedule_find.svh"
+ // @uvm-ieee 1800.2-2020 auto 9.3.1.2
+ class uvm_phase extends uvm_object;
+
+@@ -1392,7 +1392,7 @@ function uvm_phase uvm_phase::find(uvm_phase phase, bit stay_in_scope=1);
+     
+     find = m_find_successor(phase,stay_in_scope,this);
+   end
+-
++  `KIRIMA_UVM_PHASE_SCHEDULE_FIND_PREFER(find, (node == phase || node.m_imp == phase))
+ endfunction
+
+
+@@ -1412,7 +1412,7 @@ function uvm_phase uvm_phase::find_by_name(string name, bit stay_in_scope=1);
+     
+     find_by_name = m_find_successor_by_name(name,stay_in_scope,this);
+   end
+-
++  `KIRIMA_UVM_PHASE_SCHEDULE_FIND_PREFER(find_by_name, (node.get_name() == name))
+ endfunction
+
+
+diff --git a/src/kirima/fix_phase_schedule_find.svh b/src/kirima/fix_phase_schedule_find.svh
+new file mode 100644
+index 0000000..b42bfff
+--- /dev/null
++++ b/src/kirima/fix_phase_schedule_find.svh
+@@ -0,0 +1,65 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PHASE-SCHEDULE-FIND: the schedule that find searches.
++//
++// IEEE 1800.2-2020 9.3.1.4.3 and 9.3.1.4.4 say that find_by_name and find
++// search only within the schedule and the domain of the phase, unless
++// stay_in_scope is 0. The official methods search the whole domain. If two
++// schedules of a domain contain the same phase, they can return the node of
++// the other schedule.
++//
++// In the fix mode they return the node in the schedule of the phase, or in
++// the schedules around it, if there is one. If there is none, they return the
++// node of another schedule in the domain as before, because libraries and
++// environments look up phases across schedules. The official code is kept
++// unless KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND_SVH
++`define KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND
++`define KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND
++`define KIRIMA_UVM_PHASE_SCHEDULE_FIND_PREFER(RESULT, MATCH) \
++  begin \
++    uvm_phase other, sched, node, todo[$]; \
++    other = RESULT; \
++    sched = get_schedule(); \
++    if (!stay_in_scope) sched = null; \
++    while (other != null && sched != null && other.get_schedule() != sched) begin \
++      for (int down = 0; down < 2 && other != null; down++) begin \
++        edges_t seen; \
++        seen.delete(); \
++        todo.delete(); \
++        todo.push_back(this); \
++        while (todo.size() != 0) begin \
++          edges_t near; \
++          node = todo.pop_front(); \
++          if (seen.exists(node)) continue; \
++          seen[node] = 1; \
++          if (MATCH && node.get_schedule() == sched) begin \
++            RESULT = node; \
++            other = null; \
++            break; \
++          end \
++          if (down != 0) near = node.m_successors; \
++          else near = node.m_predecessors; \
++          foreach (near[n]) if (n.get_domain() == get_domain()) todo.push_back(n); \
++        end \
++      end \
++      sched = sched.m_parent; \
++      if (sched != null && sched.m_phase_type != UVM_PHASE_SCHEDULE) sched = null; \
++    end \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PHASE_SCHEDULE_FIND_PREFER(RESULT, MATCH)
++`endif
++
++`endif

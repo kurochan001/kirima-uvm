@@ -1,0 +1,92 @@
+Remove the frontdoor of a register with null.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FRONTDOOR_CLEAR, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0069, 0070, 0080, 0081, 0084, 0085 and 0109, which change the same
+file, and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.5.1 and 18.4.5.2
+Tests: the tests of the READ group I002
+Impact: In the fix mode, set_frontdoor(null) of a register removes its
+frontdoor in the map instead of stopping the simulation. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_reg.svh keeps its line count. The change notice and the include
+go on blank lines; a macro precedes two assignments on their lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_frontdoor_clear.svh b/src/kirima/fix_frontdoor_clear.svh
+new file mode 100644
+index 0000000..2cb4b01
+--- /dev/null
++++ b/src/kirima/fix_frontdoor_clear.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FRONTDOOR-CLEAR: removing the frontdoor of a register.
++//
++// IEEE 1800.2-2020 18.4.5.1 says that get_frontdoor returns null if a
++// register has no user-defined frontdoor, and 18.4.5.2 does not forbid null
++// as the argument of set_frontdoor. The official method of uvm_reg accesses
++// the null handle and stops the simulation. The one of uvm_mem removes the
++// frontdoor.
++//
++// In the fix mode set_frontdoor of a register with null removes the frontdoor
++// too. The official code is kept unless KIRIMA_UVM_FIX_FRONTDOOR_CLEAR or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FRONTDOOR_CLEAR_SVH
++`define KIRIMA_UVM_FIX_FRONTDOOR_CLEAR_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FRONTDOOR_CLEAR
++`define KIRIMA_UVM_FIX_FRONTDOOR_CLEAR
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FRONTDOOR_CLEAR
++`define KIRIMA_UVM_FRONTDOOR_CLEAR_UNLESS_NULL(FTDR) if (FTDR != null)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FRONTDOOR_CLEAR_UNLESS_NULL(FTDR)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 31e3fe8..84bb2c2 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -81,7 +81,7 @@ class uvm_reg_err_service extends uvm_object ;
+    function new (string name="");
+       super.new(name);
+    endfunction
+-
++// Modified by Kirima UVM in 2026: FRONTDOOR-CLEAR, see src/kirima/fix_frontdoor_clear.svh.
+    // Function: do_check_error
+    //
+    // Called when do_check finds a mismatch to create the error message
+@@ -124,7 +124,7 @@ class uvm_reg extends uvm_object;
+    local uvm_reg_backdoor  m_backdoor;
+    `include "kirima/fix_backdoor_read_predict.svh"
+    local static int unsigned m_max_size;
+-
++`include "kirima/fix_frontdoor_clear.svh"
+    local static uvm_reg_err_service  m_err_service ;
+
+    local uvm_object_string_pool
+@@ -843,8 +843,8 @@ function void uvm_reg::set_frontdoor(uvm_reg_frontdoor ftdr,
+                                      string            fname = "",
+                                      int               lineno = 0);
+    uvm_reg_map_info map_info;
+-   ftdr.fname = m_fname;
+-   ftdr.lineno = m_lineno;
++   `KIRIMA_UVM_FRONTDOOR_CLEAR_UNLESS_NULL(ftdr) ftdr.fname = m_fname;
++   `KIRIMA_UVM_FRONTDOOR_CLEAR_UNLESS_NULL(ftdr) ftdr.lineno = m_lineno;
+    map = get_local_map(map);
+    if (map == null) begin
+

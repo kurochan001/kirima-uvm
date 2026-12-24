@@ -318,6 +318,13 @@ sequences skip, the default design abstractions of ancestor blocks, and the
 setters of an unpacked payload. They follow the reading that the text of the
 standard supports. Fixes that would cost another test its match are left out, as
 the acceptance criteria require.
+[0111](../checks/none-verbosity.md) to [0117](../checks/event-pool-defaults.md)
+fixed 15 more cases of READ, PACK, SEQ and CORE: reports with the verbosity
+`UVM_NONE`, the root of a sequence without a parent, the number of bits in a
+packer, removing the frontdoor of a register, the schedule that `find` searches,
+the order in which locks are granted, and the events of every event pool.
+[TODO](../TODO.md) gives the reason for each group that keeps the official
+reading.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

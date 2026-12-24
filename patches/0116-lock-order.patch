@@ -1,0 +1,278 @@
+Arbitrate locks in order and after the current item.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_LOCK_ORDER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0062 to 0064, 0067, 0102 and 0107, which change the same files,
+and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.2.5.5 and 15.3.2.10
+Tests: the tests of the SEQ group L042
+Impact: In the fix mode, lock can return later than before, and items that
+were requested before the lock go first. Without the macro the official code
+is compiled and the output is unchanged.
+Lines: uvm_sequencer_base.svh, uvm_sequencer_param_base.svh,
+uvm_sequencer.svh and uvm_push_sequencer.svh keep their line counts. The
+change notices, the includes and the declarations go on blank lines; the
+other macros follow a statement on its line or replace one.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_lock_order.svh b/src/kirima/fix_lock_order.svh
+new file mode 100644
+index 0000000..059f230
+--- /dev/null
++++ b/src/kirima/fix_lock_order.svh
+@@ -0,0 +1,80 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// LOCK-ORDER: the order and the time in which locks are granted.
++//
++// IEEE 1800.2-2020 14.2.5.5 and 15.3.2.10 say that a lock request is
++// arbitrated the same as any other request and is granted after all
++// previously granted requests are completed. The official sequencer grants a
++// lock at once if no other lock blocks the sequence, even before items that
++// wait longer and while the driver still works on an item.
++//
++// In the fix mode a lock waits until the item of the last granted request is
++// completed. A lock that a sequence or its child requests between start_item
++// and finish_item does not wait for that item, because the item could not be
++// sent then. With UVM_SEQ_ARB_FIFO it also waits for the relevant item
++// requests that came before it. In the other arbitration modes a lock has no
++// place in the order and does not wait for item requests. A grab is granted
++// as before. The official code is kept unless KIRIMA_UVM_FIX_LOCK_ORDER or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_LOCK_ORDER_SVH
++`define KIRIMA_UVM_FIX_LOCK_ORDER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_LOCK_ORDER
++`define KIRIMA_UVM_FIX_LOCK_ORDER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_LOCK_ORDER
++`define KIRIMA_UVM_LOCK_ORDER_FIELD bit kirima_grab;
++`define KIRIMA_UVM_LOCK_ORDER_DECL \
++  protected uvm_sequence_request kirima_granted; \
++  virtual function bit kirima_item_sent(); \
++    return 0; \
++  endfunction \
++  function bit kirima_lock_waits(uvm_sequence_request lock_req); \
++    if (lock_req.kirima_grab) return 0; \
++    if (kirima_granted != null && kirima_item_sent()) return 1; \
++    if (kirima_granted != null && kirima_granted.sequence_ptr != lock_req.sequence_ptr && \
++        !is_child(kirima_granted.sequence_ptr, lock_req.sequence_ptr) && \
++        !(kirima_granted.process_id.status inside {process::KILLED, process::FINISHED})) \
++      return 1; \
++    if (m_arbitration != UVM_SEQ_ARB_FIFO) return 0; \
++    foreach (arb_sequence_q[i]) begin \
++      if (arb_sequence_q[i].request_id == lock_req.request_id) return 0; \
++      if (arb_sequence_q[i].request == SEQ_TYPE_REQ && \
++          is_blocked(arb_sequence_q[i].sequence_ptr) == 0 && \
++          arb_sequence_q[i].sequence_ptr.is_relevant() == 1) return 1; \
++    end \
++    return 0; \
++  endfunction
++`define KIRIMA_UVM_LOCK_ORDER_READY(REQUEST) && !kirima_lock_waits(REQUEST)
++`define KIRIMA_UVM_LOCK_ORDER_GRANTED(ID) \
++  foreach (arb_sequence_q[i]) \
++    if (arb_sequence_q[i].request_id == ID && arb_sequence_q[i].request == SEQ_TYPE_REQ) \
++      kirima_granted = arb_sequence_q[i];
++`define KIRIMA_UVM_LOCK_ORDER_MARK new_req.kirima_grab = !lock;
++`define KIRIMA_UVM_LOCK_ORDER_EXIT grant_queued_locks();
++`define KIRIMA_UVM_LOCK_ORDER_SENT \
++  virtual function bit kirima_item_sent(); \
++    return m_req_fifo.used() != 0; \
++  endfunction
++`define KIRIMA_UVM_LOCK_ORDER_DONE kirima_granted = null;
++`define KIRIMA_UVM_LOCK_ORDER_PUSH_DONE kirima_granted = null; grant_queued_locks();
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_LOCK_ORDER_FIELD
++`define KIRIMA_UVM_LOCK_ORDER_DECL
++`define KIRIMA_UVM_LOCK_ORDER_READY(REQUEST)
++`define KIRIMA_UVM_LOCK_ORDER_GRANTED(ID)
++`define KIRIMA_UVM_LOCK_ORDER_MARK
++`define KIRIMA_UVM_LOCK_ORDER_EXIT
++`define KIRIMA_UVM_LOCK_ORDER_SENT
++`define KIRIMA_UVM_LOCK_ORDER_DONE
++`define KIRIMA_UVM_LOCK_ORDER_PUSH_DONE
++`endif
++
++`endif
+diff --git a/src/seq/uvm_push_sequencer.svh b/src/seq/uvm_push_sequencer.svh
+index 13da8da..8c3ce5a 100644
+--- a/src/seq/uvm_push_sequencer.svh
++++ b/src/seq/uvm_push_sequencer.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: LOCK-ORDER, see src/kirima/fix_lock_order.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ //----------------------------------------------------------------------
+ // Modified by Kirima UVM in 2026: PUSH-SQR-DONE, see src/kirima/fix_push_sqr_done.svh.
+ `include "kirima/fix_push_sqr_done.svh"
+-
++`include "kirima/fix_lock_order.svh"
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_push_sequencer #(REQ,RSP)
+@@ -86,7 +86,7 @@ class uvm_push_sequencer #(type REQ=uvm_sequence_item, RSP=REQ)
+           sequence_item_requested = 0;
+           req_port.put(t); `KIRIMA_UVM_PUSH_SQR_DONE
+           m_wait_for_item_sequence_id = t.get_sequence_id();
+-          m_wait_for_item_transaction_id = t.get_transaction_id();
++          m_wait_for_item_transaction_id = t.get_transaction_id(); `KIRIMA_UVM_LOCK_ORDER_PUSH_DONE
+         end
+       end
+
+diff --git a/src/seq/uvm_sequencer.svh b/src/seq/uvm_sequencer.svh
+index aec7c6f..0f915ff 100644
+--- a/src/seq/uvm_sequencer.svh
++++ b/src/seq/uvm_sequencer.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: LOCK-ORDER, see src/kirima/fix_lock_order.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ //----------------------------------------------------------------------
+ // Modified by Kirima UVM in 2026: TRY-NEXT-RESET, see src/kirima/fix_try_next_reset.svh.
+ `include "kirima/fix_try_next_reset.svh"
+-
++`include "kirima/fix_lock_order.svh"
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_sequencer #(REQ,RSP)
+@@ -177,7 +177,7 @@ endfunction
+ function void uvm_sequencer::stop_sequences();
+   REQ t;
+   super.stop_sequences();
+-  sequence_item_requested  = 0;
++  sequence_item_requested  = 0; `KIRIMA_UVM_LOCK_ORDER_DONE
+   get_next_item_called     = 0;
+   // Empty the request fifo
+   if (m_req_fifo.used()) begin
+@@ -316,7 +316,7 @@ function void uvm_sequencer::item_done(RSP item = null);
+   REQ t;
+
+   // Set flag to allow next get_next_item or peek to get a new sequence_item
+-  sequence_item_requested = 0;
++  sequence_item_requested = 0; `KIRIMA_UVM_LOCK_ORDER_DONE
+   get_next_item_called = 0;
+   
+   if (m_req_fifo.try_get(t) == 0) begin
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index 04308c9..c2c1943 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -64,9 +64,9 @@ virtual class uvm_sequencer_base extends uvm_component;
+ `include "kirima/fix_relevant_limit.svh"
+ // queue of sequences waiting for arbitration
+   protected uvm_sequence_request arb_sequence_q[$];
+-
++// Modified by Kirima UVM in 2026: LOCK-ORDER, see src/kirima/fix_lock_order.svh.
+   protected bit                 arb_completed[int];
+-
++`include "kirima/fix_lock_order.svh"
+   protected uvm_sequence_base   lock_list[$];
+   protected uvm_sequence_base   reg_sequences[int];
+   protected int                 m_sequencer_id;
+@@ -348,7 +348,7 @@ virtual class uvm_sequencer_base extends uvm_component;
+   extern local function void remove_sequence_from_queues(uvm_sequence_base sequence_ptr);
+   extern function void m_sequence_exiting(uvm_sequence_base sequence_ptr);
+   extern function void kill_sequence(uvm_sequence_base sequence_ptr);
+-
++  `KIRIMA_UVM_LOCK_ORDER_DECL
+   extern virtual function void analysis_write(uvm_sequence_item t);
+
+
+@@ -604,7 +604,7 @@ function void uvm_sequencer_base::grant_queued_locks();
+     // grant the first lock request that is not blocked, if any
+     begin
+       int lock_req_indices[$];
+-      lock_req_indices = arb_sequence_q.find_first_index(item) with (item.request==SEQ_TYPE_LOCK && is_blocked(item.sequence_ptr) == 0);
++      lock_req_indices = arb_sequence_q.find_first_index(item) with (item.request==SEQ_TYPE_LOCK && is_blocked(item.sequence_ptr) == 0 `KIRIMA_UVM_LOCK_ORDER_READY(item));
+       if(lock_req_indices.size()) begin
+         uvm_sequence_request lock_req = arb_sequence_q[lock_req_indices[0]];
+         lock_list.push_back(lock_req.sequence_ptr);
+@@ -936,7 +936,7 @@ endtask
+ // ---------------------------
+
+ function void uvm_sequencer_base::m_set_arbitration_completed(int request_id);
+-  arb_completed[request_id] = 1;
++  arb_completed[request_id] = 1; `KIRIMA_UVM_LOCK_ORDER_GRANTED(request_id)
+ endfunction
+
+
+@@ -1140,7 +1140,7 @@ task uvm_sequencer_base::m_lock_req(uvm_sequence_base sequence_ptr, bit lock);
+   new_req.sequence_ptr = sequence_ptr;
+   new_req.request_id = g_request_id++;
+   new_req.process_id = process::self();
+-
++  `KIRIMA_UVM_LOCK_ORDER_MARK
+   if (lock == 1) begin
+     // Locks are arbitrated just like all other requests
+     arb_sequence_q.push_back(new_req);
+@@ -1297,7 +1297,7 @@ endfunction
+ // ------------------
+
+ function void uvm_sequencer_base::m_sequence_exiting(uvm_sequence_base sequence_ptr);
+-  remove_sequence_from_queues(sequence_ptr);
++  remove_sequence_from_queues(sequence_ptr); `KIRIMA_UVM_LOCK_ORDER_EXIT
+ endfunction
+
+
+@@ -1522,5 +1522,5 @@ class uvm_sequence_request;
+   int        item_priority;
+   process    process_id;
+   uvm_sequencer_base::seq_req_t  request;
+-  uvm_sequence_base sequence_ptr;
++  uvm_sequence_base sequence_ptr; `KIRIMA_UVM_LOCK_ORDER_FIELD
+ endclass
+diff --git a/src/seq/uvm_sequencer_param_base.svh b/src/seq/uvm_sequencer_param_base.svh
+index eb66aec..a13f957 100644
+--- a/src/seq/uvm_sequencer_param_base.svh
++++ b/src/seq/uvm_sequencer_param_base.svh
+@@ -24,7 +24,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: LOCK-ORDER, see src/kirima/fix_lock_order.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_lock_order.svh"
+
+
+ //------------------------------------------------------------------------------
+@@ -56,7 +56,7 @@ virtual class uvm_sequencer_param_base #(type REQ = uvm_sequence_item,
+
+   protected bit sequence_item_requested;
+   protected bit get_next_item_called;
+-
++  `KIRIMA_UVM_LOCK_ORDER_SENT
+   protected int m_num_last_reqs = 1;
+   protected int num_last_items = m_num_last_reqs;
+   protected int m_num_last_rsps = 1;

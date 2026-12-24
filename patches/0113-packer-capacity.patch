@@ -1,0 +1,86 @@
+Store the minimum number of bits in a packer.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PACKER_CAPACITY, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0025, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 B.6.3
+Tests: the tests of the PACK groups I036, I038 and I039
+Impact: In the fix mode, a packer stores 64 bits more. Packed data of any
+size that fit before is the same. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_packer.svh keeps its line count. The change notice and the
+include go on blank lines; one declaration is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_packer.svh b/src/base/uvm_packer.svh
+index 4646e1f..0c9e76d 100644
+--- a/src/base/uvm_packer.svh
++++ b/src/base/uvm_packer.svh
+@@ -35,8 +35,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_pack_size.svh"
+-
+-
++// Modified by Kirima UVM in 2026: PACKER-CAPACITY, see src/kirima/fix_packer_capacity.svh.
++`include "kirima/fix_packer_capacity.svh"
+ //------------------------------------------------------------------------------
+ // CLASS -- NODOCS -- uvm_packer
+ //
+@@ -49,7 +49,7 @@
+ //
+ //-------------------------------------------------------------------------------
+
+-typedef bit signed [(`UVM_PACKER_MAX_BYTES*8)-1:0] uvm_pack_bitstream_t;
++typedef bit signed [`KIRIMA_UVM_PACKER_CAPACITY_BITS-1:0] uvm_pack_bitstream_t;
+
+ // Class: uvm_packer
+ // Implementation of uvm_packer, as defined in section
+diff --git a/src/kirima/fix_packer_capacity.svh b/src/kirima/fix_packer_capacity.svh
+new file mode 100644
+index 0000000..e848636
+--- /dev/null
++++ b/src/kirima/fix_packer_capacity.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PACKER-CAPACITY: the number of bits that a packer stores.
++//
++// IEEE 1800.2-2020 B.6.3 says that the default packer stores at least
++// `UVM_PACKER_MIN_BITS bits, 32768 by default. The official packer has 32768
++// bits, but uses 64 of them for its two positions. The last 64 bits of a full
++// packer are lost without a message.
++//
++// In the fix mode the packer has 64 bits more than the larger of
++// `UVM_PACKER_MIN_BITS and 8 * `UVM_PACKER_MAX_BYTES. The official code is
++// kept unless KIRIMA_UVM_FIX_PACKER_CAPACITY or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PACKER_CAPACITY_SVH
++`define KIRIMA_UVM_FIX_PACKER_CAPACITY_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PACKER_CAPACITY
++`define KIRIMA_UVM_FIX_PACKER_CAPACITY
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PACKER_CAPACITY
++`ifndef UVM_PACKER_MIN_BITS
++`define UVM_PACKER_MIN_BITS 32768
++`endif
++`define KIRIMA_UVM_PACKER_CAPACITY_BITS \
++  (((`UVM_PACKER_MAX_BYTES*8) > (`UVM_PACKER_MIN_BITS) ? (`UVM_PACKER_MAX_BYTES*8) : (`UVM_PACKER_MIN_BITS)) + 64)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PACKER_CAPACITY_BITS (`UVM_PACKER_MAX_BYTES*8)
++`endif
++
++`endif
