@@ -190,14 +190,21 @@ output of the compatible-mode build matched the official release on all
 we chose [eight targets](load.md#targets) and classified them as functions or
 stateful operations. The first are the functions `uvm_oneway_hash`,
 `uvm_re_match` and the packer. Reporting moves back because no cost was
-concentrated there. The targets and their order are provisional until the
-measurement is repeated with 2020.3.2.
+concentrated there. A repeated count with 2020.3.2 on 25 December
+confirmed the targets.
 
 **C2 progress, 25 December 2026.** Patches 0118 to 0120 speed up the three
 functions. Both formal tools showed that the hash and the packer match the
 official code, and the matching agreed for every short input and eight million
 long pairs. The whole output of the full suite is identical in both modes. See
 [the checks and measurements](../checks/fast-functions.md).
+
+**C3 progress, 25 December 2026.** Patches 0121 to 0125 speed up ports,
+sequencers, callbacks, phases and sets of the config database, which are targets
+4, 5, 7 and 8. The whole output is identical in both modes with three seeds, and
+controls and random API calls show no difference. See [the checks and
+measurements](../checks/fast-state.md). The overrides of the factory (target 6)
+are left.
 
 ### Fix-mode stages
 

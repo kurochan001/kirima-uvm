@@ -1,0 +1,84 @@
+Keep the domain of a phase in get_domain.
+
+Kind: performance
+Speeds up: the start of environments. Every phase asks for its domain at each
+component that it visits, and get_domain walks up to the domain every time.
+Creating a component and running its phases takes about 17 percent fewer
+instructions of the kirimasim VM.
+Same as the official release: the domain depends only on the parents of
+phases. A parent changes after construction only in uvm_phase::add, which now
+counts the changes. A kept domain is used only while the count is the same.
+checks/phase_domain_controls.sv moves schedules between domains and prints the
+phase hooks of three domains. checks/fast-state.md gives the comparisons of
+the whole output.
+Impact: No observable change, unless a class derived from uvm_phase writes the
+protected member m_parent. This is outside the promise of the compatible mode.
+Lines: uvm_phase.svh keeps its line count. get_domain has as many lines as
+before. The change notice and the new members replace two blank lines.
+Upstream: No report linked.
+Remove when the official get_domain does not walk up on every call.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_phase.svh b/src/base/uvm_phase.svh
+index aa8e3b3..39cff22 100644
+--- a/src/base/uvm_phase.svh
++++ b/src/base/uvm_phase.svh
+@@ -52,7 +52,7 @@ typedef class uvm_phase_state_change;
+ //
+ // The following class are used to specify a phase and its implied functionality.
+ //
+-  
++// Modified by Kirima UVM in 2026: get_domain keeps its result.
+ //------------------------------------------------------------------------------
+ //
+ // Class -- NODOCS -- uvm_phase
+@@ -447,7 +447,7 @@ class uvm_phase extends uvm_object;
+   protected uvm_phase_type m_phase_type;
+   protected uvm_phase      m_parent;     // our 'schedule' node [or points 'up' one level]
+   uvm_phase                m_imp;        // phase imp to call when we execute this node
+-
++  local static int kirima_parents = 1; local int kirima_domain_at; local uvm_domain kirima_domain; // see get_domain
+   // Implementation - State
+   //-----------------------
+   // Could move this to hopper
+@@ -873,7 +873,7 @@ function void uvm_phase::add(uvm_phase phase,
+   else begin
+     begin_node = phase;
+     end_node   = phase.m_end_node;
+-    phase.m_parent = this;
++    phase.m_parent = this; kirima_parents++;
+   end
+
+   // If 'with_phase' is us, then insert node in parallel
+@@ -1083,20 +1083,20 @@ endfunction
+
+ function uvm_domain uvm_phase::get_domain();
+   uvm_phase phase;
++  // Kirima UVM: the domain is kept until a phase gets another parent.
++  if (kirima_domain_at == kirima_parents)
++    return kirima_domain;
+   phase = this;
+-  while (phase != null && phase.m_phase_type != UVM_PHASE_DOMAIN) begin
+-    
++  while (phase != null && phase.m_phase_type != UVM_PHASE_DOMAIN)
+     phase = phase.m_parent;
+-  end
+-
+-  if (phase == null) begin // no parent domain 
+-    
++  if (phase == null) // no parent domain 
+     return null;
++  if ($cast(kirima_domain, phase)) begin
++    kirima_domain_at = kirima_parents;
++    return kirima_domain;
+   end
+-
+-  if(!$cast(get_domain,phase)) begin
+     `uvm_fatal("PH/INTERNAL", "get_domain: m_phase_type is DOMAIN but $cast to uvm_domain fails")
+-  end
++
+ endfunction
+
+

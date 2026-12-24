@@ -1,0 +1,82 @@
+Keep the list of implementations of a port for get_if.
+
+Kind: performance
+Speeds up: writes to analysis ports with several subscribers. uvm_analysis_port
+asks get_if for each subscriber, and the official get_if walks the associative
+array from its start on every call. A write to 8 subscribers takes about 41
+percent fewer instructions of the kirimasim VM.
+Same as the official release: the list is filled in the order of the official
+walk and emptied where the array changes, in m_add_list and resolve_bindings.
+checks/port_list_controls.sv prints the lists and the order of the writes.
+checks/fast-state.md gives the comparisons of the whole output.
+Impact: No observable change. Each port that is asked holds a queue of handles.
+Lines: uvm_port_base.svh keeps its line count. get_if has as many lines as
+before. The change notice and the queue replace two blank lines.
+Upstream: No report linked.
+Remove when the official get_if does not walk the array on every call.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_port_base.svh b/src/base/uvm_port_base.svh
+index 7fc7edf..7e44dff 100644
+--- a/src/base/uvm_port_base.svh
++++ b/src/base/uvm_port_base.svh
+@@ -35,7 +35,7 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_port_base.svh"
+-
++// Modified by Kirima UVM in 2026: get_if keeps the list of implementations.
+ const int UVM_UNBOUNDED_CONNECTIONS = -1;
+ const string s_connection_error_id = "Connection Error";
+ const string s_connection_warning_id = "Connection Warning";
+@@ -270,7 +270,7 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+   local int               m_max_size;
+   local bit               m_resolved;
+   local this_type         m_imp_list[string];
+-
++  local this_type         kirima_imps[$]; // Kirima UVM: m_imp_list in its order
+   // Function -- NODOCS -- new
+   //
+   // The first two arguments are the normal <uvm_component> constructor
+@@ -841,7 +841,7 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+     for (int i = 0; i < provider.size(); i++) begin
+       imp = provider.get_if(i);
+       if (!m_imp_list.exists(imp.get_full_name())) begin
+-        
++        kirima_imps.delete();
+         m_imp_list[imp.get_full_name()] = imp;
+       end
+
+@@ -870,7 +870,7 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+
+
+     if (is_imp()) begin
+-      m_imp_list[get_full_name()] = this;
++      m_imp_list[get_full_name()] = this; kirima_imps.delete();
+     end
+     else begin
+       foreach (m_provided_by[nm]) begin
+@@ -923,14 +923,14 @@ virtual class uvm_port_base #(type IF=uvm_void) extends IF;
+       m_comp.uvm_report_warning(s_connection_error_id, s, UVM_NONE);
+       return null;
+     end
+-    foreach (m_imp_list[nm]) begin
+-      if (index == 0) begin
+-        
+-        return m_imp_list[nm];
+-      end
+-
+-      index--;
++    // Kirima UVM: walk the list once after a change instead of on every call.
++    if (kirima_imps.size() == 0) begin
++      foreach (m_imp_list[nm])
++        kirima_imps.push_back(m_imp_list[nm]);
+     end
++
++    return kirima_imps[index];
++
+   endfunction
+
+ endclass

@@ -1,0 +1,78 @@
+Leave grant_queued_locks at once if no lock is requested.
+
+Kind: performance
+Requires: 0116, which adds a macro to the second search
+Speeds up: every item of a sequencer. grant_queued_locks runs three times for
+an item and searches all waiting requests twice for locks. An item takes about
+5 percent fewer instructions of the kirimasim VM with one sequence and 17
+percent fewer with 16.
+Same as the official release: both searches look only for lock requests, so
+without one they find nothing and the function changes nothing.
+checks/lock_scan_controls.sv runs items, locks and grabs with every arbitration
+mode. checks/fast-state.md gives the comparisons of the whole output.
+Impact: No observable change.
+Lines: uvm_sequencer_base.svh keeps its line count. The macro stands in front
+of a comment. The change notice and the include replace two blank lines.
+Upstream: No report linked.
+Remove when the official function skips the searches without lock requests.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/lock_scan.svh b/src/kirima/lock_scan.svh
+new file mode 100644
+index 0000000..3282253
+--- /dev/null
++++ b/src/kirima/lock_scan.svh
+@@ -0,0 +1,23 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// Leaves uvm_sequencer_base::grant_queued_locks if no lock is requested. Both
++// searches of the official code look only for lock requests, so they would find
++// nothing and nothing would change.
++
++`ifndef KIRIMA_UVM_LOCK_SCAN_SVH
++`define KIRIMA_UVM_LOCK_SCAN_SVH
++
++`define KIRIMA_UVM_RETURN_WITHOUT_LOCKS \
++  begin \
++    bit requested; \
++    foreach (arb_sequence_q[i]) \
++      if (arb_sequence_q[i].request == SEQ_TYPE_LOCK) begin \
++        requested = 1; \
++        break; \
++      end \
++    if (!requested) \
++      return; \
++  end
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index c2c1943..d729bdc 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -77,12 +77,12 @@ virtual class uvm_sequencer_base extends uvm_component;
+   protected int                 m_wait_relevant_count = 0 ;
+   protected int                 m_max_zero_time_wait_relevant_count = 10;
+   protected time                m_last_wait_relevant_time = 0 ;
+-
++// Modified by Kirima UVM in 2026: shorter grant_queued_locks, see src/kirima/lock_scan.svh.
+   local uvm_sequencer_arb_mode  m_arbitration = UVM_SEQ_ARB_FIFO;
+   local static int              g_request_id;
+   local static int              g_sequence_id = 1;
+   local static int              g_sequencer_id = 1;
+-
++`include "kirima/lock_scan.svh"
+   protected int                 m_wait_for_sequences_count;  // specifies the # of times the sequencer
+                                                              // should call wait_for_sequences().  A
+                                                              // value > 1 allows sequencer stacking.
+@@ -591,7 +591,7 @@ endfunction
+ // at the front that are not locked out
+
+ function void uvm_sequencer_base::grant_queued_locks();
+-    // remove and report any zombies
++    `KIRIMA_UVM_RETURN_WITHOUT_LOCKS // remove and report any zombies
+     begin
+       uvm_sequence_request zombies[$];
+       zombies = arb_sequence_q.find(item) with (item.request==SEQ_TYPE_LOCK && item.process_id.status inside {process::KILLED,process::FINISHED});

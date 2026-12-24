@@ -8,11 +8,12 @@ ports cost much more as entries are added. One hash function takes about half
 of the instructions of creating a component. Reporting has no concentrated
 cost.**
 
-The choice is based on Accellera UVM 2020.3.1. The instruction counts of
-2020.3.2 grow with the entries in the same way. Its breakdown by function and
-its times on a steady host are not measured yet. The functions of the first
-three targets are [faster since patches 0118 to
-0120](../checks/fast-functions.md).
+The choice is based on Accellera UVM 2020.3.1. In 2020.3.2 the instruction
+counts grow with the entries in the same way and the same functions take most of
+them, so the targets stay. Times on a steady host are not measured yet. Patches
+0118 to 0125 made every target except the factory faster: see [the
+functions](../checks/fast-functions.md) and [the stateful
+operations](../checks/fast-state.md).
 
 ## How we measure
 
@@ -111,6 +112,11 @@ often.
 | `reg` | `uvm_reg_map::do_bus_access`, the largest | 4.0 | 10% | 5% |
 | `env` | Expanded field macros, the largest | 2.0 | 7% | 4% |
 
+On 25 December 2026 we repeated the count of instructions with 2020.3.2 and
+again did not publish the changed VM. Every share of instructions in the table
+is within two percentage points. In 2020.3.2 `get_domain` of phases and
+components together takes the 12 percent.
+
 ## Targets
 
 Functions come first and stateful operations second, each ordered by how
@@ -141,7 +147,7 @@ reduction of the cost per item in a small environment needs
 
 ## Limits
 
-- The breakdown and the times are from 2020.3.1. We have not checked whether the concentrated functions differ in 2020.3.2.
+- The times are from 2020.3.1 on a virtual machine. We have not measured 2020.3.2 on a steady host.
 - Instructions describe only the kirimasim VM. The breakdown differs in another simulator.
 - The results are for `UVM_NO_DPI`. With DPI, target 2 uses the regular expressions of C.
 - The peak resident memory was about 246 MiB for every load. Compilation uses more than the runs, so differences between loads do not show.

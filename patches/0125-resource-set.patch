@@ -1,0 +1,111 @@
+Set a new resource without searching the pool.
+
+Kind: performance
+Speeds up: uvm_config_db::set of a new scope. The official release searches
+the list of resources with the same name three times: whether the resource is
+already in it, to set the precedence and to move it to the front. A new
+resource is not in the list, and then it is the last entry. A set with 2,000
+earlier settings of the same name takes about 99 percent fewer instructions of
+the kirimasim VM, and the cost no longer grows with their number.
+Same as the official release: a resource that no pool has held cannot be in a
+list, and the check of the last entry comes before the official search, which
+runs in all other cases. In the list of a type a resource without a name can
+occur more than once, so there the official search always runs.
+checks/api_sequences.sv compares random calls of the config database, the
+resource pool and the factory. checks/fast-state.md gives the comparisons of
+the whole output.
+Impact: No observable change, unless code writes the tables rtab and ttab of
+the pool itself. This is outside the promise of the compatible mode.
+Lines: uvm_resource_pool.svh and uvm_resource_base.svh keep their line counts.
+The change notices replace blank lines.
+Upstream: No report linked.
+Remove when the official release does not search for a new resource.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_resource_base.svh b/src/base/uvm_resource_base.svh
+index 66d5ece..607c4e8 100644
+--- a/src/base/uvm_resource_base.svh
++++ b/src/base/uvm_resource_base.svh
+@@ -30,7 +30,7 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_abstract.svh"
+-
++// Modified by Kirima UVM in 2026: resources know whether a pool holds them.
+ //----------------------------------------------------------------------
+ // Title -- NODOCS -- Resources
+ //
+@@ -371,7 +371,7 @@ virtual class uvm_resource_base extends uvm_object;
+   protected string scope;
+
+   //@uvm-compat provided for compatibility with 1.2
+-  int unsigned precedence;
++  int unsigned precedence; bit kirima_placed; // Kirima UVM: a pool has held this resource
+   //@uvm-compat provided for compatibility with 1.2
+   static int unsigned default_precedence = 1000;
+
+diff --git a/src/base/uvm_resource_pool.svh b/src/base/uvm_resource_pool.svh
+index e45bc36..6b2d5ff 100644
+--- a/src/base/uvm_resource_pool.svh
++++ b/src/base/uvm_resource_pool.svh
+@@ -59,7 +59,7 @@ endclass
+ typedef class uvm_tree_printer ;
+ `include "kirima/fix_printer_columns.svh"
+ // Title: Resources
+-
++// Modified by Kirima UVM in 2026: new resources are found without a search.
+ //----------------------------------------------------------------------
+ // Class -- NODOCS -- uvm_resource_pool
+ //
+@@ -142,8 +142,8 @@ class uvm_resource_pool extends uvm_void;
+  `define M__TABLE_Q(QUEUE_NAME) QUEUE_NAME
+  `define M__TABLE_GET(QUEUE_NAME, ITER) QUEUE_NAME``.get(ITER)
+  `define M__TABLE_NAME "uvm_queue#(uvm_resource_base)"
+-    
+ `endif // !`ifdef UVM_DISABLE_RESOURCE_POOL_SHARED_QUEUE
++ `define KIRIMA_UVM_RESOURCE_LAST(QUEUE, RSRC) (`M__TABLE_Q(QUEUE).size() > 0 && `M__TABLE_GET(QUEUE, `M__TABLE_Q(QUEUE).size() - 1) == (RSRC))
+
+   table_q_t rtab [string];
+   table_q_t ttab [uvm_resource_base];
+@@ -244,7 +244,7 @@ class uvm_resource_pool extends uvm_void;
+     if ((name != "") && rtab.exists(name)) begin
+       rq = rtab[name];
+
+-      for (int iter=0; iter < `M__TABLE_Q(rq).size(); iter++) begin
++      for (int iter=0; rsrc.kirima_placed && iter < `M__TABLE_Q(rq).size(); iter++) begin
+         if (`M__TABLE_GET(rq, iter) == rsrc) begin
+           // Resource is already in pool, just change the scope
+           rsrc.m_set_scope(scope);
+@@ -263,7 +263,7 @@ class uvm_resource_pool extends uvm_void;
+     // Insert the resource into the queue associated with its name.
+     // Insert it with low priority (in the back of queue).
+     `M__TABLE_Q(rq).push_back(rsrc);
+-    
++    rsrc.kirima_placed = 1;
+     // Insert into the type map
+     type_handle = rsrc.get_type_handle();
+     if(ttab.exists(type_handle)) begin
+@@ -954,8 +954,8 @@ class uvm_resource_pool extends uvm_void;
+
+     string msg;
+     string name = rsrc.get_name();
+-
+-    for (int iter=0; iter < `M__TABLE_Q(rq).size(); iter++) begin
++    if (name != "" && rtab.exists(name) && rtab[name] == rq && `KIRIMA_UVM_RESOURCE_LAST(rq, rsrc)) begin r = rsrc; i = `M__TABLE_Q(rq).size() - 1; end
++    for (int iter=0; r != rsrc && iter < `M__TABLE_Q(rq).size(); iter++) begin
+       r = `M__TABLE_GET(rq, iter); // save for later
+       if (r == rsrc) begin
+         i = iter;
+@@ -1087,8 +1087,8 @@ class uvm_resource_pool extends uvm_void;
+
+     name = r.get_name();
+     if(rtab.exists(name)) begin
+-      rq = rtab[name];
+-      for (int iter=0; iter < `M__TABLE_Q(rq).size(); iter++) begin
++      rq = rtab[name]; if (`KIRIMA_UVM_RESOURCE_LAST(rq, r)) rsrc = r;
++      for (int iter=0; rsrc != r && iter < `M__TABLE_Q(rq).size(); iter++) begin
+         rsrc = `M__TABLE_GET(rq, iter); // Save for use later
+         if (rsrc == r) begin
+           break;

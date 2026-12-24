@@ -1,0 +1,41 @@
+Return from get_all of callbacks at once if there are none.
+
+Kind: performance
+Speeds up: triggers of events. Every item triggers events, and each trigger
+asks for the callbacks twice. An item takes about 7 percent fewer instructions
+of the kirimasim VM.
+Same as the official release: if the object has no callbacks of its own and no
+callback is registered for all objects, the official code appends an empty
+list. checks/callback_list_controls.sv covers the lists with and without
+callbacks. checks/fast-state.md gives the comparisons of the whole output.
+Impact: No observable change.
+Lines: uvm_callback.svh keeps its line count. The check stands in front of a
+comment. The change notice replaces a blank line.
+Upstream: No report linked.
+Remove when the official get_all returns early without callbacks.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_callback.svh b/src/base/uvm_callback.svh
+index 2c522b5..c736202 100644
+--- a/src/base/uvm_callback.svh
++++ b/src/base/uvm_callback.svh
+@@ -42,7 +42,7 @@
+ // This section defines the classes used for callback registration, management,
+ // and user-defined callbacks.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: get_all returns at once without callbacks.
+ typedef class uvm_root;
+ typedef class uvm_callback;
+ typedef class uvm_callbacks_base;
+@@ -1111,7 +1111,7 @@ class uvm_callbacks #(type T=uvm_object, type CB=uvm_callback)
+     void'( get() );
+
+     if ((obj == null) || (!m_pool.exists(obj))) begin
+-      // Only typewide callbacks exist
++      if (m_t_inst.m_tw_cb_q.size() == 0) return; // Only typewide callbacks exist
+       for (int qi=0; qi<m_t_inst.m_tw_cb_q.size(); ++qi) begin 
+     
+         if ($cast(cb, m_t_inst.m_tw_cb_q.get(qi))) begin

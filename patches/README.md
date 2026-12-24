@@ -243,7 +243,17 @@ Apply [0119](0119-glob-match.patch) after 0095, whose macro it moves, to compare
 
 Apply [0120](0120-packer-words.patch) after 0025, which changes the same file, to pack and unpack up to 64 bits at once. [Checks and results](../checks/fast-functions.md)
 
-0118 to 0120 are performance patches. They replace official code in both modes
+Apply [0121](0121-port-list.patch) after 0039, which changes the same file, to keep the implementations behind a port in a list, which speeds up writes to several subscribers. [Checks and results](../checks/fast-state.md)
+
+Apply [0122](0122-lock-scan.patch) after 0116, which changes the same file, to leave `grant_queued_locks` at once when no lock is requested. [Checks and results](../checks/fast-state.md)
+
+Apply [0123](0123-callback-list.patch) after 0021 and 0046, which change the same file, to leave `get_all` at once when there are no callbacks. [Checks and results](../checks/fast-state.md)
+
+Apply [0124](0124-phase-domain.patch) after 0048, 0050, 0051 and 0115, which change the same file, to keep the domain of a phase instead of walking up to it on every call. [Checks and results](../checks/fast-state.md)
+
+Apply [0125](0125-resource-set.patch) after 0013, 0040, 0043, 0096 and 0097, which change the same files, to add a new resource to the pool without searching the resources of the same name. [Checks and results](../checks/fast-state.md)
+
+0118 to 0125 are performance patches. They replace official code in both modes
 and have no macro.
 
 0001 to 0117 are fix patches. Without a macro they compile the official
