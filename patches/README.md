@@ -253,7 +253,11 @@ Apply [0124](0124-phase-domain.patch) after 0048, 0050, 0051 and 0115, which cha
 
 Apply [0125](0125-resource-set.patch) after 0013, 0040, 0043, 0096 and 0097, which change the same files, to add a new resource to the pool without searching the resources of the same name. [Checks and results](../checks/fast-state.md)
 
-0118 to 0125 are performance patches. They replace official code in both modes
+Apply [0126](0126-override-scan.patch) after 0037, which changes the same file, to skip factory overrides that differ in type and name without a call. [Checks and results](../checks/fast-state.md)
+
+Apply [0127](0127-packer-arrays.patch) after 0120, whose macros it uses, to pack arrays, wide fields, strings and whole streams in words of 64 bits. [Checks and results](../checks/fast-functions.md)
+
+0118 to 0127 are performance patches. They replace official code in both modes
 and have no macro.
 
 0001 to 0117 are fix patches. Without a macro they compile the official

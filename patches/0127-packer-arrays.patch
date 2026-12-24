@@ -1,0 +1,336 @@
+Copy 64 bits at once for arrays, wide fields, strings and whole streams.
+
+Kind: performance
+Requires: 0120, whose macros it uses
+Speeds up: pack_bits, pack_bytes, pack_ints, pack_field, pack_string, their
+unpack functions except unpack_string, set_packed_* except the one for
+longint, and get_packed_*. checks/fast-functions.md gives the time of each.
+Same as the official release: checks/packer_arrays.py cuts the loops out of
+both libraries. They agree for all sizes from 0 to 136 bits with every stream,
+array and value. The script also checks that the text around the loops is
+unchanged. checks/packer_arrays_controls.sv compares the real packers at every
+alignment, for sizes that are negative or too large, and around the end of the
+stream. The page above gives the comparisons of the whole output.
+Impact: No observable change.
+Lines: uvm_packer.svh keeps its line count. The changed functions have as many
+lines as before. The include of the new functions replaces a blank line.
+Upstream: No report linked.
+Remove when the official release copies words.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_packer.svh b/src/base/uvm_packer.svh
+index 6cd1924..82603d9 100644
+--- a/src/base/uvm_packer.svh
++++ b/src/base/uvm_packer.svh
+@@ -50,7 +50,7 @@
+ //-------------------------------------------------------------------------------
+ `include "kirima/packer_words.svh"
+ typedef bit signed [`KIRIMA_UVM_PACKER_CAPACITY_BITS-1:0] uvm_pack_bitstream_t;
+-// Modified by Kirima UVM in 2026: copies of up to 64 bits, see src/kirima/packer_words.svh.
++// Modified by Kirima UVM in 2026: copies of words, see src/kirima/packer_words.svh and packer_arrays.svh.
+ // Class: uvm_packer
+ // Implementation of uvm_packer, as defined in section
+ // 16.5.1 of 1800.2-2020
+@@ -368,7 +368,7 @@ class uvm_packer extends uvm_policy;
+
+   extern function void index_error(int index, string id, int sz);
+   extern function bit enough_bits(int needed, string id);
+-
++`include "kirima/packer_arrays.svh"
+   //@uvm-compat provided to support uvm_compat_pkg
+   function string unpack_string_with_size (int num_chars=-1);
+      return unpack_string();
+@@ -438,10 +438,10 @@ function void uvm_packer::get_packed_bits(ref bit unsigned stream[]);
+   stream        = new[m_pack_iter];
+   m_bits[31:0]  = m_pack_iter; /* Reserved bits */
+   m_bits[63:32] = m_unpack_iter; /* Reserved bits */
+-  for (int i=0;i<m_pack_iter;i++) begin
+-    
+-    stream[i] = m_bits[i];
+-  end
++  // Kirima UVM: read 64 bits at once.
++  `KIRIMA_UVM_PACKER_SPREAD(stream, 1, 0, m_pack_iter)
++
++
+
+ endfunction
+
+@@ -453,15 +453,15 @@ function void uvm_packer::get_packed_``T``s (ref T unsigned stream[] ); \
+    m_bits[31:0] = m_pack_iter; /* Reserved Bits */                      \
+    m_bits[63:32] = m_unpack_iter; /* Reserved Bits */                   \
+    stream = new[sz];                                                    \
+-   foreach (stream[i]) begin                                            \
+-      if (i != sz-1 || (m_pack_iter % $bits(T)) == 0) begin             \
+-    v = m_bits[ i* $bits(T) +: $bits(T) ];                          \
+-      end                                                               \
+-      else begin                                                        \
+-    v = m_bits[ i* $bits(T) +: $bits(T) ] & ({$bits(T){1'b1}} >> ($bits(T)-(m_pack_iter%$bits(T)))); \
+-      end                                                               \
+-      stream[i] = v;                                                    \
++   /* Kirima UVM: only the last element can have unused bits. */        \
++   foreach (stream[i])                                                  \
++      stream[i] = m_bits[ i* $bits(T) +: $bits(T) ];                    \
++   if (sz > 0 && (m_pack_iter % $bits(T)) != 0) begin                   \
++      v = stream[sz-1];                                                 \
++      v = v & ({$bits(T){1'b1}} >> ($bits(T)-(m_pack_iter%$bits(T))));  \
++      stream[sz-1] = v;                                                 \
+    end                                                                  \
++                                                                        \
+ endfunction 
+
+ `M__UVM_GET_PACKED(byte)
+@@ -479,10 +479,10 @@ function void uvm_packer::set_packed_bits (ref bit stream []);
+
+   bit_size = stream.size();
+
+-    for (int i=0;i<bit_size;i++) begin
+-      
+-      m_bits[i] = stream[i];
+-    end
++    // Kirima UVM: write 64 bits at once.
++    `KIRIMA_UVM_PACKER_COLLECT(stream, 1, 0, bit_size)
++
++
+
+
+   m_pack_iter = m_bits[31:0]; /* Reserved Bits */
+@@ -493,10 +493,10 @@ endfunction
+ `define M__UVM_SET_PACKED(T) \
+ function void uvm_packer::set_packed_``T``s (ref T unsigned stream []); \
+    int count;                                                           \
+-   foreach(stream[i]) begin                                             \
+-     m_bits[count +: $bits(T)] = stream[i];                             \
+-     count += $bits(T);                                                 \
+-   end                                                                  \
++   /* Kirima UVM: write 64 bits at once, then the elements left. */     \
++   if ($bits(T) < 64) `KIRIMA_UVM_PACKER_FILL(stream, $bits(T), count)  \
++   for (; count < stream.size(); count++)                               \
++     m_bits[count * $bits(T) +: $bits(T)] = stream[count];              \
+   m_pack_iter = m_bits[31:0]; /* Reserved Bits */                       \
+   m_unpack_iter = m_bits[63:32]; /* Reserved Bits */                    \
+ endfunction 
+@@ -601,11 +601,11 @@ endfunction
+ // ----------
+
+ function void uvm_packer::pack_field(uvm_bitstream_t value, int size);
+-  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field", size, `UVM_MAX_STREAMBITS) for (int i=0; i<size; i++) begin
+-      
++  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field", size, `UVM_MAX_STREAMBITS) if (size <= $bits(value)) // Kirima UVM: 64 bits at once
++    for (int i=0; i<size; i+=64)
++      kirima_put(value[i +: 64], m_pack_iter+i, size-i);
++  else for (int i=0; i<size; i++)
+     m_bits[m_pack_iter+i] = value[i];
+-  end
+-
+   m_pack_iter += size;
+ endfunction
+   
+@@ -640,10 +640,10 @@ function void uvm_packer::pack_bits(ref bit value[], input int size = -1);
+      return;
+    end
+    
+-   for (int i=0; i<size; i++) begin
+-       
+-     m_bits[m_pack_iter+i] = value[i];
+-   end
++   // Kirima UVM: write 64 bits at once.
++   `KIRIMA_UVM_PACKER_COLLECT(value, 1, m_pack_iter, size)
++
++
+
+    m_pack_iter += size;
+ endfunction 
+@@ -668,13 +668,13 @@ function void uvm_packer::pack_bytes(ref byte value[], input int size = -1);
+      return;
+    end
+    else begin
+-     int idx_select;
++     // Kirima UVM: write 64 bits at once.
++     `KIRIMA_UVM_PACKER_COLLECT(value, $bits(byte), m_pack_iter, size)
++
++
++
++
+
+-     for (int i=0; i<size; i++) begin
+-       idx_select = i;
+-         
+-       m_bits[m_pack_iter+i] = value[idx_select / $bits(byte)][idx_select % $bits(byte)];
+-     end
+    
+      m_pack_iter += size;
+    end
+@@ -700,13 +700,13 @@ function void uvm_packer::pack_ints(ref int value[], input int size = -1);
+      return;
+    end
+    else begin
+-     int idx_select;
++     // Kirima UVM: write 64 bits at once.
++     `KIRIMA_UVM_PACKER_COLLECT(value, $bits(int), m_pack_iter, size)
++
++
++
++
+
+-     for (int i=0; i<size; i++) begin
+-       idx_select = i;
+-         
+-       m_bits[m_pack_iter+i] = value[idx_select / $bits(int)][idx_select % $bits(int)];
+-     end
+    
+      m_pack_iter += size;
+    end
+@@ -718,10 +718,10 @@ endfunction
+
+ function void uvm_packer::pack_string(string value);
+   byte b;
+-  foreach (value[index]) begin
+-    m_bits[m_pack_iter +: 8] = value[index];
+-    m_pack_iter += 8;
+-  end
++  // Kirima UVM: write 64 bits at once.
++  `KIRIMA_UVM_PACKER_COLLECT(value, 8, m_pack_iter, (value.len() * 8))
++  m_pack_iter += value.len() * 8;
++
+    m_bits[m_pack_iter +: 8] = 0;
+    m_pack_iter += 8;
+ endfunction 
+@@ -860,11 +860,11 @@ function uvm_bitstream_t uvm_packer::unpack_field(int size);
+   unpack_field = 'b0;
+   if (enough_bits(size,"integral")) begin
+     m_unpack_iter += size;
+-    for (int i=0; i<size; i++) begin
+-        
++    if (size <= $bits(unpack_field)) // Kirima UVM: 64 bits at once
++      for (int i=0; i<size; i+=64)
++        unpack_field[i +: 64] = kirima_get(m_unpack_iter-size+i, size-i);
++    else for (int i=0; i<size; i++)
+       unpack_field[i] = m_bits[m_unpack_iter-size+i];
+-    end
+-
+   end
+ endfunction
+   
+@@ -904,10 +904,10 @@ function void uvm_packer::unpack_bits(ref bit value[], input int size = -1);
+    
+    if (enough_bits(size, "integral")) begin
+      m_unpack_iter += size;
+-     for (int i=0; i<size; i++) begin
+-          
+-       value[i] = m_bits[m_unpack_iter-size+i];
+-     end
++     // Kirima UVM: read 64 bits at once.
++     `KIRIMA_UVM_PACKER_SPREAD(value, 1, m_unpack_iter-size, size)
++
++
+
+    end
+ endfunction
+@@ -934,10 +934,10 @@ function void uvm_packer::unpack_bytes(ref byte value[], input int size = -1);
+      if (enough_bits(size, "integral")) begin
+        m_unpack_iter += size;
+
+-       for (int i=0; i<size; i++) begin
+-         value[ i / $bits(byte) ][ i % $bits(byte) ] = m_bits[m_unpack_iter-size+i];
+-         
+-       end
++       // Kirima UVM: read 64 bits at once.
++       `KIRIMA_UVM_PACKER_SPREAD(value, $bits(byte), m_unpack_iter-size, size)
++
++
+      end // if (enough_bits(size, "integral"))
+    end
+ endfunction
+@@ -964,9 +964,9 @@ function void uvm_packer::unpack_ints(ref int value[], input int size = -1);
+      if (enough_bits(size, "integral")) begin
+        m_unpack_iter += size;
+
+-       for (int i=0; i<size; i++) begin
+-         value[ i / $bits(int) ][ i % $bits(int) ] = m_bits[m_unpack_iter-size+i];
+-       end   
++       // Kirima UVM: read 64 bits at once.
++       `KIRIMA_UVM_PACKER_SPREAD(value, $bits(int), m_unpack_iter-size, size)
++
+      end
+    end
+ endfunction
+diff --git a/src/kirima/packer_arrays.svh b/src/kirima/packer_arrays.svh
+new file mode 100644
+index 0000000..98b1f4a
+--- /dev/null
++++ b/src/kirima/packer_arrays.svh
+@@ -0,0 +1,72 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// Moves wide fields, arrays and whole streams between their elements and
++// m_bits of uvm_packer in words of 64 bits instead of bit by bit. The file is
++// included in the class.
++
++`ifndef KIRIMA_UVM_PACKER_ARRAYS_SVH
++`define KIRIMA_UVM_PACKER_ARRAYS_SVH
++
++// Writes the lowest bits of a word to m_bits from bit first on, size bits but
++// at most 64. Without 64 bits of m_bits from there it writes them one by one.
++local function void kirima_put(bit [63:0] word, int first, int size);
++  int count;
++  count = size < 64 ? size : 64;
++  if (`KIRIMA_UVM_PACKER_WORD(first, count))
++    m_bits[first +: 64] = (m_bits[first +: 64] & ~`KIRIMA_UVM_PACKER_MASK(count))
++                          | (word & `KIRIMA_UVM_PACKER_MASK(count));
++  else
++    for (int i = 0; i < count; i++)
++      m_bits[first+i] = word[i];
++endfunction
++
++// Reads the same bits. The other bits of the result are 0.
++local function bit [63:0] kirima_get(int first, int size);
++  int count;
++  count = size < 64 ? size : 64;
++  if (`KIRIMA_UVM_PACKER_WORD(first, count))
++    return m_bits[first +: 64] & `KIRIMA_UVM_PACKER_MASK(count);
++  kirima_get = 0;
++  for (int i = 0; i < count; i++)
++    kirima_get[i] = m_bits[first+i];
++endfunction
++
++// Writes the first SIZE bits of an array with elements of WIDTH bits.
++`define KIRIMA_UVM_PACKER_COLLECT(ARRAY, WIDTH, FIRST, SIZE) \
++  for (int i = 0; i < SIZE; i += 64) begin \
++    bit [63:0] word; \
++    int count; \
++    count = SIZE - i < 64 ? SIZE - i : 64; \
++    for (int j = 0; j < count; j += WIDTH) \
++      word[j +: WIDTH] = ARRAY[(i + j) / WIDTH]; \
++    kirima_put(word, FIRST + i, count); \
++  end
++
++// Writes the elements of a stream that fill words of 64 bits from bit 0 on, and
++// counts them.
++`define KIRIMA_UVM_PACKER_FILL(ARRAY, WIDTH, COUNT) \
++  for (COUNT = 0; COUNT + 64 / WIDTH <= ARRAY.size(); COUNT += 64 / WIDTH) begin \
++    bit [63:0] word; \
++    for (int j = 0; j < 64 / WIDTH; j++) \
++      word[j * WIDTH +: WIDTH] = ARRAY[COUNT + j]; \
++    m_bits[COUNT * WIDTH +: 64] = word; \
++  end
++
++// Reads the first SIZE bits of an array. The bits of the last element after
++// them keep their values.
++`define KIRIMA_UVM_PACKER_SPREAD(ARRAY, WIDTH, FIRST, SIZE) \
++  for (int i = 0; i < SIZE; i += 64) begin \
++    bit [63:0] word; \
++    int count; \
++    count = SIZE - i < 64 ? SIZE - i : 64; \
++    word = kirima_get(FIRST + i, count); \
++    for (int j = 0; j + WIDTH <= count; j += WIDTH) \
++      ARRAY[(i + j) / WIDTH] = word[j +: WIDTH]; \
++  end \
++  if (SIZE % WIDTH != 0) \
++    ARRAY[SIZE / WIDTH] = \
++      (ARRAY[SIZE / WIDTH] & ~`KIRIMA_UVM_PACKER_MASK(SIZE % WIDTH)) \
++      | kirima_get(FIRST + SIZE / WIDTH * WIDTH, SIZE % WIDTH);
++
++`endif

@@ -2,7 +2,7 @@
 
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
-**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** C1 では[方針](docs/development-plan.ja.md#先に決める方針)を決め、[負荷の測定から高速化の対象を選びました](docs/load.ja.md)。C2 では、[最初の3つの高速化パッチ](checks/fast-functions.ja.md)でハッシュ、照合、パッカーを速くしました。C3 では、[さらに5つ](checks/fast-state.ja.md)でポート、シーケンサ、コールバック、フェーズ、config_db の set を速くしました。次はファクトリのオーバーライドと、実際のテストベンチでの測定です。
+**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** C1 では[方針](docs/development-plan.ja.md#先に決める方針)を決め、[負荷の測定から高速化の対象を選びました](docs/load.ja.md)。C2 では、[最初の3つの高速化パッチ](checks/fast-functions.ja.md)でハッシュ、照合、パッカーを速くしました。C3 では、[さらに6つ](checks/fast-state.ja.md)でポート、シーケンサ、コールバック、フェーズ、config_db の set、ファクトリのオーバーライドを速くし、もう1つでパッカーの高速化を配列に広げました。[2つ目のシミュレータと、自作ではないテストベンチ](docs/load.ja.md#パッチの結果)でも測りました。次は、シミュレータとの協調が必要な費用です。
 修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`ENDIAN`](checks/endian.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。これで M2 は完了です。7課題のすべてのテストに結果があり、FIFO の1件は理由を付けて保留しました。M3 は [SEQ-API](checks/seq-api.ja.md)、[HDL-API](checks/hdl-api.ja.md)、[ACTIVE-POLICY](checks/active-policy.ja.md)、[DECLS](checks/decls.ja.md) から始め、[ABSTRACT](checks/abstract.ja.md) から [PREDICTOR-NAME](checks/predictor-name.ja.md) までの5つの BUILD の修正、[ROOT-NAME](checks/root-name.ja.md) から [LINK-FREED](checks/link-freed.ja.md) までの11の RECORD の修正、[QUEUE-EMPTY](checks/queue-empty.ja.md) から [PHASE-RTE-THREADS](checks/phase-rte-threads.ja.md) までの27の CORE の修正、[START-ITEM-ERROR](checks/start-item-error.ja.md) から [TRY-NEXT-RESET](checks/try-next-reset.ja.md) までの12の SEQ の修正、[MEM-LOCATION-OFFSET](checks/mem-location-offset.ja.md) から [FIELD-BYTE-LANES](checks/field-byte-lanes.ja.md) までの26の RAL の修正、[EVENT-WAITERS](checks/event-waiters.ja.md) から [CORE-SERVICE-BASE](checks/core-service-base.ja.md) までの CORE、RECORD、DPI、BUILD の7つの修正、[RECORD-COUNTS](checks/record-counts.ja.md) から [PAYLOAD-SETTERS](checks/payload-setters.ja.md) までの READ と TEXT の10の修正、[NONE-VERBOSITY](checks/none-verbosity.ja.md) から [PHASE-SCHEDULE-FIND](checks/phase-schedule-find.ja.md) までの READ と PACK の5つの修正、SEQ の [LOCK-ORDER](checks/lock-order.ja.md)、CORE の [EVENT-POOL-DEFAULTS](checks/event-pool-defaults.ja.md) を続けました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。下の図は修正モードの段階です。
 
@@ -30,13 +30,13 @@
 - [x] [先に決める方針](docs/development-plan.ja.md#先に決める方針)の8項目を決める。
 - [x] 件数を変えられる小さな負荷と測定ツールを用意し、関数ごとの内訳から対象を選んで、関数と状態を持つ処理に分ける。2020.3.1 での[結果と8つの対象](docs/load.ja.md)です。
 - [ ] 2020.3.2 で[負荷](docs/load.ja.md)を測り直し、対象と順番を確定する。ぶれの小さいホストで時間も記録する。命令数と関数ごとの内訳は測り終え、対象は変わらなかった。ぶれの小さいホストでの時間が残る。
-- [ ] 実際のテストベンチを1つ以上選び、コンパイル、シミュレーション、合計の時間と最大常駐メモリを測る。
+- [x] 実際のテストベンチを1つ以上選び、コンパイル、シミュレーション、合計の時間と最大常駐メモリを測る。[VeeR EL2 のデータメモリのテストベンチ](docs/load.ja.md#自作ではないテストベンチ)で測りました。
 - [x] `uvm_oneway_hash` の表引き化を最初の高速化パッチにする。公式版と高速版の関数本体を機械的に切り出し、等価性検査と全出力の比較で確かめる。[0118](checks/fast-functions.ja.md) です。
 - [x] パッカーの負荷、パッチ、コマンド、出力の検査方法を版管理して実験を再現できるようにする。幅の混在と容量の境界を試す。[0120](checks/fast-functions.ja.md) です。
 - [x] パッカーの関数本体を公式版と高速版からそれぞれ機械的に切り出し、すべての入力で出力が同じであることをフォーマル検証で示す。切り出した関数とライブラリ内の本物をシミュレーションで照合する。[モデル](checks/fast-functions.ja.md)は、136ビットの列で大きさ0から64までを調べます。それ以外は、今も公式版のループが処理します。
 - [x] 乱数の安定性の対照例を用意する。ライブラリ内でオブジェクトを1つ余分に生成した試作版で、差を検出できることを確かめる。[プローブと乱数による呼び出し](checks/fast-state.ja.md)が、それぞれ1つずつ検出しました。
 - [x] config_db とファクトリの API 呼び出し列を乱数で作り、両版の戻り値と出力を比べる差分テストを用意する。アクセス記録とトレース出力の対照例も加える。[`api_sequences.sv`](checks/fast-state.ja.md) です。
-- [ ] 移植可能な変更を kirimasim と別のシミュレータで比較する。高速化パッチの前後で、両モードの全件検証を行う。
+- [x] 移植可能な変更を kirimasim と別のシミュレータで比較する。高速化パッチの前後で、両モードの全件検証を行う。[Verilator](docs/load.ja.md#パッチの結果) ですべての負荷を測り、全件検証は 0120、0125、0127 までのビルドで行いました。
 - [ ] 残るシミュレータ側の処理時間を kirimasim と連携して調べる。ライブラリだけ、シミュレータだけ、両方を変更した場合を同じ基準と比べる。
 
 ## 修正モードの作業

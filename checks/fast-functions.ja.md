@@ -2,15 +2,16 @@
 
 [English](fast-functions.md) · [C0 の検査](compat.ja.md) · [負荷](../docs/load.ja.md) · [計画](../docs/development-plan.ja.md#互換モードの段階)
 
-パッチ 0118 から 0120 は、最初の高速化パッチです。
+パッチ 0118 から 0120 は、最初の高速化パッチです。0127 は、そのうち最後のものを広げます。
 両モードで公式版のコードを置き換えますが、テストベンチから観測できることは何も変わりません。
-3件とも、結果が引数と格納済みのビットだけで決まる関数を速くします。
+4件とも、結果が引数と格納済みのビットだけで決まる関数を速くします。
 
 | パッチ | 関数 | 変更後の処理 |
 |---|---|---|
 | [0118](../patches/0118-oneway-hash.patch) | 部品やシーケンスの乱数シードを作る `uvm_oneway_hash` | ビットごとのループの代わりに、256項目の表で1バイトずつ計算する |
 | [0119](../patches/0119-glob-match.patch) | config_db のスコープ、名前、インスタンスのパスを照合する、DPI なしの `uvm_re_match` | 最初の `*` か `?` より前の文字をまとめて比べ、残りは公式版のループに任せる |
 | [0120](../patches/0120-packer-words.patch) | `uvm_packer` の `pack_field_int` と `unpack_field_int` | 1ビットずつではなく、64ビットまでを一度に写す |
+| [0127](../patches/0127-packer-arrays.patch) | `uvm_packer` のうち、配列、`pack_field`、`unpack_field`、`pack_string`、列全体を扱う関数 | 64ビットの語の単位で写す |
 
 0119 は、準備済みの式を4,096個まで保存します。
 修正モードでは、[GLOB-PLUS](glob-plus.ja.md) の `+` の置き換えを呼び出しのたびに行わずに済みます。
@@ -54,12 +55,40 @@ config_db の set は0.4%減りました。
 1回の呼び出しは、0118 の前が98.5µs（96.4〜101.2）、後が13.5µs（10.6〜17.0）でした。
 部品1つにつき2回呼ぶので、2,545µs のうち約170µs を減らせる計算です。
 
+### 配列、幅の広いフィールド、文字列
+
+0127 は後から加えました。
+5つの[負荷](../docs/load.ja.md)を追加しました。配列、フィールド、文字列のどれかを格納し、その列を別のパッカーへ写して、そこで復元します。
+表は、公式版と 0001 から 0127 までの互換モードで、この往復1回にかかる費用です。
+時間は、ライブラリを交互に入れ替えながら5回測りました（`--clock cpu_seconds`）。8バイトでは短すぎて測れませんでした。
+
+| 使う関数 | バイト数 | 命令数（公式版） | 命令数（互換モード） | 時間（公式版、µs） | 時間（互換モード、µs） |
+|---|---:|---:|---:|---:|---:|
+| `pack_bits`、`get_packed_bits`、`set_packed_bits`、`unpack_bits` | 8 | 7,554 | 9,099 | – | – |
+| | 256 | 164,290 | 192,898 | 21,617（19,640〜36,261） | 2,453（924〜5,011） |
+| `pack_bytes`、`get_packed_bytes`、`set_packed_bytes`、`unpack_bytes` | 8 | 4,951 | 1,557 | – | – |
+| | 256 | 135,895 | 30,759 | 12,941（12,121〜18,742） | 848（315〜1,510） |
+| `pack_ints`、`get_packed_ints`、`set_packed_ints`、`unpack_ints` | 8 | 4,183 | 741 | – | – |
+| | 256 | 123,223 | 12,459 | 12,712（11,331〜16,144） | 505（199〜1,104） |
+| `pack_field`、`get_packed_longints`、`set_packed_longints`、`unpack_field` | 8 | 3,129 | 424 | – | – |
+| | 256 | 92,409 | 5,818 | 11,024（10,339〜13,249） | 455（-6〜628） |
+| `pack_string`、`get_packed_bytes`、`set_packed_bytes`、`unpack_string` | 8 | 1,972 | 1,743 | – | – |
+| | 256 | 38,180 | 34,913 | 3,586（3,446〜3,844） | 1,853（1,557〜2,000） |
+
+ビットの配列では命令数が増えますが、時間は約9分の1になります。
+列の1ビットへの書き込みには、ふつうの1命令よりずっと長い時間がかかり、0127 は64ビットを一度に書くからです。
+`unpack_string` と `set_packed_longints` は、実質的に変わりません。
+Verilator での時間は、[すべての負荷の表](../docs/load.ja.md#パッチの結果)にあります。
+
 ### 全件比較
 
 ビルドごとに6並列、既定シード、`UVM_NO_DPI`、1件あたり900秒で全件を実行しました。
 0001 から 0120 までの互換モードのビルドは、2,829件すべてで判定と理由が公式版と一致し、出力のある2,517件すべてで出力全体も一致しました。
 0001 から 0120 までの修正モードのビルドは、2,829件すべてで判定と理由が 0001 から 0117 までの修正モードのビルドと一致し、出力のある2,562件すべてで出力全体も一致しました。
 一致2,620件、失敗61件、未対応148件も変わりません。
+
+0001 から 0127 までのビルドでも、結果は同じでした。
+シード1と73でも、出力全体が同じでした。
 
 ## 結果が同じだと言える根拠
 
@@ -91,6 +120,24 @@ GLOB-PLUS の修正の有無によらず、違いはありませんでした。
 [`packer_words_controls.sv`](packer_words_controls.sv) は、ライブラリの実際のパッカーを比べます。値に X と Z を含む場合、負の大きさ、列の末尾の位置も試します。
 kirimasim は、どちらのモードでも、パッチの前後で同じ行を出力しました。Verilator でも、公式版と互換モードの出力は同じでした。
 
+**配列、フィールド、文字列、列全体。** [`packer_arrays.py`](packer_arrays.py) は、変更したループを両方のライブラリから切り出します。その周りの文が違えば止まります。
+作るモデルは2種類です。
+
+- 1語を写す2つの関数。0から64までの大きさごとに1つで、136ビットの列の73通りの位置をすべて調べます。
+- ループを持つ17の関数。0から136ビットまでの大きさごとに2つで、列は256ビットです。
+
+どの列、配列、値についても、両方の版は同じ列と同じ配列を残します。
+kirimasim-formal は339個のモデルすべてで、kirimasim-formal-native は202個で、これを示しました。
+残りの137個は `set_packed_*` のモデルで、後者のツールが受け付けないループを含みます。
+誤りを入れた版や書き方を変えた版も15個作り、モデルは14個を検出しました。
+残りの1つは、列の末尾についての条件を省きます。列の外のビットは言語の規則で無視されるので、この条件は念のためのものです。
+
+[`packer_arrays_controls.sv`](packer_arrays_controls.sv) は、ライブラリの実際のパッカーを比べます。
+すべてのビット位置、要素の途中で終わる大きさ、負や大きすぎる大きさ、X と Z を含むフィールド、列の末尾の前後、負の位置を試します。
+kirimasim は、どちらのモードでも、パッチの前後で同じ行を出力しました。`UVM_PACKER_MAX_BYTES` と `UVM_MAX_STREAMBITS` をほかの3通りの値にしても同じでした。
+この対照例も、同じ14個の版を検出しました。
+Verilator でも、3つのシードで、公式版と互換モードの出力は同じでした。
+
 **ライブラリ全体。** [互換性のプローブ](compat.ja.md)は、乱数の状態、オブジェクトの数、プロセスが起きる順序を記録します。
 既定シード、1、73 のすべてで、両モードともパッチの前後の出力は同じでした。
 
@@ -98,9 +145,9 @@ kirimasim は、どちらのモードでも、パッチの前後で同じ行を�
 
 - 効果は負荷によって変わります。部品が少なく、設定の検索も格納もほとんどないテストベンチは速くなりません。
 - DPI を使う場合、`uvm_re_match` は C の正規表現を呼びます。そのコードは変えていません。
-- `pack_field`、`unpack_field`、配列の格納は、今も1ビットずつ写します。
-- パッカーのモデルの列は136ビットです。実際の幅は対照例で確かめています。
-- 命令数は kirimasim の VM だけの指標です。別のシミュレータでの効果は測っていません。
+- `unpack_string` は、今も1文字ずつ写します。
+- パッカーのモデルの列は136ビットか256ビットです。実際の幅は対照例で確かめています。
+- 命令数は kirimasim の VM だけの指標です。Verilator での[効果は異なります](../docs/load.ja.md#パッチの結果)。
 - 時間は、ほかの処理も動いているマシンで測りました。
 
 ## 再現方法
@@ -108,12 +155,13 @@ kirimasim は、どちらのモードでも、パッチの前後で同じ行を�
 [準備手順](../docs/failures.ja.md#再現方法)に従って `KIRIMA_UVM`、`SUITE`、`KIRIMASIM` を設定し、リポジトリのルートから始めます。
 2つのフォーマル検証ツールを PATH に置き、繰り返すときは新しい出力先を使います。
 全数の比較には、速い Verilator を使います。
-パッカーの66個のモデルでは、kirimasim-formal の出力が約5 GB になります。
+パッカーの2つのスクリプトのモデルでは、kirimasim-formal の出力がそれぞれ約5 GB になります。
 
 ```sh
 for mode in compat fix; do
   python3 tools/prepare_build.py --mode "$mode" "$SUITE" "n117$mode" patches/00*.patch patches/010*.patch patches/011[0-7]*.patch
   python3 tools/prepare_build.py --mode "$mode" "$SUITE" "p120$mode" patches/00*.patch patches/010*.patch patches/011*.patch patches/0120*.patch
+  python3 tools/prepare_build.py --mode "$mode" "$SUITE" "p127$mode" patches/00*.patch patches/010*.patch patches/011*.patch patches/012[0-7]*.patch
 done
 uvm="$SUITE/third_party/uvm"
 old="$uvm/2020.3.2/src"
@@ -127,6 +175,14 @@ python3 checks/packer_words.py "$old" "$new" out/words
 for model in condition $(seq -f 'size_%g' 0 64); do
   kirimasim-formal packer_words 2 "out/words/$model.sv" "out/words/fork-$model"
   kirimasim-formal-native packer_words 2 "out/words/$model.sv" "out/words/native-$model"
+done
+
+python3 checks/packer_arrays.py "$old" "$uvm/2020.3.2-p127compat/src" out/arrays
+for model in $(seq -f 'word_%g' 0 64) $(seq -f 'array_%g' 0 136) $(seq -f 'fill_%g' 0 136); do
+  kirimasim-formal packer_arrays 2 "out/arrays/$model.sv" "out/arrays/fork-$model"
+done
+for model in $(seq -f 'word_%g' 0 64) $(seq -f 'array_%g' 0 136); do
+  kirimasim-formal-native packer_arrays 2 "out/arrays/$model.sv" "out/arrays/native-$model"
 done
 
 python3 checks/glob_match.py "$old" "$new" out/match_compat.sv
@@ -145,9 +201,15 @@ for lib in 2020.3.2 2020.3.2-p120compat 2020.3.2-n117fix 2020.3.2-p120fix; do
   "$KIRIMASIM" --timescale=1ns/1ps --top=oneway_hash_sim "+incdir+$uvm/$lib/src" \
     -DUVM_NO_DPI "$uvm/$lib/src/uvm_pkg.sv" out/hash/oneway_hash_sim.sv
 done
+for lib in 2020.3.2 2020.3.2-p127compat 2020.3.2-n117fix 2020.3.2-p127fix; do
+  for define in DEFAULT_SIZES UVM_PACKER_MAX_BYTES=515 UVM_MAX_STREAMBITS=100; do
+    "$KIRIMASIM" --timescale=1ns/1ps --top=packer_arrays_controls "+incdir+$uvm/$lib/src" \
+      -DUVM_NO_DPI "-D$define" "$uvm/$lib/src/uvm_pkg.sv" checks/packer_arrays_controls.sv
+  done
+done
 python3 checks/compat_probe.py "$uvm/2020.3.2" "$uvm/2020.3.2-p120compat" --kirimasim "$KIRIMASIM"
 python3 checks/compat_probe.py "$uvm/2020.3.2-n117fix" "$uvm/2020.3.2-p120fix" --kirimasim "$KIRIMASIM"
-python3 tools/measure_load.py "$uvm/2020.3.2" "$uvm/2020.3.2-p120compat" --kirimasim "$KIRIMASIM"
+python3 tools/measure_load.py "$uvm/2020.3.2" "$uvm/2020.3.2-p120compat" "$uvm/2020.3.2-p127compat" --kirimasim "$KIRIMASIM"
 ```
 
 フォーマルのモデルはすべて `BOUNDED_SAFE` を、比較は `differences 0` を報告する必要があります。

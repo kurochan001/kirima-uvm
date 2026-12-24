@@ -15,6 +15,9 @@
 //   report_on   N messages that are printed
 //   analysis    write N times to a port with M subscribers
 //   pack        pack and unpack N 32-bit values, M in each batch
+//   pack_bits, pack_bytes, pack_ints, pack_field, pack_string
+//               N times pack M bytes as such a value, copy the stream to
+//               another packer and unpack them there
 //   reg         write and read N times through a map with M registers
 //   env         N random items through an agent with a scoreboard, M per
 //               objection
@@ -405,7 +408,8 @@ package uvm_load_pkg;
           uvm_config_db#(load_bus)::set(this, "env.agent.*", "bus", bus);
           env = load_env::type_id::create("env", this);
         end
-        "config_get", "config_glob", "config_set", "factory", "report_off", "report_on", "pack": ;
+        "config_get", "config_glob", "config_set", "factory", "report_off", "report_on", "pack",
+          "pack_bits", "pack_bytes", "pack_ints", "pack_field", "pack_string": ;
         default: `uvm_fatal("LOAD", {"unknown load ", load})
       endcase
     endfunction
@@ -423,6 +427,7 @@ package uvm_load_pkg;
         "report_on": for (int i = 0; i < n; i++) `uvm_info("LOAD", $sformatf("message %0d", i), UVM_LOW)
         "analysis": run_writes();
         "pack": run_packs();
+        "pack_bits", "pack_bytes", "pack_ints", "pack_field", "pack_string": run_streams();
         "reg": run_registers();
         "env": run_env(phase);
         default: ;
@@ -500,6 +505,66 @@ package uvm_load_pkg;
         packer.flush();
         for (int k = 0; k < size; k++) packer.pack_field_int(32'h9e3779b9 * (i + k), 32);
         for (int k = 0; k < size; k++) add(packer.unpack_field_int(32));
+      end
+    endfunction
+
+    // The first element changes with every operation and starts the sum.
+    function void run_streams();
+      uvm_packer from = new("from");
+      uvm_packer to = new("to");
+      bit bits[] = new[8 * m];
+      byte bytes[] = new[m];
+      int ints[] = new[(m + 3) / 4];
+      uvm_bitstream_t field = '1;
+      string text = {m{"x"}};
+      bit unsigned bit_stream[];
+      byte unsigned byte_stream[];
+      int unsigned int_stream[];
+      longint unsigned longint_stream[];
+      for (int i = 0; i < n; i++) begin
+        from.flush();
+        case (load)
+          "pack_bits": begin
+            bits[0] = i;
+            from.pack_bits(bits);
+            from.get_packed_bits(bit_stream);
+            to.set_packed_bits(bit_stream);
+            to.unpack_bits(bits);
+            add(bits[0]);
+          end
+          "pack_bytes": begin
+            bytes[0] = i;
+            from.pack_bytes(bytes);
+            from.get_packed_bytes(byte_stream);
+            to.set_packed_bytes(byte_stream);
+            to.unpack_bytes(bytes);
+            add(bytes[0]);
+          end
+          "pack_ints": begin
+            ints[0] = i;
+            from.pack_ints(ints);
+            from.get_packed_ints(int_stream);
+            to.set_packed_ints(int_stream);
+            to.unpack_ints(ints);
+            add(ints[0]);
+          end
+          "pack_field": begin
+            field[31:0] = i;
+            from.pack_field(field, 8 * m);
+            from.get_packed_longints(longint_stream);
+            to.set_packed_longints(longint_stream);
+            field = to.unpack_field(8 * m);
+            add(field[31:0]);
+          end
+          default: begin
+            text[0] = 65 + i % 26;
+            from.pack_string(text);
+            from.get_packed_bytes(byte_stream);
+            to.set_packed_bytes(byte_stream);
+            text = to.unpack_string();
+            add(text[0]);
+          end
+        endcase
       end
     endfunction
 

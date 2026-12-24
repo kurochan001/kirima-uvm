@@ -1,8 +1,8 @@
-# C3 — ポート、ロック、コールバック、フェーズ、設定の高速化
+# C3 — ポート、ロック、コールバック、フェーズ、設定、オーバーライドの高速化
 
 [English](fast-state.md) · [C2 の検査](fast-functions.ja.md) · [負荷](../docs/load.ja.md) · [計画](../docs/development-plan.ja.md#互換モードの段階)
 
-パッチ 0121 から 0125 は、接続、待っている要求、コールバック、フェーズ、リソースという、ライブラリの状態に左右される処理を速くします。
+パッチ 0121 から 0126 は、接続、待っている要求、コールバック、フェーズ、リソース、オーバーライドという、ライブラリの状態に左右される処理を速くします。
 両モードで公式版のコードを置き換えます。
 こうした処理のフォーマルモデルにはライブラリ全体が必要になるため、代わりに出力全体を比べます。
 
@@ -13,6 +13,7 @@
 | [0123](../patches/0123-callback-list.patch) | イベントのトリガーごとに2回動く、コールバックの `get_all` | そのオブジェクトにも全オブジェクト向けにもコールバックがなければ、すぐに戻る |
 | [0124](../patches/0124-phase-domain.patch) | フェーズが訪れる部品ごとに動く、フェーズの `get_domain` | どれかのフェーズの親が変わるまで、ドメインを保存する |
 | [0125](../patches/0125-resource-set.patch) | 新しいスコープへの `uvm_config_db::set` | 同じ名前のリソースを3回検索せずに、新しいリソースだと判断する |
+| [0126](../patches/0126-override-scan.patch) | create のたびに動く、オーバーライドの検索 | 型も型名も違うオーバーライドを、関数を呼ばずに飛ばす |
 
 ## 2026年12月25日の結果
 
@@ -61,6 +62,22 @@ set の費用は、同じ名前の設定の件数に左右されなくなりま�
 その前に行った15組の測定でも、どの負荷でも13〜14組で速くなりました。
 ただし、実行中にマシンの負荷が変わったため、組を考えない検定では差を確かめられませんでした。
 
+### ファクトリのオーバーライド
+
+0126 は後から加えました。
+ここでの「適用前」は 0001 から 0125 まで、「適用後」は 0001 から 0127 までのライブラリです。適用後には[配列の格納](fast-functions.ja.md#配列幅の広いフィールド文字列)も入っています。
+単位のない列は命令数です。時間は、互換モードで、ライブラリを交互に入れ替えながら5回測りました（`--clock cpu_seconds`）。
+
+| 他の型のオーバーライド | 互換モード（適用前） | 互換モード（適用後） | 修正モード（適用前） | 修正モード（適用後） | 時間（適用前、µs） | 時間（適用後、µs） |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 386 | 387 | 386 | 387 | 34（7〜69） | 30（11〜74） |
+| 63 | 10,592 | 5,994 | 10,592 | 5,994 | 724（431〜783） | 284（174〜356） |
+
+この負荷のオーバーライドは、登録されていない型の名前を指定します。
+登録済みの型のオーバーライドが63件ある場合を一時的なモジュールで測ると、create 1回の命令数は5,509から4,691に、3回の実行の時間の中央値は432µsから227µsに減りました。
+
+ほかの負荷の命令数の増加は、操作1回あたり最大で8でした。すべての負荷の出力は同じでした。
+
 ### 全件比較
 
 ビルドごとに6並列、`UVM_NO_DPI`、1件あたり900秒で全件を実行しました。
@@ -70,6 +87,9 @@ set の費用は、同じ名前の設定の件数に左右されなくなりま�
 
 出力全体は、既定シード、1、73 で比べました。
 どのシードでも、互換モードでは出力のある2,517件すべて、修正モードでは2,562件すべてで同じでした。
+
+0001 から 0127 までのビルドでも、公式版と、0001 から 0117 までの修正モードのビルドに対して、すべての比較をやり直しました。
+結果は同じでした。
 
 ## 結果が同じだと言える根拠
 
@@ -83,18 +103,24 @@ Verilator 5.054 でも、互換モードの出力を確かめました。
 | [`lock_scan_controls.sv`](lock_scan_controls.sv) | すべての調停モードでの、6つのシーケンスのアイテム、lock、grab。プロセスを kill されたロックの要求 |
 | [`callback_list_controls.sv`](callback_list_controls.sv) | コールバックがないとき、全オブジェクト向けと個別のコールバックがあるとき、空でないリストに加えるときの `get_all` |
 | [`phase_domain_controls.sv`](phase_domain_controls.sv) | スケジュールを組み立てる途中と、別のドメインへ移すときの `get_domain`。3つのドメインのフェーズのフック |
+| [`override_scan_controls.sv`](override_scan_controls.sv) | 型、名前、別名、同じ名前を持つパラメータ付きの型、後から登録する型に対して、ファクトリが見つけるオーバーライド。型に名前を尋ねる回数 |
 
 **乱数による呼び出し。** [`api_sequences.sv`](api_sequences.sv) は、config_db、リソースプール、ファクトリを乱数で呼び出します。
 ワイルドカードを含む set と get、優先度、スコープの変更、リソースの削除、名前のないリソース、型とインスタンスのオーバーライドを混ぜます。
 すべての結果、アクセスの記録、プールとファクトリの一覧を出力し、`+TRACE` を付けるとデータベースのトレースも加えます。
 600回の呼び出しを12シードで、トレースの有無の両方で実行したところ、両モードともパッチの前後の出力は同じでした。
 互換モードでは、`UVM_DISABLE_RESOURCE_POOL_SHARED_QUEUE` を付けた6シードと、Verilator での3シードも同じでした。
+0126 でも、両モードで12シードを繰り返しました。
 
 **わざと変えた版。** 5つのパッチから、誤りを入れた版や書き方を変えた版を18個作りました。
 対照例と乱数による呼び出しは、16個を検出しました。
 残りの2つでは結果が変わりません。1つは、ポートのリストを空にする行のうち、ライブラリがまだリストを埋めていない時点のものを省くだけです。もう1つは、フェーズにドメインがないという結果も保存するだけです。
 さらに、ライブラリの中でオブジェクトを1つ余分に作る版を2つ用意しました。
 `get_if` で作る版は[互換性のプローブ](compat.ja.md)が3シードすべてで、リソースプールで作る版は乱数による呼び出しが検出しました。
+
+0126 では、さらに7つの版を作り、対照例は6つを検出しました。
+残りの1つは、型が後から登録されるオーバーライドの確認を省きます。
+公式版の登録処理がそのオーバーライドの型を埋めるので、この確認は、そこが変わったときの備えです。
 
 **ライブラリ全体。** プローブは、乱数の状態、オブジェクトの数、プロセスが起きる順序を記録します。
 既定シード、1、73 のすべてで、両モードともパッチの前後の出力は同じでした。
@@ -103,8 +129,8 @@ Verilator 5.054 でも、互換モードの出力を確かめました。
 
 - 効果は負荷によって変わります。ポートの接続先が1つで、設定も部品も少ないテストベンチでは、ほとんど速くなりません。
 - ライブラリの表はライブラリ自身が変えることを前提にしています。リソースプールの `rtab` と `ttab` や、フェーズの protected メンバー `m_parent` を書き換えるコードは、[互換モードの約束](../docs/development-plan.ja.md#先に決める方針)の対象外です。
-- ファクトリは、今も create のたびにすべてのオーバーライドを調べます。
-- 命令数は kirimasim の VM だけの指標です。別のシミュレータでの効果は測っていません。
+- ファクトリは、今も create のたびにすべてのオーバーライドを調べます。一致しないものにかかる費用が減っただけです。
+- 命令数は kirimasim の VM だけの指標です。Verilator での[効果は異なります](../docs/load.ja.md#パッチの結果)。
 - 時間は、ほかの処理も動いているマシンで測りました。
 
 ## 再現方法
@@ -116,11 +142,12 @@ Verilator 5.054 でも、互換モードの出力を確かめました。
 for mode in compat fix; do
   python3 tools/prepare_build.py --mode "$mode" "$SUITE" "p120$mode" patches/00*.patch patches/010*.patch patches/011*.patch patches/0120*.patch
   python3 tools/prepare_build.py --mode "$mode" "$SUITE" "p125$mode" patches/00*.patch patches/010*.patch patches/011*.patch patches/012[0-5]*.patch
+  python3 tools/prepare_build.py --mode "$mode" "$SUITE" "p127$mode" patches/00*.patch patches/010*.patch patches/011*.patch patches/012[0-7]*.patch
 done
 uvm="$SUITE/third_party/uvm"
 
-for lib in 2020.3.2 2020.3.2-p120compat 2020.3.2-p125compat 2020.3.2-p120fix 2020.3.2-p125fix; do
-  for top in port_list_controls lock_scan_controls callback_list_controls phase_domain_controls; do
+for lib in 2020.3.2 2020.3.2-p120compat 2020.3.2-p125compat 2020.3.2-p127compat 2020.3.2-p120fix 2020.3.2-p125fix 2020.3.2-p127fix; do
+  for top in port_list_controls lock_scan_controls callback_list_controls phase_domain_controls override_scan_controls; do
     "$KIRIMASIM" --timescale=1ns/1ps --top="$top" "+incdir+$uvm/$lib/src" \
       -DUVM_NO_DPI "$uvm/$lib/src/uvm_pkg.sv" "checks/$top.sv"
   done
@@ -130,10 +157,11 @@ for lib in 2020.3.2 2020.3.2-p120compat 2020.3.2-p125compat 2020.3.2-p120fix 202
   done
 done
 
-python3 checks/compat_probe.py "$uvm/2020.3.2" "$uvm/2020.3.2-p125compat" --kirimasim "$KIRIMASIM"
-python3 checks/compat_probe.py "$uvm/2020.3.2-p120fix" "$uvm/2020.3.2-p125fix" --kirimasim "$KIRIMASIM"
+python3 checks/compat_probe.py "$uvm/2020.3.2" "$uvm/2020.3.2-p125compat" "$uvm/2020.3.2-p127compat" --kirimasim "$KIRIMASIM"
+python3 checks/compat_probe.py "$uvm/2020.3.2-p120fix" "$uvm/2020.3.2-p125fix" "$uvm/2020.3.2-p127fix" --kirimasim "$KIRIMASIM"
 python3 tools/measure_load.py "$uvm/2020.3.2-p120compat" "$uvm/2020.3.2-p125compat" --kirimasim "$KIRIMASIM"
+python3 tools/measure_load.py "$uvm/2020.3.2-p125compat" "$uvm/2020.3.2-p127compat" --kirimasim "$KIRIMASIM"
 ```
 
-どの対照例とシードでも、最初の3つのライブラリの出力は同じになり、最後の2つのライブラリの出力も同じになる必要があります。
+どの対照例とシードでも、最初の4つのライブラリの出力は同じになり、最後の3つのライブラリの出力も同じになる必要があります。
 メッセージの中のファイルのパスは、ライブラリの名前の分だけ違います。

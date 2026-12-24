@@ -14,6 +14,10 @@ changes on a busy host, but an instruction can stand for much work, such as
 joining strings. The time covers that work and varies: the table gives the
 difference of the medians and the widest range that the samples allow.
 
+With --verilator each library is built once in a temporary directory and the
+table has only times. Its operations are much shorter, so --scale multiplies
+both counts.
+
 Each repetition runs every condition once and reverses the order of the one
 before, so that a slow spell of the host does not fall on one library. All
 runs of a condition must print the same output, also across the libraries,
@@ -49,17 +53,41 @@ LOADS = {
     "report_on": ("message", 100, 10000, 1, None),
     "analysis": ("write", 100, 20000, 1, 8),
     "pack": ("pack and unpack", 64, 16384, 64, None),
+    "pack_bits": ("round trip", 20, 200, 8, 256),
+    "pack_bytes": ("round trip", 20, 500, 8, 256),
+    "pack_ints": ("round trip", 20, 500, 8, 256),
+    "pack_field": ("round trip", 20, 500, 8, 256),
+    "pack_string": ("round trip", 20, 500, 8, 256),
     "reg": ("write and read", 50, 1000, 1, 64),
     "env": ("item", 50, 1000, 10, None),
 }
+# Times and memory at the end of a run with Verilator.
+VERILATOR_STATS = re.compile(r"^- (?:S i m u l a t i o n|Verilator:).*\n", re.MULTILINE)
 LINE = re.compile(r"^LOAD (\w+) n=(\d+) m=(\d+) ", re.MULTILINE)
 
 
-def command(kirimasim, library, load, n, m):
+def command(kirimasim, library):
     src = library / "src"
     return [str(kirimasim), "--timescale=1ns/1ps", "--top=uvm_load", f"+incdir+{src}",
-            "-DUVM_NO_DPI", "--stats=json", str(src / "uvm_pkg.sv"), str(BENCH),
-            f"+LOAD={load}", f"+N={n}", f"+M={m}", "+UVM_NO_RELNOTES"]
+            "-DUVM_NO_DPI", "--stats=json", str(src / "uvm_pkg.sv"), str(BENCH)]
+
+
+def verilate(verilator, library, directory):
+    """Build the loads with Verilator and return the command that runs them."""
+    # All items of a load can pass at time 0, which takes many iterations.
+    arguments = [str(verilator), "--binary", "-j", "4", "--output-groups", "16", "-O3",
+                 "--converge-limit", "1000000000", "-CFLAGS", "-std=c++20", "-Wno-fatal",
+                 "-Wno-lint", "-Wno-style", "--timescale", "1ns/1ps", "--top-module", "uvm_load",
+                 "+incdir+src", "-DUVM_NO_DPI", "src/uvm_pkg.sv", str(BENCH), "--Mdir",
+                 str(directory), "-MAKEFLAGS", "OPT_FAST=-O2 OPT_SLOW=-O0"]
+    done = subprocess.run(arguments, cwd=library, capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"the build of {library.name} failed\n{(done.stdout + done.stderr)[-2000:]}")
+    return [str(directory / "Vuvm_load")]
+
+
+def plusargs(load, n, m):
+    return [f"+LOAD={load}", f"+N={n}", f"+M={m}", "+UVM_NO_RELNOTES"]
 
 
 def split_counters(text):
@@ -97,17 +125,17 @@ def run(arguments, library, timeout):
     # no slash after src.
     text = re.sub(r"[^\s\"'(]*" + re.escape(library.name) + r"/src(?=/|\s|$)", "<uvm>/src", text,
                   flags=re.MULTILINE)
-    text, instructions = split_counters(text)
+    text, instructions = split_counters(VERILATOR_STATS.sub("", text))
     peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
     return {"exit": process.returncode, "instructions": instructions, "seconds": elapsed,
             "cpu_seconds": usage.ru_utime + usage.ru_stime, "peak_bytes": peak, "text": text}
 
 
-def check(result, load, n, m):
+def check(result, load, n, m, counted=True):
     """Why a run did not do its work, or an empty string."""
     if result["exit"]:
         return f"exit {result['exit']}"
-    if not isinstance(result["instructions"], int):
+    if counted and not isinstance(result["instructions"], int):
         return "no vm.instrs counter"
     if LINE.findall(result["text"]) != [(load, str(n), str(m))]:
         return "no LOAD line"
@@ -117,20 +145,22 @@ def check(result, load, n, m):
     return ""
 
 
-def conditions(names):
+def conditions(names, scale=1):
     """(load, count, size) for every run of one library."""
     result = []
     for name in names:
         _, low, high, small, large = LOADS[name]
-        result += [(name, n, m) for m in (small, large) if m is not None for n in (low, high)]
+        result += [(name, n * scale, m) for m in (small, large) if m is not None
+                   for n in (low, high)]
     return result
 
 
-def summarize(samples, names, libraries, key):
+def summarize(samples, names, libraries, key, scale=1):
     """The cost of one operation by load, size and library."""
     rows = []
     for name in names:
         unit, low, high, small, large = LOADS[name]
+        low, high = low * scale, high * scale
         for m in (small, large):
             if m is None:
                 continue
@@ -143,8 +173,9 @@ def summarize(samples, names, libraries, key):
                           for n in (low, high)]
                 if any(len(values) != 1 for values in counts):
                     raise ValueError(f"{library} {name}: vm.instrs changes between runs")
+                first, last = (values.pop() for values in counts)
                 row["libraries"][library] = {
-                    "instructions": (counts[1].pop() - counts[0].pop()) / (high - low),
+                    "instructions": None if first is None else (last - first) / (high - low),
                     "microseconds": middle / (high - low) * 1e6,
                     # The widest reading that the samples allow.
                     "range": [(min(b) - max(a)) / (high - low) * 1e6,
@@ -165,12 +196,14 @@ def table(rows, libraries):
         values = [row["libraries"][name] for name in libraries]
         cells = [row["load"], row["operation"], f"{row['size']:,}"]
         for v in values:
-            cells += [f"{v['instructions']:,.0f}",
-                      f"{v['microseconds']:,.1f} ({v['range'][0]:,.1f}–{v['range'][1]:,.1f})"]
+            digits = 1 if v["instructions"] is not None else 3
+            time_and_range = [f"{t:,.{digits}f}" for t in (v["microseconds"], *v["range"])]
+            cells += ["–" if v["instructions"] is None else f"{v['instructions']:,.0f}",
+                      "{} ({}–{})".format(*time_and_range)]
         if len(values) == 2:
             for key in ("instructions", "microseconds"):
                 old, new = (v[key] for v in values)
-                cells.append(f"{old / new:.2f}" if new > 0 else "–")
+                cells.append(f"{old / new:.2f}" if new is not None and new > 0 else "–")
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
@@ -179,10 +212,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("libraries", nargs="+", type=Path,
                         help="UVM trees with src/, the reference first")
-    parser.add_argument("--kirimasim", required=True, type=Path)
+    simulator = parser.add_mutually_exclusive_group(required=True)
+    simulator.add_argument("--kirimasim", type=Path)
+    simulator.add_argument("--verilator", type=Path, help="measure with this Verilator instead")
     parser.add_argument("--load", action="append", choices=sorted(LOADS), dest="loads",
                         help="load to run (repeatable; default: all)")
     parser.add_argument("--runs", type=int, default=5, help="repetitions (default: 5)")
+    parser.add_argument("--scale", type=int, default=1,
+                        help="factor for the counts of operations (default: 1)")
     parser.add_argument("--clock", choices=("seconds", "cpu_seconds"), default="seconds",
                         help="wall-clock (default) or processor time for the table")
     parser.add_argument("--timeout", type=int, default=900)
@@ -191,20 +228,35 @@ def main(argv=None):
     libraries = {path.resolve().name: path.resolve() for path in args.libraries}
     if len(libraries) != len(args.libraries):
         parser.error("the libraries need different directory names")
-    if args.runs < 1:
-        parser.error("--runs must be at least 1")
-    kirimasim = args.kirimasim.resolve()
+    if args.runs < 1 or args.scale < 1:
+        parser.error("--runs and --scale must be at least 1")
+    with tempfile.TemporaryDirectory(prefix="measure_load-") as builds:
+        return measure(args, libraries, Path(builds))
+
+
+def measure(args, libraries, builds):
+    simulator = args.kirimasim or args.verilator
+    if args.kirimasim or simulator.parent != Path("."):
+        simulator = simulator.resolve()
+    try:
+        commands = {name: command(simulator, path) if args.kirimasim
+                    else verilate(simulator, path, builds / name)
+                    for name, path in libraries.items()}
+    except RuntimeError as error:
+        print(f"measure_load: {error}", file=sys.stderr)
+        return 2
     names = [name for name in LOADS if args.loads is None or name in args.loads]
-    plan = [(library, *condition) for condition in conditions(names) for library in libraries]
+    plan = [(library, *condition) for condition in conditions(names, args.scale)
+            for library in libraries]
     samples = {library: {} for library in libraries}
     outputs, different = {}, set()
     for repetition in range(args.runs):
         for library, *condition in plan if repetition % 2 == 0 else reversed(plan):
             condition = tuple(condition)
             try:
-                result = run(command(kirimasim, libraries[library], *condition),
+                result = run(commands[library] + plusargs(*condition),
                              libraries[library], args.timeout)
-                problem = check(result, *condition)
+                problem = check(result, *condition, counted=bool(args.kirimasim))
             except RuntimeError as error:
                 result, problem = {"text": str(error)}, "timeout"
             if problem:
@@ -218,19 +270,20 @@ def main(argv=None):
             samples[library].setdefault(condition, []).append(result)
         print(f"measure_load: repetition {repetition + 1} of {args.runs}", file=sys.stderr)
     try:
-        rows = summarize(samples, names, list(libraries), args.clock)
+        rows = summarize(samples, names, list(libraries), args.clock, args.scale)
     except ValueError as error:
         print(f"measure_load: {error}", file=sys.stderr)
         return 2
     print(table(rows, list(libraries)))
     if args.json:
-        version = subprocess.run([str(kirimasim), "--version"], capture_output=True, text=True)
+        version = subprocess.run([str(simulator), "--version"], capture_output=True, text=True)
+        binary = hashlib.sha256(simulator.read_bytes()).hexdigest() if args.kirimasim else None
         record = {"kind": "uvm-load", "simulator": version.stdout.strip().splitlines()[:1],
-                  "binary_sha256": hashlib.sha256(kirimasim.read_bytes()).hexdigest(),
+                  "binary_sha256": binary,
                   "bench_sha256": hashlib.sha256(BENCH.read_bytes()).hexdigest(),
                   "host": {"system": platform.platform(), "machine": platform.machine(),
                            "processors": os.cpu_count()},
-                  "clock": args.clock, "runs": args.runs, "summary": rows,
+                  "clock": args.clock, "runs": args.runs, "scale": args.scale, "summary": rows,
                   "output_differs": sorted(f"{lib} {cond}" for lib, cond in different),
                   "samples": {library: [{"load": c[0], "n": c[1], "m": c[2], "runs": s}
                                         for c, s in by_condition.items()]

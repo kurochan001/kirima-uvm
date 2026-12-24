@@ -199,12 +199,14 @@ official code, and the matching agreed for every short input and eight million
 long pairs. The whole output of the full suite is identical in both modes. See
 [the checks and measurements](../checks/fast-functions.md).
 
-**C3 progress, 25 December 2026.** Patches 0121 to 0125 speed up ports,
-sequencers, callbacks, phases and sets of the config database, which are targets
-4, 5, 7 and 8. The whole output is identical in both modes with three seeds, and
-controls and random API calls show no difference. See [the checks and
-measurements](../checks/fast-state.md). The overrides of the factory (target 6)
-are left.
+**C3 progress, 25 December 2026.** Patches 0121 to 0126 speed up ports,
+sequencers, callbacks, phases, sets of the config database and overrides of the
+factory, which are targets 4 to 8. The whole output is identical in both modes
+with three seeds, and controls and random API calls show no difference. See [the
+checks and measurements](../checks/fast-state.md). Patch 0127 extends the
+packing of C2 to arrays and strings. All eight targets are done. [The
+results](load.md#results-of-the-patches) include a second simulator and a
+testbench that we did not write.
 
 ### Fix-mode stages
 

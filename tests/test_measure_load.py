@@ -41,14 +41,33 @@ class MeasureLoadTest(unittest.TestCase):
         self.simulator.write_text(SIMULATOR.format(python=sys.executable), encoding="utf-8")
         self.simulator.chmod(0o755)
 
-    def measure(self, *libraries, load="item"):
+        # Writes the stand-in simulator as the model of a library.
+        self.verilator = self.root / "verilator"
+        self.verilator.write_text(f"""#!{sys.executable}
+import os, pathlib, sys
+if "--version" in sys.argv:
+    print("stand-in 2")
+    sys.exit()
+if "broken" in os.getcwd():
+    sys.exit("%Error: no build")
+model = pathlib.Path(sys.argv[sys.argv.index("--Mdir") + 1])
+model.mkdir()
+code = pathlib.Path({str(self.simulator)!r}).read_text()
+code = code.replace("import json, sys", f"import json, sys; sys.argv.append({{os.getcwd() + '/src/uvm_pkg.sv'!r}})")
+code = "\\n".join(line for line in code.splitlines() if "vm.instrs" not in line)
+(model / "Vuvm_load").write_text(code)
+(model / "Vuvm_load").chmod(0o755)
+""", encoding="utf-8")
+        self.verilator.chmod(0o755)
+
+    def measure(self, *libraries, load="item", options=()):
         for name in libraries:
             (self.root / name / "src").mkdir(parents=True, exist_ok=True)
         record = self.root / "out.json"
         output, errors = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             status = main([*(str(self.root / name) for name in libraries), "--runs", "2",
-                           "--kirimasim", str(self.simulator), "--load", load,
+                           *(options or ("--kirimasim", str(self.simulator))), "--load", load,
                            "--json", str(record)])
         data = json.loads(record.read_text(encoding="utf-8")) if record.exists() else None
         return status, output.getvalue(), errors.getvalue(), data
@@ -73,6 +92,19 @@ class MeasureLoadTest(unittest.TestCase):
         status, _, errors, data = self.measure("broken")
         self.assertEqual((status, data), (2, None))
         self.assertIn("UVM_ERROR is not 0", errors)
+
+    def test_builds_with_verilator_and_scales_the_counts(self):
+        options = ("--verilator", str(self.verilator), "--scale", "10")
+        status, table, errors, data = self.measure("uvm", "uvm-fast", options=options)
+        self.assertEqual(status, 0, errors)
+        self.assertEqual({run["n"] for run in data["samples"]["uvm"]}, {1000, 40000})
+        self.assertEqual({v["instructions"] for row in data["summary"]
+                          for v in row["libraries"].values()}, {None})
+        self.assertIn("| – |", table)
+        self.assertEqual(self.measure("uvm", "uvm-other", options=options)[0], 1)
+        status, _, errors, _ = self.measure("uvm", "broken", options=options)
+        self.assertEqual(status, 2)
+        self.assertIn("the build of broken failed", errors)
 
     def test_splits_only_a_counter_line(self):
         self.assertEqual(split_counters('a\n{"vm.instrs": 3}\n'), ("a\n", 3))

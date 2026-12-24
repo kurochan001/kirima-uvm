@@ -1,0 +1,118 @@
+Skip factory overrides that differ in type and name without a call.
+
+Kind: performance
+Requires: 0037, which changes the same file
+Speeds up: every create while the factory holds overrides. The official search
+calls up to four functions for each override. One that differs in both the
+type and the type name now needs none. A create with 63 overrides of other
+types takes about half the time on kirimasim.
+Same as the official release: the macro is true only where the official
+functions return 0. An override whose type is not known goes to them if its
+name can belong to a type or an alias. The search still asks the requested
+type for its name once for each override.
+checks/override_scan_controls.sv prints the results for types, names, aliases
+and late registration. checks/fast-state.md gives the comparisons of the whole
+output.
+Impact: No observable change.
+Lines: uvm_factory.svh keeps its line count. The change notice, the include and
+the new variable replace three blank lines.
+Upstream: No report linked.
+Remove when the official search does not call functions for each override.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_factory.svh b/src/base/uvm_factory.svh
+index 00a33e7..50ab6de 100644
+--- a/src/base/uvm_factory.svh
++++ b/src/base/uvm_factory.svh
+@@ -36,8 +36,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_factory_name.svh"
+-
+-
++// Modified by Kirima UVM in 2026: shorter search of overrides, see src/kirima/override_scan.svh.
++`include "kirima/override_scan.svh"
+ typedef class uvm_object;
+ typedef class uvm_component;
+ typedef class uvm_object_wrapper;
+@@ -1684,7 +1684,7 @@ function uvm_object_wrapper uvm_default_factory::find_override_by_name (string r
+   if(full_inst_path != "") begin
+   
+     foreach(m_inst_overrides[i]) begin
+-      if(m_matches_inst_override(.override(m_inst_overrides[i]),
++      if(!`KIRIMA_UVM_OVERRIDE_DIFFERS(m_inst_overrides[i].orig, rtype, requested_type_name) && m_matches_inst_override(.override(m_inst_overrides[i]),
+       .requested_type(rtype),
+       .requested_type_name(requested_type_name),
+       .full_inst_path(full_inst_path))) begin
+@@ -1703,7 +1703,7 @@ function uvm_object_wrapper uvm_default_factory::find_override_by_name (string r
+     uvm_factory_override matched_overrides[$]; 
+     // type override - exact match
+     foreach (m_type_overrides[index]) begin
+-      if(m_matches_type_override(.override(m_type_overrides[index]),
++      if(!`KIRIMA_UVM_OVERRIDE_DIFFERS(m_type_overrides[index].orig, rtype, requested_type_name) && m_matches_type_override(.override(m_type_overrides[index]),
+       .requested_type(rtype),
+       .requested_type_name(requested_type_name),
+       .full_inst_path(full_inst_path),
+@@ -1787,7 +1787,7 @@ function uvm_object_wrapper uvm_default_factory::m_find_override_by_type(uvm_obj
+
+   uvm_object_wrapper override;
+   uvm_factory_override lindex;
+-  
++  string kirima_name;
+   uvm_factory_queue_class qc;
+
+   foreach (override_info[index]) begin
+@@ -1806,10 +1806,10 @@ function uvm_object_wrapper uvm_default_factory::m_find_override_by_type(uvm_obj
+   end
+   if(full_inst_path != "") begin
+   
+-    foreach(m_inst_overrides[i]) begin
+-      if(m_matches_inst_override(.override(m_inst_overrides[i]),
++    foreach(m_inst_overrides[i]) begin kirima_name = requested_type.get_type_name();
++      if(!`KIRIMA_UVM_OVERRIDE_DIFFERS(m_inst_overrides[i].orig, requested_type, kirima_name) && m_matches_inst_override(.override(m_inst_overrides[i]),
+       .requested_type(requested_type),
+-      .requested_type_name(requested_type.get_type_name()),
++      .requested_type_name(kirima_name),
+       .full_inst_path(full_inst_path))) begin
+         override_info.push_back(m_inst_overrides[i]);
+         if (lindex == null) begin
+@@ -1825,10 +1825,10 @@ function uvm_object_wrapper uvm_default_factory::m_find_override_by_type(uvm_obj
+   if ((lindex == null) || m_debug_pass) begin
+     uvm_factory_override matched_overrides[$]; 
+     // type override - exact match
+-    foreach (m_type_overrides[index]) begin
+-      if(m_matches_type_override(.override(m_type_overrides[index]),
++    foreach (m_type_overrides[index]) begin kirima_name = requested_type.get_type_name();
++      if(!`KIRIMA_UVM_OVERRIDE_DIFFERS(m_type_overrides[index].orig, requested_type, kirima_name) && m_matches_type_override(.override(m_type_overrides[index]),
+       .requested_type(requested_type),
+-      .requested_type_name(requested_type.get_type_name()),
++      .requested_type_name(kirima_name),
+       .full_inst_path(full_inst_path),
+       .resolve_null_type_by_inst(1))) begin
+         matched_overrides.push_back(m_type_overrides[index]);
+diff --git a/src/kirima/override_scan.svh b/src/kirima/override_scan.svh
+new file mode 100644
+index 0000000..2736c2d
+--- /dev/null
++++ b/src/kirima/override_scan.svh
+@@ -0,0 +1,18 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// True if an override cannot apply to a request, because neither the type nor
++// the type name is the same. The factory then goes on with the next override
++// without the calls that would find the same. If the type of the override is
++// not known, its name may belong to a type or an alias, and the official
++// functions decide.
++
++`ifndef KIRIMA_UVM_OVERRIDE_SCAN_SVH
++`define KIRIMA_UVM_OVERRIDE_SCAN_SVH
++
++`define KIRIMA_UVM_OVERRIDE_DIFFERS(PAIR, TYPE, NAME) \
++  (PAIR.m_type_name != NAME && \
++   (PAIR.m_type != null ? PAIR.m_type != TYPE : \
++    m_inst_aliases.size() == 0 && !m_type_names.exists(PAIR.m_type_name)))
++
++`endif
