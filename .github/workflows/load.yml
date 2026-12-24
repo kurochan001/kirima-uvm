@@ -1,0 +1,67 @@
+# Copyright (c) 2026 The kirima-uvm Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Load
+
+# Measures the loads of bench/uvm_load.sv on the official release and on the
+# compatible-mode build of every patch (docs/load.md). The outputs must be the
+# same. The instruction counts are exact; the times are those of a shared
+# runner and only show large differences.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - patches/*.patch
+      - bench/uvm_load.sv
+      - tools/measure_load.py
+      - tools/prepare_build.py
+      - .github/actions/setup-suite/action.yml
+      - .github/workflows/load.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run that has started finishes; of the waiting ones only the latest stays.
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SUITE_COMMIT: c033dfd97fdb4ce859d51c1c594e62e55d55aff4
+  KIRIMASIM_COMMIT: 1e4bf8f73a0c08eca301e146588d5ddc4b082501
+
+jobs:
+  load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-suite
+        with:
+          suite-commit: ${{ env.SUITE_COMMIT }}
+          kirimasim-commit: ${{ env.KIRIMASIM_COMMIT }}
+
+      - name: Build the compatible-mode library
+        run: python3 tools/prepare_build.py suite compat patches/0*.patch
+
+      - name: Measure
+        run: |
+          status=0
+          L=suite/third_party/uvm/2020.3.2
+          python3 tools/measure_load.py "$L" "$L-compat" --runs 3 \
+            --kirimasim kirimasim-bin/kirimasim --json out/load.json > table.md || status=$?
+          cat table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: load
+          path: out/load.json
+          if-no-files-found: ignore

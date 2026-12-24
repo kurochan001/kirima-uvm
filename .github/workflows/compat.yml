@@ -34,9 +34,10 @@ on:
 permissions:
   contents: read
 
+# A run that has started finishes; of the waiting ones only the latest stays.
 concurrency:
   group: compat-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   SUITE_COMMIT: c033dfd97fdb4ce859d51c1c594e62e55d55aff4
