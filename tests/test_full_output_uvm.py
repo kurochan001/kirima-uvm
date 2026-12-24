@@ -77,6 +77,15 @@ class FullOutputUvmTest(unittest.TestCase):
         self.assertEqual(differences, {"(tests without output)": "the lists differ",
                                        "u01/t2": "inputs differ or are unverified"})
 
+    def test_refuses_a_gap_common_to_both_captures(self):
+        # Each capture holds two tests with output and lists one without.
+        self.assertEqual(main(["compare", str(self.a), str(self.b), "--expect-count", "3"]), 0)
+        self.assertEqual(main(["compare", str(self.a), str(self.b), "--expect-count", "4"]), 2)
+        for directory in (self.a, self.b):
+            self.edit(directory, lambda index: index.update(tests={}))
+        with self.assertRaisesRegex(ValueError, "0 with output"):
+            compare(self.a, self.b)
+
     def test_refuses_captures_that_differ_beyond_the_library(self):
         for key, value in (("version", "0.8.0"), ("seed", 5), ("runner_sha256", "e" * 64)):
             with self.subTest(key=key):

@@ -1,0 +1,142 @@
+# Copyright (c) 2026 The kirima-uvm Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Compat
+
+# Compares the compatible mode with the official release: the whole standard
+# output of every test of the suite with the default seed, 1 and 73, and the
+# output of checks/compat_probe.sv, which must also tell each control build
+# apart. Every patch in patches/ is applied in order without a macro, so the
+# fixes stay disabled (docs/development-plan.md, C0).
+#
+# The suite and kirimasim are pinned to the commits of the M0 baseline. The two
+# captures of a seed run in one job with one executable, so that only the
+# library differs. The runner is Linux x86-64; the baseline of docs/failures.md
+# was measured on macOS arm64.
+#
+# This takes much longer than Check, so it runs only when a patch or the
+# comparison itself changes, or by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - patches/*.patch
+      - checks/compat_probe.*
+      - checks/controls/*.patch
+      - tools/prepare_build.py
+      - tools/check_lines.py
+      - tools/full_output_uvm.py
+      - .github/actions/setup-suite/action.yml
+      - .github/workflows/compat.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SUITE_COMMIT: c033dfd97fdb4ce859d51c1c594e62e55d55aff4
+  KIRIMASIM_COMMIT: 1e4bf8f73a0c08eca301e146588d5ddc4b082501
+
+jobs:
+  # Runs first so that its caches serve the jobs of the comparison.
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-suite
+        with:
+          suite-commit: ${{ env.SUITE_COMMIT }}
+          kirimasim-commit: ${{ env.KIRIMASIM_COMMIT }}
+
+      - name: Build the libraries
+        run: |
+          python3 tools/prepare_build.py suite compat patches/0*.patch
+          python3 tools/prepare_build.py --mode fix suite fix patches/0*.patch
+          for control in checks/controls/*.patch; do
+            python3 tools/prepare_build.py suite "ctl-$(basename "$control" .patch)" "$control"
+          done
+
+      - name: Both modes match the official release
+        run: |
+          L=suite/third_party/uvm/2020.3.2
+          python3 checks/compat_probe.py "$L" "$L-compat" "$L-fix" \
+            --kirimasim "$PWD/kirimasim-bin/kirimasim"
+
+      # Exit status 1 means that the outputs differ, as they must here.
+      - name: Each control is told apart
+        run: |
+          L=suite/third_party/uvm/2020.3.2
+          for control in checks/controls/*.patch; do
+            status=0
+            python3 checks/compat_probe.py "$L" "$L-ctl-$(basename "$control" .patch)" \
+              --kirimasim "$PWD/kirimasim-bin/kirimasim" > control.log || status=$?
+            cat control.log
+            if [ "$status" -ne 1 ] || [ "$(grep -c DIFFERENT control.log)" -ne 3 ]; then
+              echo "::error::The probe did not tell $control apart with every seed (status $status)."
+              exit 1
+            fi
+          done
+
+  output:
+    needs: probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [default, "1", "73"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-suite
+        with:
+          suite-commit: ${{ env.SUITE_COMMIT }}
+          kirimasim-commit: ${{ env.KIRIMASIM_COMMIT }}
+
+      - name: Build the compatible-mode library
+        run: python3 tools/prepare_build.py suite compat patches/0*.patch
+
+      - name: Capture both libraries
+        env:
+          SEED: ${{ matrix.seed }}
+        run: |
+          seed=()
+          [ "$SEED" = default ] || seed=(--seed "$SEED")
+          capture() {
+            python3 tools/full_output_uvm.py capture suite "${@:2}" -- --simulator kirimasim \
+              --kirimasim "$PWD/kirimasim-bin/kirimasim" --output "captures/$1" \
+              -j "$(nproc)" "${seed[@]}"
+          }
+          capture official
+          capture compat --lock suite/out/2020.3.2-compat.lock
+
+      # The suite captures its 2,829 tests except the 100 that must be rejected.
+      - name: Compare the whole outputs
+        env:
+          SEED: ${{ matrix.seed }}
+        run: |
+          status=0
+          python3 tools/full_output_uvm.py compare captures/official captures/compat \
+            --expect-count 2729 > compare.log || status=$?
+          cat compare.log
+          echo "Seed $SEED: $(tail -n 1 compare.log)" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: captures-seed-${{ matrix.seed }}
+          path: captures/
+          retention-days: 7
+          if-no-files-found: ignore

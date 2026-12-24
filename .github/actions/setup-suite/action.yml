@@ -1,0 +1,89 @@
+# Copyright (c) 2026 The kirima-uvm Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Set up the suite
+description: >
+  Puts the pinned kirimasim-uvm-tests checkout in suite/, the official UVM
+  release that its lock names in suite/third_party/uvm/, and a kirimasim
+  executable built from the pinned commit in kirimasim-bin/. The executable
+  and the checked release are kept in the Actions cache, so that the jobs of
+  one run share one executable and accellera.org is asked once.
+
+inputs:
+  suite-commit:
+    description: Commit of kurochan001/kirimasim-uvm-tests
+    required: true
+  kirimasim-commit:
+    description: Commit of kurochan001/kirimasim
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Get the suite
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.suite-commit }}
+      run: |
+        set -euo pipefail
+        git init -q suite
+        cd suite
+        git remote add origin https://github.com/kurochan001/kirimasim-uvm-tests.git
+        git fetch -q --depth 1 origin "$COMMIT"
+        git checkout -q --detach FETCH_HEAD
+        test "$(git rev-parse HEAD)" = "$COMMIT"
+
+    - name: Restore the official release
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: suite/third_party/uvm/2020.3.2
+        key: uvm-2020.3.2-${{ hashFiles('suite/third_party/uvm.lock') }}
+
+    # Checks a restored copy too. A host can answer with a page instead of the
+    # archive for a while.
+    - name: Fetch and check the official release
+      shell: bash
+      run: |
+        cd suite
+        for attempt in 1 2 3; do
+          if python3 tools/fetch_uvm.py; then
+            exit 0
+          fi
+          echo "::warning::Fetching the official release failed (attempt $attempt of 3)."
+          [ "$attempt" = 3 ] || sleep 60
+        done
+        exit 1
+
+    - name: Restore kirimasim
+      id: kirimasim
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: kirimasim-bin
+        key: kirimasim-${{ inputs.kirimasim-commit }}-ubuntu-24.04-release
+
+    # The packages are those of the FST build in the README of kirimasim.
+    - name: Build kirimasim
+      if: steps.kirimasim.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        COMMIT: ${{ inputs.kirimasim-commit }}
+      run: |
+        set -euo pipefail
+        sudo apt-get update || echo "::warning::apt-get update failed for some sources"
+        sudo apt-get install -y --no-install-recommends ninja-build zlib1g-dev libbz2-dev
+        git init -q "$RUNNER_TEMP/kirimasim"
+        cd "$RUNNER_TEMP/kirimasim"
+        git remote add origin https://github.com/kurochan001/kirimasim.git
+        git fetch -q --depth 1 origin "$COMMIT"
+        git checkout -q --detach FETCH_HEAD
+        test "$(git rev-parse HEAD)" = "$COMMIT"
+        cmake --preset release
+        cmake --build --preset release --target kirimasim
+        mkdir -p "$GITHUB_WORKSPACE/kirimasim-bin"
+        cp build/release/src/driver/kirimasim "$GITHUB_WORKSPACE/kirimasim-bin/"
+
+    - name: Show the versions
+      shell: bash
+      run: |
+        kirimasim-bin/kirimasim --version
+        sha256sum kirimasim-bin/kirimasim

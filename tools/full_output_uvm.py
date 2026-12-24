@@ -11,7 +11,10 @@ pinned official release. Arguments after -- go to full_output.py capture.
 compare reads two captures of the same simulator, version, seed and runner.
 The configurations may differ only in the library. Library paths are compared
 with the version directory replaced, because messages print __FILE__. Every
-test must have the same status, inputs and output. Exit 0 when everything is
+test must have the same status, inputs and output. The suite does not capture
+its tests of illegal designs, and it lists a test that printed nothing without
+its status. --expect-count checks the number of captured and listed tests, so
+that a gap common to both captures cannot pass. Exit 0 when everything is
 identical, 1 for any difference and 2 when the captures cannot be compared.
 """
 
@@ -87,10 +90,18 @@ def comparable(a, b):
         raise ValueError("a capture does not name its library")
 
 
-def compare(base_dir, other_dir):
+def compare(base_dir, other_dir, expected=None):
     """Return (comparison, differences). Raise ValueError if incomparable."""
     a, b = load(base_dir), load(other_dir)
     comparable(a, b)
+    silent = a.get("without_output")
+    if not isinstance(silent, list) or not isinstance(b.get("without_output"), list):
+        raise ValueError("a capture does not list the tests without output")
+    for name, data in ((base_dir, a), (other_dir, b)):
+        count = len(data["tests"]) + len(data["without_output"])
+        if not data["tests"] or (expected is not None and count != expected):
+            raise ValueError(f"{name}: {count} tests, {len(data['tests'])} with output"
+                             + (f"; expected {expected}" if expected is not None else ""))
     differences = {}
     if a.get("without_output") != b.get("without_output"):
         differences["(tests without output)"] = "the lists differ"
@@ -109,7 +120,8 @@ def compare(base_dir, other_dir):
             if left != right:
                 number, old, new = first_difference(left, right)
                 differences[name] = f"line {number}: {old!r} became {new!r}"
-    summary = {"base": a["uvm"], "other": b["uvm"], "tests": len(a["tests"].keys() | b["tests"].keys())}
+    summary = {"base": a["uvm"], "other": b["uvm"], "without_output": len(silent),
+               "tests": len(a["tests"].keys() | b["tests"].keys())}
     return summary, differences
 
 
@@ -123,6 +135,8 @@ def main(argv=None):
     cmp_ = commands.add_parser("compare", help="compare two captures strictly")
     cmp_.add_argument("base", type=Path)
     cmp_.add_argument("other", type=Path)
+    cmp_.add_argument("--expect-count", type=int, metavar="N",
+                      help="number of tests that each capture must cover, with or without output")
     argv = list(sys.argv[1:] if argv is None else argv)
     # The arguments after -- belong to full_output.py capture.
     split = argv.index("--") if "--" in argv else len(argv)
@@ -130,14 +144,14 @@ def main(argv=None):
     if args.command == "capture":
         return capture(args.suite, args.lock, argv[split + 1:])
     try:
-        summary, differences = compare(args.base, args.other)
+        summary, differences = compare(args.base, args.other, args.expect_count)
     except (OSError, ValueError, UnicodeDecodeError) as error:
         print(f"full_output_uvm: {error}", file=sys.stderr)
         return 2
     for name, why in differences.items():
         print(f"{name}: {why}")
-    print(f"{summary['base']} and {summary['other']}: {summary['tests']} tests, "
-          f"{len(differences)} differences")
+    print(f"{summary['base']} and {summary['other']}: {summary['tests']} tests with output, "
+          f"{summary['without_output']} without output, {len(differences)} differences")
     return 1 if differences else 0
 
 
