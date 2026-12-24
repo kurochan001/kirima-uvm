@@ -51,8 +51,9 @@ testbench is still unknown.
   the recovered values at all 32 offsets. All comparisons matched.
 
 The prototype patch and benchmark were temporary and are absent from this
-repository. The [`PACK` question](failures.md) about whether minimum capacity
-includes bookkeeping remains open.
+repository. [Patch 0120](../checks/fast-functions.md) replaces the prototype. It
+handles all sizes up to 64 bits, and its load, checks and results are in the
+repository.
 
 ## Candidates for measurement
 

@@ -8,8 +8,11 @@ ports cost much more as entries are added. One hash function takes about half
 of the instructions of creating a component. Reporting has no concentrated
 cost.**
 
-These are provisional results for Accellera UVM 2020.3.1. They still have to be
-repeated with 2020.3.2.
+The choice is based on Accellera UVM 2020.3.1. The instruction counts of
+2020.3.2 grow with the entries in the same way. Its breakdown by function and
+its times on a steady host are not measured yet. The functions of the first
+three targets are [faster since patches 0118 to
+0120](../checks/fast-functions.md).
 
 ## How we measure
 
@@ -47,30 +50,33 @@ of kirimasim 0.7.0, built with GCC 13.3 without Z3 and DPI. We used
 `UVM_NO_DPI` and the default seed. The instruction counts were the same in all
 five runs. The times varied widely and give only the order of magnitude.
 
-| Load | Operation | Entries | Instructions | Median time (µs) | What the entries are |
-|---|---|---:|---:|---:|---|
-| `hier` | Create one component and run all phases | 10 | 42,718 | 3,500 | Components in a group |
-| | | 100 | 39,406 | 4,200 | |
-| `item` | Pass one item | 1 | 2,559 | 350 | Competing sequences |
-| | | 16 | 5,049 | 580 | |
-| `objection` | One raise and drop | 2 | 3,257 | 300 | Levels of hierarchy |
-| | | 8 | 8,927 | 1,200 | |
-| `config_get` | One get | 1 | 1,271 | 70 | Settings of the same name, no wildcard |
-| | | 64 | 41,637 | 1,100 | |
-| `config_glob` | One get | 1 | 1,287 | 160 | Settings of the same name ending in `*` |
-| | | 64 | 41,653 | 1,300 | |
-| `config_set` | One set of a new scope | 1 | 18,127 | 900 | Earlier settings of the same name; the measurement adds 490 |
-| | | 2,000 | 146,063 | 11,000 | |
-| `factory` | One create | 1 | 272 | 20 | Overrides of other types, plus one |
-| | | 64 | 10,226 | 940 | |
-| `report_off` | One suppressed message | 1 | 68 | 9 | |
-| `report_on` | One printed message | 1 | 922 | 130 | |
-| `analysis` | One write | 1 | 120 | 10 | Connected subscribers |
-| | | 8 | 1,219 | 120 | |
-| `pack` | Pack and unpack one 32-bit value | 64 | 1,493 | 320 | Values in a batch |
-| `reg` | Write and read one register | 1 | 14,686 | 2,700 | Registers in the map |
-| | | 64 | 14,686 | 2,700 | |
-| `env` | Drive, observe and compare one random item | 10 | 5,209 | 1,300 | Items per objection |
+We counted the instructions of 2020.3.2 on 25 December 2026 on macOS arm64 with
+the same commit of kirimasim.
+
+| Load | Operation | Entries | Instructions, 2020.3.1 | Instructions, 2020.3.2 | Median time, 2020.3.1 (µs) | What the entries are |
+|---|---|---:|---:|---:|---:|---|
+| `hier` | Create one component and run all phases | 10 | 42,718 | 42,696 | 3,500 | Components in a group |
+| | | 100 | 39,406 | 39,384 | 4,200 | |
+| `item` | Pass one item | 1 | 2,559 | 2,599 | 350 | Competing sequences |
+| | | 16 | 5,049 | 5,089 | 580 | |
+| `objection` | One raise and drop | 2 | 3,257 | 3,257 | 300 | Levels of hierarchy |
+| | | 8 | 8,927 | 8,927 | 1,200 | |
+| `config_get` | One get | 1 | 1,271 | 1,271 | 70 | Settings of the same name, no wildcard |
+| | | 64 | 41,637 | 41,637 | 1,100 | |
+| `config_glob` | One get | 1 | 1,287 | 1,287 | 160 | Settings of the same name ending in `*` |
+| | | 64 | 41,653 | 41,653 | 1,300 | |
+| `config_set` | One set of a new scope | 1 | 18,127 | 18,127 | 900 | Earlier settings of the same name; the measurement adds 490 |
+| | | 2,000 | 146,063 | 146,063 | 11,000 | |
+| `factory` | One create | 1 | 272 | 386 | 20 | Overrides of other types, plus one |
+| | | 64 | 10,226 | 10,340 | 940 | |
+| `report_off` | One suppressed message | 1 | 68 | 68 | 9 | |
+| `report_on` | One printed message | 1 | 922 | 922 | 130 | |
+| `analysis` | One write | 1 | 120 | 120 | 10 | Connected subscribers |
+| | | 8 | 1,219 | 1,219 | 120 | |
+| `pack` | Pack and unpack one 32-bit value | 64 | 1,493 | 1,493 | 320 | Values in a batch |
+| `reg` | Write and read one register | 1 | 14,686 | 15,248 | 2,700 | Registers in the map |
+| | | 64 | 14,686 | 15,248 | 2,700 | |
+| `env` | Drive, observe and compare one random item | 10 | 5,209 | 5,319 | 1,300 | Items per objection |
 
 - Each extra entry adds about 640 instructions to a config database get, 64 to a set and 160 to a factory create per override.
 - A wildcard hardly changes the cost of a get. With `UVM_NO_DPI` both forms run the same matching loop.
@@ -135,7 +141,7 @@ reduction of the cost per item in a small environment needs
 
 ## Limits
 
-- The source is 2020.3.1. We have not checked whether the growth with entries or the concentrated functions differ in 2020.3.2.
+- The breakdown and the times are from 2020.3.1. We have not checked whether the concentrated functions differ in 2020.3.2.
 - Instructions describe only the kirimasim VM. The breakdown differs in another simulator.
 - The results are for `UVM_NO_DPI`. With DPI, target 2 uses the regular expressions of C.
 - The peak resident memory was about 246 MiB for every load. Compilation uses more than the runs, so differences between loads do not show.

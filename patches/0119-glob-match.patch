@@ -1,0 +1,120 @@
+Compare the start of an expression at once in uvm_re_match without DPI.
+
+Kind: performance
+Requires: 0095, whose macro moves into the new function
+Speeds up: lookups in the config database, the resource pool and instance
+overrides of the factory with UVM_NO_DPI or UVM_REGEX_NO_DPI. The part of an
+expression before the first * or ? is compared as a string; the official
+loops do the rest. The preparation of an expression is kept for later calls.
+A lookup among 64 settings of the same name takes about 80 percent fewer
+instructions of the kirimasim VM.
+Same as the official release: checks/glob_match.py cuts the function out of
+both libraries. The results agree for all expressions and strings of up to
+five characters over seven and four letters and for eight million long
+pairs, with and without the GLOB-PLUS fix. The verdicts, the reasons and the
+whole output of the full suite are unchanged in both modes.
+Impact: No observable change. Up to 4,096 expressions are kept in two
+associative arrays. The code for DPI is unchanged.
+Lines: uvm_regex.svh keeps its line count. The function has as many lines as
+before. The change notice and the include replace two blank lines.
+Upstream: No report linked.
+Remove when the official release compares the literal part at once.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/dpi/uvm_regex.svh b/src/dpi/uvm_regex.svh
+index e2ff417..f02a67b 100644
+--- a/src/dpi/uvm_regex.svh
++++ b/src/dpi/uvm_regex.svh
+@@ -18,7 +18,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: faster uvm_re_match, see src/kirima/glob_prepare.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -92,25 +92,25 @@ function string uvm_glob_to_re(string glob);
+ endfunction : uvm_glob_to_re
+
+ `else
+-
++`include "kirima/glob_prepare.svh"
+ // The Verilog only version does not match regular expressions,
+ // it only does glob style matching.
+ // NOTE: The deglob argument is unused in Verilog only mode,
+ // as it doesn't make any sense.
+ function int uvm_re_match(string re, string str, bit deglob = 0);
+   int e, es, s, ss;
+-  string tmp;
+-  e  = 0; s  = 0;
+   es = 0; ss = 0;
+-  `KIRIMA_UVM_GLOB_PLUS(re)
+-  
+   if(re.len() == 0)
+     return 0;
+-
+-  // The ^ used to be used to remove the implicit wildcard, but now we don't
+-  // use implicit wildcard so this character is just stripped.
+-  if(re[0] == "^")
+-    re = re.substr(1, re.len()-1);
++  // Kirima UVM: a leading ^ is just stripped, as in the official code, because
++  // there is no implicit wildcard. Compare the characters before the first * or
++  // ? at once and go on with the official loops after them.
++  e = kirima_uvm_glob_prepare(re);
++  if (e == re.len())
++    return re != str;
++  if (e > str.len() || (e > 0 && re.substr(0, e-1) != str.substr(0, e-1)))
++    return 1;
++  s = e;
+
+   //This loop is only needed when the first character of the re may not
+   //be a *. 
+diff --git a/src/kirima/glob_prepare.svh b/src/kirima/glob_prepare.svh
+new file mode 100644
+index 0000000..c8b7042
+--- /dev/null
++++ b/src/kirima/glob_prepare.svh
+@@ -0,0 +1,40 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// Prepares an expression for the uvm_re_match of the version without DPI:
++// removes the leading ^, as the official code does, and returns the number of
++// characters before the first * or ?. uvm_re_match compares these characters
++// at once. The expressions of a testbench repeat, so the results are kept. The
++// tables are emptied when they hold 4096 expressions, which bounds the memory.
++
++`ifndef KIRIMA_UVM_GLOB_PREPARE_SVH
++`define KIRIMA_UVM_GLOB_PREPARE_SVH
++
++function int kirima_uvm_glob_prepare(inout string re);
++  static int literals[string];
++  static string prepared[string];
++  string given, tmp;
++  int count;
++
++  if (literals.exists(re)) begin
++    count = literals[re];
++    re = prepared[re];
++    return count;
++  end
++  given = re;
++  `KIRIMA_UVM_GLOB_PLUS(re)
++  if (re[0] == "^")
++    re = re.substr(1, re.len()-1);
++  count = 0;
++  while (count < re.len() && re.getc(count) != "*" && re.getc(count) != "?")
++    count++;
++  if (literals.num() >= 4096) begin
++    literals.delete();
++    prepared.delete();
++  end
++  literals[given] = count;
++  prepared[given] = re;
++  return count;
++endfunction
++
++`endif

@@ -193,6 +193,12 @@ stateful operations. The first are the functions `uvm_oneway_hash`,
 concentrated there. The targets and their order are provisional until the
 measurement is repeated with 2020.3.2.
 
+**C2 progress, 25 December 2026.** Patches 0118 to 0120 speed up the three
+functions. Both formal tools showed that the hash and the packer match the
+official code, and the matching agreed for every short input and eight million
+long pairs. The whole output of the full suite is identical in both modes. See
+[the checks and measurements](../checks/fast-functions.md).
+
 ### Fix-mode stages
 
 Start reviewing interpretations and execution conditions alongside M0.

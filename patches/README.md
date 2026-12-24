@@ -237,6 +237,15 @@ Apply [0116](0116-lock-order.patch) after 0062 to 0064, 0067, 0102 and 0107, whi
 
 Apply [0117](0117-event-pool-defaults.patch) to show the events `begin`, `accept` and `end` in every event pool. [Checks and results](../checks/event-pool-defaults.md)
 
+Apply [0118](0118-oneway-hash.patch) to compute `uvm_oneway_hash` from a table. [Checks and results](../checks/fast-functions.md)
+
+Apply [0119](0119-glob-match.patch) after 0095, whose macro it moves, to compare the start of an expression at once in `uvm_re_match` without DPI. [Checks and results](../checks/fast-functions.md)
+
+Apply [0120](0120-packer-words.patch) after 0025, which changes the same file, to pack and unpack up to 64 bits at once. [Checks and results](../checks/fast-functions.md)
+
+0118 to 0120 are performance patches. They replace official code in both modes
+and have no macro.
+
 0001 to 0117 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,

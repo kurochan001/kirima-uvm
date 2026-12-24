@@ -1,0 +1,95 @@
+Copy up to 64 bits at once in pack_field_int and unpack_field_int.
+
+Kind: performance
+Requires: 0025, whose macro stays in front of the first statement
+Speeds up: packing and unpacking of integral fields of up to 64 bits. Packing
+and unpacking a value of 32 bits takes about 89 percent fewer instructions of
+the kirimasim VM.
+Same as the official release: checks/packer_words.py cuts the functions out
+of both libraries. They agree for all 65 sizes at 73 positions with every
+stream and value, and the official loop still runs for other sizes and at the
+end of the stream. Shown with kirimasim-formal and kirimasim-formal-native.
+checks/packer_words_controls.sv compares the real packers, also with unknown
+bits. The verdicts, the reasons and the whole output of the full suite are
+unchanged in both modes.
+Impact: No observable change. pack_field, unpack_field and the functions for
+arrays still copy bit by bit.
+Lines: uvm_packer.svh keeps its line count. The functions have as many lines
+as before. The change notice and the include replace two blank lines.
+Upstream: No report linked.
+Remove when the official release copies words.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_packer.svh b/src/base/uvm_packer.svh
+index 0c9e76d..6cd1924 100644
+--- a/src/base/uvm_packer.svh
++++ b/src/base/uvm_packer.svh
+@@ -48,9 +48,9 @@
+ // objects (strings, arrays, class objects).
+ //
+ //-------------------------------------------------------------------------------
+-
++`include "kirima/packer_words.svh"
+ typedef bit signed [`KIRIMA_UVM_PACKER_CAPACITY_BITS-1:0] uvm_pack_bitstream_t;
+-
++// Modified by Kirima UVM in 2026: copies of up to 64 bits, see src/kirima/packer_words.svh.
+ // Class: uvm_packer
+ // Implementation of uvm_packer, as defined in section
+ // 16.5.1 of 1800.2-2020
+@@ -614,11 +614,11 @@ endfunction
+ // --------------
+
+ function void uvm_packer::pack_field_int(uvm_integral_t value, int size);
+-  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field_int", size, 64) for (int i=0; i<size; i++) begin
+-      
++  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field_int", size, 64) if (`KIRIMA_UVM_PACKER_WORD(m_pack_iter, size))
++    m_bits[m_pack_iter +: 64] = (m_bits[m_pack_iter +: 64] & ~`KIRIMA_UVM_PACKER_MASK(size))
++                                | (value & `KIRIMA_UVM_PACKER_MASK(size));
++  else for (int i=0; i<size; i++)
+     m_bits[m_pack_iter+i] = value[i];
+-  end
+-
+   m_pack_iter += size;
+ endfunction
+   
+@@ -876,10 +876,10 @@ function uvm_integral_t uvm_packer::unpack_field_int(int size);
+   unpack_field_int = 'b0;
+   if (enough_bits(size,"integral")) begin
+     m_unpack_iter += size;
+-    for (int i=0; i<size; i++) begin
+-        
++    if (`KIRIMA_UVM_PACKER_WORD(m_unpack_iter-size, size))
++      unpack_field_int = m_bits[m_unpack_iter-size +: 64] & `KIRIMA_UVM_PACKER_MASK(size);
++    else for (int i=0; i<size; i++)
+       unpack_field_int[i] = m_bits[m_unpack_iter-size+i];
+-    end
+
+   end
+ endfunction
+diff --git a/src/kirima/packer_words.svh b/src/kirima/packer_words.svh
+new file mode 100644
+index 0000000..dab4960
+--- /dev/null
++++ b/src/kirima/packer_words.svh
+@@ -0,0 +1,19 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// Copies up to 64 bits of uvm_packer at once instead of bit by bit. The macros
++// expand inside uvm_packer. A copy needs 64 bits of m_bits from its first bit
++// on. Where they do not exist, and for other sizes, the official loop runs.
++
++`ifndef KIRIMA_UVM_PACKER_WORDS_SVH
++`define KIRIMA_UVM_PACKER_WORDS_SVH
++
++// True if SIZE bits from bit FIRST on can be copied at once.
++`define KIRIMA_UVM_PACKER_WORD(FIRST, SIZE) \
++  ((SIZE) >= 0 && (SIZE) <= 64 && (FIRST) >= 0 && (FIRST) <= $bits(m_bits) - 64)
++
++// The lowest SIZE bits of a word.
++`define KIRIMA_UVM_PACKER_MASK(SIZE) \
++  (64'hffff_ffff_ffff_ffff >> (64 - (SIZE)))
++
++`endif
