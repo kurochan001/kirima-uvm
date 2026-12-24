@@ -1,0 +1,108 @@
+Count only the bits of the register or memory in a bus operation.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_BUS_PARTIAL_BITS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0089, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.1.2.4
+Tests: the tests of the RAL group L054
+Impact: In the fix mode, n_bits of the bus operation that transfers the last
+byte of a register or of a memory location leaves out the unused bits of
+that byte. Adapters that turn n_bits into a number of bytes must round up.
+Registers and memories of whole bytes are unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_reg_map.svh keeps its line count. The change notice, the include
+and the correction go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_bus_partial_bits.svh b/src/kirima/fix_bus_partial_bits.svh
+new file mode 100644
+index 0000000..0001d34
+--- /dev/null
++++ b/src/kirima/fix_bus_partial_bits.svh
+@@ -0,0 +1,49 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// BUS-PARTIAL-BITS: the number of bits that a bus operation transfers.
++//
++// IEEE 1800.2-2020 19.1.2.4 says that n_bits of a uvm_reg_bus_op is the
++// number of bits of the value of the register item that the operation
++// transfers. The official do_bus_access counts whole enabled bytes, so the
++// last operation of a 20-bit memory location on an 8-bit bus reports eight
++// bits instead of four.
++//
++// In the fix mode, when the highest enabled byte of an operation is the last
++// byte of a register or of a memory location, the unused bits of that byte
++// are not counted. The byte enables and the data do not change, and field
++// accesses are counted as before. The official count is kept unless
++// KIRIMA_UVM_FIX_BUS_PARTIAL_BITS or KIRIMA_UVM_FIX_ALL is set. The macro
++// expands inside the loop over the bus addresses in
++// uvm_reg_map::do_bus_access.
++
++`ifndef KIRIMA_UVM_FIX_BUS_PARTIAL_BITS_SVH
++`define KIRIMA_UVM_FIX_BUS_PARTIAL_BITS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_BUS_PARTIAL_BITS
++`define KIRIMA_UVM_FIX_BUS_PARTIAL_BITS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_BUS_PARTIAL_BITS
++`define KIRIMA_UVM_BUS_PARTIAL_BITS(RW, BEAT) \
++  if (BEAT.n_bits > 0 && RW.get_element_kind() != UVM_FIELD) begin \
++    uvm_reg kirima_reg; \
++    uvm_mem kirima_mem; \
++    int kirima_unused = 0; \
++    if (RW.get_element_kind() == UVM_MEM) begin \
++      if ($cast(kirima_mem, RW.get_element())) \
++        kirima_unused = 8 * bytes_per_value - kirima_mem.get_n_bits(); \
++    end else if ($cast(kirima_reg, RW.get_element())) \
++      kirima_unused = 8 * bytes_per_value - kirima_reg.get_n_bits(); \
++    if ((i * bus_width + BEAT.n_bits / 8 - byte_offset) % bytes_per_value == 0) \
++      BEAT.n_bits -= kirima_unused; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_BUS_PARTIAL_BITS(RW, BEAT)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index c572940..8966f1a 100644
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -52,7 +52,7 @@ class uvm_reg_map_info;
+   bit                    is_initialized;
+ endclass
+ `include "kirima/fix_endian.svh"
+-
++// Modified by Kirima UVM in 2026: BUS-PARTIAL-BITS, see src/kirima/fix_bus_partial_bits.svh.
+ // Class -- NODOCS -- uvm_reg_transaction_order_policy
+ virtual class uvm_reg_transaction_order_policy extends uvm_object;
+   function new(string name = "policy");
+@@ -68,7 +68,7 @@ virtual class uvm_reg_transaction_order_policy extends uvm_object;
+   // will be the final transaction
+   pure virtual function void order(ref uvm_reg_bus_op q[$]);
+ endclass
+-
++`include "kirima/fix_bus_partial_bits.svh"
+ // Extends virtual class uvm_sequence_base so that it can be constructed:
+ class uvm_reg_seq_base extends uvm_sequence_base;
+
+@@ -2229,7 +2229,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+           end
+
+         end
+-
++        `KIRIMA_UVM_BUS_PARTIAL_BITS(rw, rw_access)
+         accesses.push_back(rw_access);
+       end
+

@@ -296,6 +296,12 @@ fixed 17 more: the order of register and field hooks, address maps that hooks
 change, the order of the post hooks of memories and virtual fields, the coverage
 samples of memories, inherited backdoors, the mirror after a backdoor read, the
 encoding of user backdoors, and the register that `pre_predict` selects.
+[0089](../checks/mem-bus-kind.md) to [0093](../checks/field-byte-lanes.md) fixed
+15 more: the kind of the operations of a burst, the bits that an operation
+transfers, the byte enables of wide registers in the predictor, the allocation
+mode and locality of the memory manager, and fields with their own bytes on the
+bus. The other three RAL cases are deferred with their reasons in the
+[TODO](../TODO.md).
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

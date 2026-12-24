@@ -1,0 +1,129 @@
+Predict a wide register with the byte enables of each bus operation.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0088, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.3.2.1, 19.1.2.5, 18.4.4.15 and 18.5.5.17
+Tests: the test of the RAL group L138
+Impact: In the fix mode, uvm_reg_predictor updates only the mirror bytes
+that some bus operation of the register enabled, and passes the collected
+byte enables to sample. Registers that take one bus operation are unchanged.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_predictor.svh keeps its line count. The change notice, the
+include and the member go on blank lines; the other lines are changed in
+place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_predictor_byte_enables.svh b/src/kirima/fix_predictor_byte_enables.svh
+new file mode 100644
+index 0000000..b6735d4
+--- /dev/null
++++ b/src/kirima/fix_predictor_byte_enables.svh
+@@ -0,0 +1,44 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PREDICTOR-BYTE-ENABLES: byte enables of a register in several operations.
++//
++// IEEE 1800.2-2020 19.3.2.1 lets uvm_reg_predictor collect the bus
++// operations of a register that is wider than the bus and then update the
++// mirror. 19.1.2.5 gives each operation its own byte enables. The official
++// write method uses the byte enables of the last operation for the whole
++// register, so a mirror byte is updated or kept by the enables of another
++// byte.
++//
++// In the fix mode, the predictor collects the byte enables of the
++// operations at the places of their data, and samples and predicts the
++// register with all of them. A register that takes one operation is handled
++// as before. The official behavior is kept unless
++// KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES_SVH
++`define KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES
++`define KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES
++`define KIRIMA_UVM_PREDICTOR_BE_MEMBER local uvm_reg_byte_en_t kirima_byte_en[uvm_reg];
++// The first operation of a register starts a new set of enables.
++`define KIRIMA_UVM_PREDICTOR_BE_ADD(INDEX, WIDTH) \
++  if (predict_info.addr.num() == 1) kirima_byte_en[rg] = '0; \
++  kirima_byte_en[rg] |= (rw.byte_en & ((1 << (WIDTH)) - 1)) << ((INDEX) * (WIDTH));
++`define KIRIMA_UVM_PREDICTOR_BE(BYTE_EN) \
++  (map_info.addr.size() > 1 ? kirima_byte_en[rg] : BYTE_EN)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PREDICTOR_BE_MEMBER
++`define KIRIMA_UVM_PREDICTOR_BE_ADD(INDEX, WIDTH)
++`define KIRIMA_UVM_PREDICTOR_BE(BYTE_EN) BYTE_EN
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_predictor.svh b/src/reg/uvm_reg_predictor.svh
+index 822ee66..79eadcb 100644
+--- a/src/reg/uvm_reg_predictor.svh
++++ b/src/reg/uvm_reg_predictor.svh
+@@ -64,14 +64,14 @@ endclass
+ // Memories can be large, so their accesses are not predicted.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_predictor_byte_enables.svh"
+ //----------------------------------------------------------------------
+ // Class: uvm_reg_predictor
+ //
+ // The library implements the following public API beyond what is 
+ // documented in 1800.2.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PREDICTOR-BYTE-ENABLES, see src/kirima/fix_predictor_byte_enables.svh.
+
+ // @uvm-ieee 1800.2-2020 auto 19.3.1
+ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+@@ -153,7 +153,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+   endfunction
+
+   local uvm_predict_s m_pending[uvm_reg];
+-
++  `KIRIMA_UVM_PREDICTOR_BE_MEMBER
+
+   // Function- write
+   //
+@@ -217,7 +217,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+            reg_item_value = reg_item.get_value(0);
+            reg_item_value |= rw.data << (i * map.get_n_bytes()*8);
+            reg_item.set_value(reg_item_value, 0);
+-           predict_info.addr[rw.addr] = 1;
++           predict_info.addr[rw.addr] = 1; `KIRIMA_UVM_PREDICTOR_BE_ADD(i, map.get_n_bytes())
+            if (predict_info.addr.num() == map_info.addr.size()) begin
+              // We've captured the entire abstract register transaction.
+              uvm_predict_e predict_kind = 
+@@ -231,7 +231,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+               
+              pre_predict(reg_item);
+              `KIRIMA_UVM_PREDICTOR_REDIRECT(reg_item, rg, ir)
+-             `KIRIMA_UVM_PREDICTOR_SAMPLED(ir).XsampleX(reg_item.get_value(0), rw.byte_en,
++             `KIRIMA_UVM_PREDICTOR_SAMPLED(ir).XsampleX(reg_item.get_value(0), `KIRIMA_UVM_PREDICTOR_BE(rw.byte_en),
+                           (reg_item.get_kind() == UVM_READ), local_map);
+              begin
+                uvm_reg_block blk = rg.get_parent();
+@@ -240,7 +240,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+                               local_map);
+              end
+
+-             `KIRIMA_UVM_PREDICTOR_PREDICTED(rg).do_predict(reg_item, predict_kind, rw.byte_en);
++             `KIRIMA_UVM_PREDICTOR_PREDICTED(rg).do_predict(reg_item, predict_kind, `KIRIMA_UVM_PREDICTOR_BE(rw.byte_en));
+              if(reg_item.get_kind() == UVM_WRITE) begin
+                `uvm_info("REG_PREDICT", {"Observed WRITE transaction to register ",
+                ir.get_full_name(), ": value='h",

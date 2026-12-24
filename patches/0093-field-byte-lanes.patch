@@ -1,0 +1,211 @@
+Access a field alone when it shares no byte with another field.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FIELD_BYTE_LANES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0002, 0008 and 0090, which change uvm_reg_map.svh, and 0001, which
+provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.5.5.16, 18.5.5.9 and 18.5.5.10
+Tests: the tests of the RAL group L047
+Impact: In the fix mode, on a bus with byte enables, a field that has its
+bytes for itself is read and written alone, even if it shares a bus word
+with other fields, and a field that shares a byte is not accessed alone. A
+field access enables only the bytes of the field, and a field in a later bus
+word gets the address of that word. The register hooks and the sampling of
+the register do not run for such accesses, as for every field that is
+accessed alone. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_reg_field.svh and uvm_reg_map.svh keep their line counts. The
+change notices, the includes and most macros go on blank lines; the address
+of a field and the padding of its data are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_field_byte_lanes.svh b/src/kirima/fix_field_byte_lanes.svh
+new file mode 100644
+index 0000000..7071f43
+--- /dev/null
++++ b/src/kirima/fix_field_byte_lanes.svh
+@@ -0,0 +1,96 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FIELD-BYTE-LANES: accesses of one field on a bus with byte enables.
++//
++// IEEE 1800.2-2020 18.5.5.16 says that a field is individually accessible
++// when it fits in the data width of the map and can be accessed without
++// affecting another field of the register. The official is_indv_accessible
++// compares whole bus words, so it rejects a field that has its bytes for
++// itself but shares the bus word with another field. For a field read, the
++// official do_bus_access enables bytes from the start of the bus word, and
++// it extracts the value reliably only when the field starts at the first
++// or the fifth bit of the word. For a field in a later bus word, it adds the
++// number of words to the address, even when the map counts bytes.
++//
++// In the fix mode, a field that lies in one bus word and shares none of its
++// bytes with another field is individually accessible, and a field that
++// shares a byte is not. A field access enables only the bytes that the field
++// touches, and a read takes the value from the bits of the field. MASK does
++// the same for writes; this fix does not depend on it. The address of a later bus word counts the address units of the
++// map; a field whose bus word starts inside an address unit is not accessed
++// alone. The other rules, such as the byte enables of the adapter and user
++// frontdoors, still apply first. The official behavior is kept unless
++// KIRIMA_UVM_FIX_FIELD_BYTE_LANES or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FIELD_BYTE_LANES_SVH
++`define KIRIMA_UVM_FIX_FIELD_BYTE_LANES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FIELD_BYTE_LANES
++`define KIRIMA_UVM_FIX_FIELD_BYTE_LANES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FIELD_BYTE_LANES
++// Expands inside uvm_reg_field::is_indv_accessible.
++`define KIRIMA_UVM_FIELD_BYTE_LANES_CHECK(FIELDS, BUS_WIDTH) \
++  begin \
++    int kirima_lsb = get_lsb_pos(); \
++    int kirima_msb = kirima_lsb + get_n_bits() - 1; \
++    bit kirima_shared = (kirima_lsb / (8 * (BUS_WIDTH)) * (BUS_WIDTH)) % \
++                        local_map.get_addr_unit_bytes() != 0; \
++    foreach (FIELDS[i]) begin \
++      int kirima_from = FIELDS[i].get_lsb_pos(); \
++      int kirima_to = kirima_from + FIELDS[i].get_n_bits() - 1; \
++      if (FIELDS[i] != this && kirima_from / 8 <= kirima_msb / 8 && \
++          kirima_to / 8 >= kirima_lsb / 8) \
++        kirima_shared = 1; \
++    end \
++    if (kirima_shared) begin \
++      uvm_report_warning("RegModel", {"Field '", get_full_name(), \
++        "' cannot be accessed without another field. Accessing complete register instead."}, UVM_NONE); \
++      return 0; \
++    end \
++    if (kirima_lsb / (8 * (BUS_WIDTH)) == kirima_msb / (8 * (BUS_WIDTH))) return 1; \
++  end
++// Expand inside uvm_reg_map::do_bus_access. The first turns bus words into
++// address units, the second enables the bytes of a field access, the third
++// completes the last byte of the write data, and the fourth moves the field
++// to the start of the bytes read.
++`define KIRIMA_UVM_FIELD_BYTE_LANES_SKIP(WORDS) \
++  ((WORDS) * bus_width / get_addr_unit_bytes())
++`define KIRIMA_UVM_FIELD_BYTE_LANES_ENABLE(RW) \
++  if (RW.get_element_kind() == UVM_FIELD) begin \
++    be.delete(); \
++    repeat (byte_offset + bit_shift / 8) be.push_back(1'b0); \
++    repeat (ceil(bit_shift % 8 + n_bits, 8)) be.push_back(1'b1); \
++    repeat (bus_width) be.push_back(1'b0); \
++  end
++`define KIRIMA_UVM_FIELD_BYTE_LANES_PAD(RW, BITS) \
++  if (RW.get_element_kind() == UVM_FIELD) while (BITS.size() % 8 != 0) BITS.push_back(1'b0);
++`define KIRIMA_UVM_FIELD_BYTE_LANES_READ(RW) \
++  if (RW.get_element_kind() == UVM_FIELD) begin \
++    byte unsigned kirima_bytes[$]; \
++    for (int b = 0; b < bytes_per_value; b++) begin \
++      byte unsigned kirima_byte = 0; \
++      for (int z = 0; z < 8; z++) begin \
++        int kirima_at = bit_shift + 8 * b + z; \
++        if (kirima_at / 8 < p.size()) kirima_byte[z] = p[kirima_at / 8][kirima_at % 8]; \
++      end \
++      kirima_bytes.push_back(kirima_byte); \
++    end \
++    p = kirima_bytes; \
++    bit_shift = 0; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIELD_BYTE_LANES_CHECK(FIELDS, BUS_WIDTH)
++`define KIRIMA_UVM_FIELD_BYTE_LANES_SKIP(WORDS) WORDS
++`define KIRIMA_UVM_FIELD_BYTE_LANES_ENABLE(RW)
++`define KIRIMA_UVM_FIELD_BYTE_LANES_PAD(RW, BITS)
++`define KIRIMA_UVM_FIELD_BYTE_LANES_READ(RW)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_field.svh b/src/reg/uvm_reg_field.svh
+index 9abba57..77ff45e 100644
+--- a/src/reg/uvm_reg_field.svh
++++ b/src/reg/uvm_reg_field.svh
+@@ -28,7 +28,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: FIELD-BYTE-LANES, see src/kirima/fix_field_byte_lanes.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -37,7 +37,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_field_byte_lanes.svh"
+
+ typedef class uvm_reg_cbs;
+
+@@ -1858,7 +1858,7 @@ function bit uvm_reg_field::is_indv_accessible(uvm_door_e  path,
+      uvm_reg_field fields[$];
+
+      m_parent.get_fields(fields);
+-
++     `KIRIMA_UVM_FIELD_BYTE_LANES_CHECK(fields, bus_width)
+      if (fields.size() == 1) begin
+        return 1;
+      end
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index 8966f1a..d35f8b0 100644
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -71,9 +71,9 @@ endclass
+ `include "kirima/fix_bus_partial_bits.svh"
+ // Extends virtual class uvm_sequence_base so that it can be constructed:
+ class uvm_reg_seq_base extends uvm_sequence_base;
+-
++  // Modified by Kirima UVM in 2026: FIELD-BYTE-LANES, see src/kirima/fix_field_byte_lanes.svh.
+   `uvm_object_utils(uvm_reg_seq_base)
+-
++  `include "kirima/fix_field_byte_lanes.svh"
+
+   function new(string name = "uvm_reg_seq_base");
+     super.new(name);
+@@ -2088,7 +2088,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+         $cast(f,rw.get_element());
+
+         // adjust adr bit skipped bytes; still need to shift data by byte fractions (lsb)
+-        void'(get_physical_addresses_to_map(m_regs_info[f.get_parent()].offset+`KIRIMA_UVM_ENDIAN_FIELD_SKIP(f, skip),0,ceil(f.get_n_bits(),8),adr,null,byte_offset));
++        void'(get_physical_addresses_to_map(m_regs_info[f.get_parent()].offset+`KIRIMA_UVM_FIELD_BYTE_LANES_SKIP(`KIRIMA_UVM_ENDIAN_FIELD_SKIP(f, skip)),0,ceil(f.get_n_bits(),8),adr,null,byte_offset));
+         num_stream_bytes =ceil(f.get_n_bits(),8);
+         n_bytes=get_n_bytes(UVM_NO_HIER);
+         bytes_per_value=ceil(f.get_n_bits(),8);
+@@ -2133,7 +2133,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+         be.push_back(1'b0);
+       end
+
+-
++      `KIRIMA_UVM_FIELD_BYTE_LANES_ENABLE(rw)
+       // now shift data to match the alignment
+       repeat(byte_offset) begin
+         p.push_back(8'b0);
+@@ -2163,7 +2163,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+
+           bits.push_front(1'b0);
+         end
+-        `KIRIMA_UVM_MASK_PAD_LAST_BYTE(rw, bits, bit_shift)
++        `KIRIMA_UVM_MASK_PAD_LAST_BYTE(rw, bits, bit_shift) `KIRIMA_UVM_FIELD_BYTE_LANES_PAD(rw, bits)
+         // This operation is the exact opposite of above, converting the
+         // bitstream into a byte stream, and then reversing the endianness of
+         // the byte stream.
+@@ -2257,7 +2257,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+         for(int i = 0; i < rw_value_size; i++) begin
+           rw.set_value(0,i);
+         end
+-
++        `KIRIMA_UVM_FIELD_BYTE_LANES_READ(rw)
+         if(bit_shift) begin
+           uvm_reg_data_t ac;
+           ac='0;

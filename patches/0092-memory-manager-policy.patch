@@ -1,0 +1,331 @@
+Follow the allocation mode and the locality of a memory manager.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MAM_POLICY, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0077, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.12.2.1 and 18.12.2.2
+Tests: the tests of the RAL groups L009, L115, L116 and L117
+Impact: In the fix mode, request_region prefers memory that was not released
+before in the GREEDY mode, released memory in the THRIFTY mode, and places
+next to regions in use with the NEARBY locality. The default configuration
+is GREEDY and BROAD, so requests after a release get other random places
+than in the official release. When no place suits the settings, any free
+place is used, as before. Without the macro the official code is compiled
+and the output is unchanged.
+Lines: uvm_mem_mam.svh keeps its line count. The change notice, the include,
+the members and the constraint go on blank lines; the other lines are
+changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mam_policy.svh b/src/kirima/fix_mam_policy.svh
+new file mode 100644
+index 0000000..4cd208b
+--- /dev/null
++++ b/src/kirima/fix_mam_policy.svh
+@@ -0,0 +1,240 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MAM-POLICY: the allocation mode and the locality of a memory manager.
++//
++// IEEE 1800.2-2020 18.12.2.1 says that the GREEDY mode of uvm_mem_mam
++// consumes new, previously unallocated memory and that the THRIFTY mode
++// reuses previously released memory as much as possible. 18.12.2.2 says
++// that the NEARBY locality puts new regions next to existing regions. The
++// official request_region ignores both settings and takes any free place
++// that the policy object allows.
++//
++// In the fix mode, the manager remembers the memory that it has released,
++// and request_region first asks the policy object for a place that suits
++// the settings:
++// 1. a place that suits the mode and, with NEARBY, touches a region in use;
++// 2. a place that suits the mode;
++// 3. with NEARBY, a place that touches a region in use;
++// 4. any free place, as in the official release.
++// A place suits GREEDY when none of it was released before, and THRIFTY
++// when no free place reuses more released memory. The constraints of the
++// policy object always hold. With BROAD and no released memory, only step 4
++// runs and no object is created, which would change the random numbers of
++// the thread. The official behavior is kept unless
++// KIRIMA_UVM_FIX_MAM_POLICY or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MAM_POLICY_SVH
++`define KIRIMA_UVM_FIX_MAM_POLICY_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MAM_POLICY
++`define KIRIMA_UVM_FIX_MAM_POLICY
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MAM_POLICY
++// A sorted list of separate address ranges.
++class kirima_uvm_mam_ranges;
++  uvm_reg_addr_t lo[$], hi[$];
++
++  // Add the range from first to last, and join the ranges that it touches.
++  function void add(uvm_reg_addr_t first, uvm_reg_addr_t last);
++    uvm_reg_addr_t new_lo[$], new_hi[$];
++    bit placed = 0;
++    foreach (lo[i]) begin
++      if (hi[i] < first && first - hi[i] > 1) begin
++        new_lo.push_back(lo[i]);
++        new_hi.push_back(hi[i]);
++      end else if (lo[i] > last && lo[i] - last > 1) begin
++        if (!placed) begin
++          new_lo.push_back(first);
++          new_hi.push_back(last);
++          placed = 1;
++        end
++        new_lo.push_back(lo[i]);
++        new_hi.push_back(hi[i]);
++      end else begin
++        if (lo[i] < first) first = lo[i];
++        if (hi[i] > last) last = hi[i];
++      end
++    end
++    if (!placed) begin
++      new_lo.push_back(first);
++      new_hi.push_back(last);
++    end
++    lo = new_lo;
++    hi = new_hi;
++  endfunction
++
++  // Remove the addresses from first to last.
++  function void remove(uvm_reg_addr_t first, uvm_reg_addr_t last);
++    uvm_reg_addr_t new_lo[$], new_hi[$];
++    foreach (lo[i]) begin
++      if (hi[i] < first || lo[i] > last) begin
++        new_lo.push_back(lo[i]);
++        new_hi.push_back(hi[i]);
++      end else begin
++        if (lo[i] < first) begin
++          new_lo.push_back(lo[i]);
++          new_hi.push_back(first - 1);
++        end
++        if (hi[i] > last) begin
++          new_lo.push_back(last + 1);
++          new_hi.push_back(hi[i]);
++        end
++      end
++    end
++    lo = new_lo;
++    hi = new_hi;
++  endfunction
++
++  function bit has(uvm_reg_addr_t at);
++    foreach (lo[i]) if (at >= lo[i] && at <= hi[i]) return 1;
++    return 0;
++  endfunction
++
++  // The number of addresses from first to last that the list holds.
++  function uvm_reg_addr_t shared(uvm_reg_addr_t first, uvm_reg_addr_t last);
++    shared = 0;
++    foreach (lo[i]) begin
++      uvm_reg_addr_t from = lo[i] > first ? lo[i] : first;
++      uvm_reg_addr_t to = hi[i] < last ? hi[i] : last;
++      if (from <= to) shared += to - from + 1;
++    end
++  endfunction
++endclass
++
++`define KIRIMA_UVM_MAM_POLICY_MEMBERS \
++  local kirima_uvm_mam_ranges kirima_released; \
++\
++  // Randomize the policy with a start offset in one of the ranges. \
++  local function bit kirima_try(uvm_mem_mam_policy alloc, kirima_uvm_mam_ranges starts); \
++    uvm_reg_addr_t kirima_first, kirima_last; \
++    if (starts.lo.size() == 0) return 0; \
++    kirima_first = starts.lo[0]; \
++    kirima_last = starts.hi[starts.hi.size() - 1]; \
++    for (int i = 1; i < starts.lo.size(); i++) begin \
++      alloc.kirima_gap_lo.push_back(starts.hi[i - 1] + 1); \
++      alloc.kirima_gap_hi.push_back(starts.lo[i] - 1); \
++    end \
++    kirima_try = alloc.randomize() with { \
++      start_offset >= kirima_first; \
++      start_offset <= kirima_last; \
++    }; \
++    alloc.kirima_gap_lo.delete(); \
++    alloc.kirima_gap_hi.delete(); \
++  endfunction \
++\
++  // Remove the start offsets of regions that would meet a used range. \
++  local function void kirima_block(kirima_uvm_mam_ranges starts, uvm_reg_addr_t len, \
++                                   uvm_reg_addr_t first, uvm_reg_addr_t last); \
++    starts.remove(first >= len - 1 ? first - (len - 1) : 0, last); \
++  endfunction \
++\
++  // The start offsets in free with the most released memory in the region. \
++  // That amount changes linearly between the listed points. \
++  local function kirima_uvm_mam_ranges kirima_reuse(kirima_uvm_mam_ranges free, \
++                                                    uvm_reg_addr_t len); \
++    uvm_reg_addr_t kirima_best = 0; \
++    kirima_reuse = new; \
++    foreach (free.lo[i]) begin \
++      uvm_reg_addr_t kirima_point[$], kirima_at[$], kirima_amount[$]; \
++      kirima_at.push_back(free.lo[i]); \
++      kirima_at.push_back(free.hi[i]); \
++      foreach (kirima_released.lo[j]) begin \
++        uvm_reg_addr_t kirima_s = kirima_released.lo[j]; \
++        uvm_reg_addr_t kirima_e = kirima_released.hi[j]; \
++        if (kirima_s >= len) kirima_point.push_back(kirima_s - len); \
++        if (kirima_e >= len - 1) kirima_point.push_back(kirima_e - (len - 1)); \
++        kirima_point.push_back(kirima_s); \
++        kirima_point.push_back(kirima_e + 1); \
++      end \
++      foreach (kirima_point[j]) \
++        if (kirima_point[j] >= free.lo[i] && kirima_point[j] <= free.hi[i]) \
++          kirima_at.push_back(kirima_point[j]); \
++      kirima_at.sort(); \
++      foreach (kirima_at[j]) \
++        kirima_amount.push_back(kirima_released.shared(kirima_at[j], kirima_at[j] + (len - 1))); \
++      foreach (kirima_at[j]) begin \
++        if (kirima_amount[j] > kirima_best) begin \
++          kirima_best = kirima_amount[j]; \
++          kirima_reuse = new; \
++        end \
++        if (kirima_best == 0 || kirima_amount[j] != kirima_best) continue; \
++        if (j > 0 && kirima_amount[j - 1] == kirima_best) \
++          kirima_reuse.add(kirima_at[j - 1], kirima_at[j]); \
++        else \
++          kirima_reuse.add(kirima_at[j], kirima_at[j]); \
++      end \
++    end \
++  endfunction \
++\
++  // Randomize the policy with the mode and the locality of the manager. \
++  local function bit kirima_randomize(uvm_mem_mam_policy alloc); \
++    uvm_reg_addr_t kirima_len = alloc.len; \
++    bit kirima_near = cfg.locality == NEARBY && in_use.size() > 0; \
++    kirima_uvm_mam_ranges kirima_free, kirima_mode, kirima_next, kirima_both; \
++    if ((kirima_released == null && !kirima_near) || kirima_len == 0 || \
++        cfg.end_offset - cfg.start_offset < kirima_len - 1) \
++      return alloc.randomize(); \
++    if (kirima_released == null) kirima_released = new; \
++    kirima_free = new; \
++    kirima_next = new; \
++    kirima_both = new; \
++    kirima_free.add(cfg.start_offset, cfg.end_offset - (kirima_len - 1)); \
++    foreach (in_use[i]) \
++      kirima_block(kirima_free, kirima_len, in_use[i].get_start_offset(), \
++                   in_use[i].get_end_offset()); \
++    if (cfg.mode == THRIFTY) kirima_mode = kirima_reuse(kirima_free, kirima_len); \
++    else begin \
++      kirima_mode = new; \
++      kirima_mode.lo = kirima_free.lo; \
++      kirima_mode.hi = kirima_free.hi; \
++      foreach (kirima_released.lo[i]) \
++        kirima_block(kirima_mode, kirima_len, kirima_released.lo[i], kirima_released.hi[i]); \
++    end \
++    if (kirima_near) begin \
++      foreach (in_use[i]) begin \
++        uvm_reg_addr_t kirima_s = in_use[i].get_start_offset(); \
++        uvm_reg_addr_t kirima_e = in_use[i].get_end_offset() + 1; \
++        if (kirima_s >= kirima_len && kirima_free.has(kirima_s - kirima_len)) \
++          kirima_next.add(kirima_s - kirima_len, kirima_s - kirima_len); \
++        if (kirima_free.has(kirima_e)) kirima_next.add(kirima_e, kirima_e); \
++        if (kirima_s >= kirima_len && kirima_mode.has(kirima_s - kirima_len)) \
++          kirima_both.add(kirima_s - kirima_len, kirima_s - kirima_len); \
++        if (kirima_mode.has(kirima_e)) kirima_both.add(kirima_e, kirima_e); \
++      end \
++      if (kirima_try(alloc, kirima_both)) return 1; \
++    end \
++    if (kirima_try(alloc, kirima_mode)) return 1; \
++    if (kirima_try(alloc, kirima_next)) return 1; \
++    return alloc.randomize(); \
++  endfunction
++// Start offsets that the manager excludes for one randomization.
++`define KIRIMA_UVM_MAM_POLICY_GAPS \
++  uvm_reg_addr_t kirima_gap_lo[$], kirima_gap_hi[$]; \
++  constraint kirima_uvm_mam_gaps { \
++    foreach (kirima_gap_lo[i]) { \
++      !(start_offset >= kirima_gap_lo[i] && start_offset <= kirima_gap_hi[i]); \
++    } \
++  }
++`define KIRIMA_UVM_MAM_POLICY_RANDOMIZE(ALLOC) kirima_randomize(ALLOC)
++`define KIRIMA_UVM_MAM_POLICY_RELEASE(REGION) \
++  begin \
++    if (kirima_released == null) kirima_released = new; \
++    kirima_released.add(REGION.get_start_offset(), REGION.get_end_offset()); \
++  end
++`define KIRIMA_UVM_MAM_POLICY_RELEASE_ALL \
++  foreach (in_use[i]) `KIRIMA_UVM_MAM_POLICY_RELEASE(in_use[i])
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MAM_POLICY_MEMBERS
++`define KIRIMA_UVM_MAM_POLICY_GAPS
++`define KIRIMA_UVM_MAM_POLICY_RANDOMIZE(ALLOC) ALLOC.randomize()
++`define KIRIMA_UVM_MAM_POLICY_RELEASE(REGION)
++`define KIRIMA_UVM_MAM_POLICY_RELEASE_ALL
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem_mam.svh b/src/reg/uvm_mem_mam.svh
+index f4ccb54..e7e2535 100644
+--- a/src/reg/uvm_mem_mam.svh
++++ b/src/reg/uvm_mem_mam.svh
+@@ -62,8 +62,8 @@ typedef class uvm_mem_region;
+ typedef class uvm_mem_mam_policy;
+
+ typedef class uvm_mem;
+-
+-
++// Modified by Kirima UVM in 2026: MAM-POLICY, see src/kirima/fix_mam_policy.svh.
++`include "kirima/fix_mam_policy.svh"
+ //------------------------------------------------------------------------------
+ // CLASS -- NODOCS -- uvm_mem_mam
+ //------------------------------------------------------------------------------
+@@ -121,7 +121,7 @@ class uvm_mem_mam extends uvm_void;
+    local int for_each_idx = -1;
+    local string fname;
+    local int lineno;
+-
++   `KIRIMA_UVM_MAM_POLICY_MEMBERS
+
+    // Function -- NODOCS -- new
+    //
+@@ -485,7 +485,7 @@ class uvm_mem_mam_policy extends uvm_void;
+    // variable -- NODOCS -- in_use
+    // Regions already allocated in the managed address space
+    uvm_mem_region in_use[$];
+-
++   `KIRIMA_UVM_MAM_POLICY_GAPS
+    constraint uvm_mem_mam_policy_valid {
+       start_offset >= min_offset;
+       start_offset <= max_offset - len + 1;
+@@ -714,7 +714,7 @@ function uvm_mem_region uvm_mem_mam::request_region(int unsigned      n_bytes,
+    alloc.max_offset = this.cfg.end_offset;
+    alloc.in_use     = this.in_use;
+
+-   if (!alloc.randomize()) begin
++   if (!`KIRIMA_UVM_MAM_POLICY_RANDOMIZE(alloc)) begin
+      `uvm_error("RegModel", "Unable to randomize policy")
+      return null;
+    end
+@@ -732,7 +732,7 @@ function void uvm_mem_mam::release_region(uvm_mem_region region);
+
+    foreach (this.in_use[i]) begin
+      if (this.in_use[i] == region) begin
+-       this.in_use.delete(i);
++       `KIRIMA_UVM_MAM_POLICY_RELEASE(region) this.in_use.delete(i);
+        return;
+      end
+    end
+@@ -742,7 +742,7 @@ endfunction: release_region
+
+
+ function void uvm_mem_mam::release_all_regions();
+-  in_use.delete();
++  `KIRIMA_UVM_MAM_POLICY_RELEASE_ALL in_use.delete();
+ endfunction: release_all_regions
+
+

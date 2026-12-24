@@ -179,7 +179,17 @@ Apply [0087](0087-vreg-field-post-order.patch) after 0001 to call the post metho
 
 Apply [0088](0088-predictor-target.patch) after 0017, which changes the same file, to sample and predict the register that `pre_predict` selects. [Checks and results](../checks/predictor-target.md)
 
-0001 to 0088 are fix patches. Without a macro they compile the official
+Apply [0089](0089-memory-bus-kind.patch) after 0008, which changes the same file, to give the bus operations of a memory burst the kind READ or WRITE. [Checks and results](../checks/mem-bus-kind.md)
+
+Apply [0090](0090-bus-partial-bits.patch) after 0089, which changes the same file, to count only the bits of the register or the memory location in `n_bits` of a bus operation. [Checks and results](../checks/bus-partial-bits.md)
+
+Apply [0091](0091-predictor-byte-enables.patch) after 0088, which changes the same file, to predict a wide register with the byte enables of each bus operation. [Checks and results](../checks/predictor-byte-enables.md)
+
+Apply [0092](0092-memory-manager-policy.patch) after 0077, which changes the same file, to make the memory manager follow its allocation mode and locality. [Checks and results](../checks/mam-policy.md)
+
+Apply [0093](0093-field-byte-lanes.patch) after 0002, 0008 and 0090, which change the same file, to access a field alone when it shares no byte with another field. [Checks and results](../checks/field-byte-lanes.md)
+
+0001 to 0093 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -222,8 +232,10 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_HOOK_MAP`, `KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER`,
 `KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT`, `KIRIMA_UVM_FIX_BACKDOOR_INHERIT`,
 `KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT`, `KIRIMA_UVM_FIX_BACKDOOR_CODEC`,
-`KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER` and `KIRIMA_UVM_FIX_PREDICTOR_TARGET`.
-Pass `+define+` on the command line, or let
+`KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER`, `KIRIMA_UVM_FIX_PREDICTOR_TARGET`,
+`KIRIMA_UVM_FIX_MEM_BUS_KIND`, `KIRIMA_UVM_FIX_BUS_PARTIAL_BITS`,
+`KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES`, `KIRIMA_UVM_FIX_MAM_POLICY` and
+`KIRIMA_UVM_FIX_FIELD_BYTE_LANES`. Pass `+define+` on the command line, or let
 [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:
 

@@ -1,0 +1,91 @@
+Give the bus operations of a memory burst a plain kind.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_BUS_KIND, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0008, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.1.2.1
+Tests: the tests of the RAL group L053
+Impact: In the fix mode, the adapter gets UVM_READ or UVM_WRITE for each bus
+operation of a memory burst instead of UVM_BURST_READ or UVM_BURST_WRITE.
+Adapters that test for the burst kinds no longer see them. On a big-endian
+map, use it together with KIRIMA_UVM_FIX_ENDIAN; without that fix the
+official byte reversal of writes also applies to burst writes. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_map.svh keeps its line count. The change notice and the
+include go on blank lines; the kind is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_bus_kind.svh b/src/kirima/fix_mem_bus_kind.svh
+new file mode 100644
+index 0000000..25f22e5
+--- /dev/null
++++ b/src/kirima/fix_mem_bus_kind.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-BUS-KIND: the kind of the bus operations of a memory burst.
++//
++// IEEE 1800.2-2020 19.1.2.1 says that the kind of a uvm_reg_bus_op is READ
++// or WRITE. The official do_bus_access copies the kind of the register item,
++// so the adapter gets UVM_BURST_READ or UVM_BURST_WRITE for each bus
++// operation of a memory burst. An adapter that compares the kind with
++// UVM_WRITE then turns a burst write into reads.
++//
++// In the fix mode, every bus operation of a burst has the kind UVM_READ or
++// UVM_WRITE, and the register item keeps its burst kind. On a big-endian
++// map, use this fix together with ENDIAN: the official release reverses the
++// bytes of operations of the kind UVM_WRITE, which would then include those
++// of burst writes. The official kind is kept unless
++// KIRIMA_UVM_FIX_MEM_BUS_KIND or KIRIMA_UVM_FIX_ALL is set. The macro
++// expands inside uvm_reg_map::do_bus_access.
++
++`ifndef KIRIMA_UVM_FIX_MEM_BUS_KIND_SVH
++`define KIRIMA_UVM_FIX_MEM_BUS_KIND_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_BUS_KIND
++`define KIRIMA_UVM_FIX_MEM_BUS_KIND
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_BUS_KIND
++`define KIRIMA_UVM_MEM_BUS_KIND(RW) \
++  (((RW).get_kind() inside {UVM_WRITE, UVM_BURST_WRITE}) ? UVM_WRITE : UVM_READ)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_BUS_KIND(RW) RW.get_kind()
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_map.svh b/src/reg/uvm_reg_map.svh
+index 2d61434..c572940 100644
+--- a/src/reg/uvm_reg_map.svh
++++ b/src/reg/uvm_reg_map.svh
+@@ -80,8 +80,8 @@ class uvm_reg_seq_base extends uvm_sequence_base;
+   endfunction
+
+ endclass
+-
+-
++// Modified by Kirima UVM in 2026: MEM-BUS-KIND, see src/kirima/fix_mem_bus_kind.svh.
++`include "kirima/fix_mem_bus_kind.svh"
+ //------------------------------------------------------------------------------
+ //
+ // Class -- NODOCS -- uvm_reg_map
+@@ -2212,7 +2212,7 @@ task uvm_reg_map::do_bus_access (uvm_reg_item rw,
+         end
+
+
+-        rw_access.kind    = rw.get_kind();
++        rw_access.kind    = `KIRIMA_UVM_MEM_BUS_KIND(rw);
+         rw_access.addr    = adr[i];
+         rw_access.data    = data;
+
