@@ -23,6 +23,7 @@ if "--version" in sys.argv:
 plus = dict(a[1:].split("=", 1) for a in sys.argv if a.startswith("+") and "=" in a)
 source = next(a for a in sys.argv if a.endswith("uvm_pkg.sv"))
 n = int(plus["N"])
+print("stand-in: info: args: " + " ".join(sys.argv[1:]))
 print(f"UVM_INFO {{source}}(1) @ 0: hello")
 print(f"LOAD {{plus['LOAD']}} n={{n}} m={{plus['M']}} time=0 sum={{'1' if 'other' in source else '0'}}")
 print("UVM_ERROR :    %d" % ("broken" in source))

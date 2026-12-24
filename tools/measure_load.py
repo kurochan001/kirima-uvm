@@ -92,8 +92,11 @@ def run(arguments, library, timeout):
         process.returncode = os.waitstatus_to_exitcode(status)
         output.seek(0)
         text = output.read().decode("utf-8", errors="replace")
-    # Messages name the library by its absolute path or relative to the run.
-    text = re.sub(r"[^\s\"'(]*" + re.escape(library.name) + "/src/", "<uvm>/src/", text)
+    # Messages name the library by its absolute path or relative to the run,
+    # and the simulator's first line repeats the include directory, which has
+    # no slash after src.
+    text = re.sub(r"[^\s\"'(]*" + re.escape(library.name) + r"/src(?=/|\s|$)", "<uvm>/src", text,
+                  flags=re.MULTILINE)
     text, instructions = split_counters(text)
     peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
     return {"exit": process.returncode, "instructions": instructions, "seconds": elapsed,
