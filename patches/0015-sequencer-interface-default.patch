@@ -1,0 +1,93 @@
+Default the first type parameter of uvm_sqr_if_base to uvm_sequence_item, as
+the standard declares.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SQR_IF_DEFAULT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.2.1.1
+Tests: the test of the BUILD group L093
+Impact: In the fix mode uvm_sqr_if_base with no parameters is
+uvm_sqr_if_base #(uvm_sequence_item, uvm_sequence_item) instead of
+uvm_sqr_if_base #(uvm_object, uvm_object). Declarations that give T1 are
+unaffected. The standard requires both parameters to derive from
+uvm_sequence_item, so only code that relied on the official default for
+items that are not sequence items is affected. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_sqr_ifs.svh keeps its line count. The change notice and the
+include go on blank lines; the default is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_sqr_if_default.svh b/src/kirima/fix_sqr_if_default.svh
+new file mode 100644
+index 0000000..b830b6d
+--- /dev/null
++++ b/src/kirima/fix_sqr_if_default.svh
+@@ -0,0 +1,32 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SQR-IF-DEFAULT: the default of the first type parameter of uvm_sqr_if_base.
++//
++// IEEE 1800.2-2020 15.2.1.1 declares T1=uvm_sequence_item and requires T1 and
++// T2 to derive from uvm_sequence_item. The official release declares
++// T1=uvm_object, so uvm_sqr_if_base with no parameters is a different type
++// from uvm_sqr_if_base #(uvm_sequence_item, uvm_sequence_item).
++//
++// The default matters only when a declaration leaves the parameter out. In
++// the fix mode it is uvm_sequence_item. The official code is kept unless
++// KIRIMA_UVM_FIX_SQR_IF_DEFAULT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_SQR_IF_DEFAULT_SVH
++`define KIRIMA_UVM_FIX_SQR_IF_DEFAULT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SQR_IF_DEFAULT
++`define KIRIMA_UVM_FIX_SQR_IF_DEFAULT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SQR_IF_DEFAULT
++`define KIRIMA_UVM_SQR_IF_T1_DEFAULT uvm_sequence_item
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SQR_IF_T1_DEFAULT uvm_object
++`endif
++
++`endif
+diff --git a/src/tlm1/uvm_sqr_ifs.svh b/src/tlm1/uvm_sqr_ifs.svh
+index 6589426..0dd0fb6 100644
+--- a/src/tlm1/uvm_sqr_ifs.svh
++++ b/src/tlm1/uvm_sqr_ifs.svh
+@@ -23,7 +23,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SQR-IF-DEFAULT, see src/kirima/fix_sqr_if_default.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_sqr_if_default.svh"
+
+
+ `define UVM_SEQ_ITEM_TASK_ERROR "Sequencer interface task not implemented"
+@@ -49,7 +49,7 @@
+ //------------------------------------------------------------------------------
+
+ // @uvm-ieee 1800.2-2020 auto 15.2.1.1
+-virtual class uvm_sqr_if_base #(type T1=uvm_object, T2=T1) extends uvm_void;
++virtual class uvm_sqr_if_base #(type T1=`KIRIMA_UVM_SQR_IF_T1_DEFAULT, T2=T1) extends uvm_void;
+
+   // Task -- NODOCS -- get_next_item
+   //

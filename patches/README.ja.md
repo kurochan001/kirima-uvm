@@ -27,8 +27,18 @@
 
 [0012](0012-standard-declarations.patch) は 0001 の後に適用します。`uvm_time::set_default_time_resolution` や public の `uvm_mem::backdoor_read` など、6つの項目を規格どおりに宣言します。[検査手順と結果](../checks/decls.ja.md)
 
-0001 から 0012 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS` のいずれかを定義します。
+[0013](0013-abstract-classes.patch) は 0001 の後に適用します。`uvm_vreg_cbs` をインスタンスを作れるクラスにし、`uvm_resource_base` の純粋仮想メソッドを規格の1つだけにします。[検査手順と結果](../checks/abstract.ja.md)
+
+[0014](0014-unpack-enum-type.patch) は 0001 の後に適用します。`` `uvm_unpack_enum `` の型の引数を省略できるようにします。[検査手順と結果](../checks/unpack-enum.ja.md)
+
+[0015](0015-sequencer-interface-default.patch) は 0001 の後に適用します。`uvm_sqr_if_base` の既定のアイテム型を `uvm_sequence_item` にします。[検査手順と結果](../checks/sqr-if-default.ja.md)
+
+[0016](0016-abstract-type-ids.patch) は 0001 の後に適用します。`uvm_transaction`、`uvm_report_server`、`uvm_subscriber`、`uvm_sequence` に `type_id` を宣言します。[検査手順と結果](../checks/type-id.ja.md)
+
+[0017](0017-predictor-bus-type.patch) は 0001 の後に適用します。自分の登録を持たないバス型でも `uvm_reg_predictor` を使えるようにします。[検査手順と結果](../checks/predictor-name.ja.md)
+
+0001 から 0017 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

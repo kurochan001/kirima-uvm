@@ -1,0 +1,195 @@
+Declare the factory proxy type_id in uvm_transaction, uvm_report_server,
+uvm_subscriber and uvm_sequence, as the standard requires of every class
+derived from uvm_object.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TYPE_ID, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 8.2.2
+Tests: the tests of the BUILD group L011
+Impact: In the fix mode the four classes declare type_id, get_type and
+get_object_type: uvm_transaction and uvm_report_server with a named
+abstract object registry, uvm_subscriber with an unnamed abstract component
+registry and uvm_sequence with an unnamed abstract object registry. Their
+get_type_name is unchanged. A derived class without its own registration
+macro now inherits these, so its get_object_type returns the abstract proxy
+of the class above it instead of the one found by its type name. Without
+the macro the official code is compiled and the output is unchanged.
+Lines: the four files keep their line counts. The change notices, the
+includes and the declarations go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_report_server.svh b/src/base/uvm_report_server.svh
+index 078a804..f437331 100644
+--- a/src/base/uvm_report_server.svh
++++ b/src/base/uvm_report_server.svh
+@@ -26,7 +26,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TYPE-ID, see src/kirima/fix_type_id.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_type_id.svh"
+
+ `ifndef UVM_REPORT_SERVER_SVH
+ `define UVM_REPORT_SERVER_SVH
+@@ -70,7 +70,7 @@ virtual class uvm_report_server extends uvm_object;
+         function new(string name="base");
+                 super.new(name);
+         endfunction
+-
++        `KIRIMA_UVM_TYPE_ID_NAMED_OBJECT(uvm_report_server)
+
+         // @uvm-ieee 1800.2-2020 auto 6.5.1.2.3
+         pure virtual  function void set_max_quit_count(int count, bit overridable = 1);
+diff --git a/src/base/uvm_transaction.svh b/src/base/uvm_transaction.svh
+index 77621ca..aba4daf 100644
+--- a/src/base/uvm_transaction.svh
++++ b/src/base/uvm_transaction.svh
+@@ -23,7 +23,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TYPE-ID, see src/kirima/fix_type_id.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_type_id.svh"
+
+ typedef class uvm_event;
+ typedef class uvm_event_pool;
+@@ -137,7 +137,7 @@ typedef class uvm_parent_child_link;
+     
+ // @uvm-ieee 1800.2-2020 auto 5.4.1
+ virtual class uvm_transaction extends uvm_object;
+-
++  `KIRIMA_UVM_TYPE_ID_NAMED_OBJECT(uvm_transaction)
+   // Function -- NODOCS -- new
+   //
+   // Creates a new transaction object. The name is the instance name of the
+diff --git a/src/comps/uvm_subscriber.svh b/src/comps/uvm_subscriber.svh
+index 2d84c7f..192f6bb 100644
+--- a/src/comps/uvm_subscriber.svh
++++ b/src/comps/uvm_subscriber.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TYPE-ID, see src/kirima/fix_type_id.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -28,7 +28,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_type_id.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -45,7 +45,7 @@
+
+ // @uvm-ieee 1800.2-2020 auto 13.9.1
+ virtual class uvm_subscriber #(type T=int) extends uvm_component;
+-
++  `KIRIMA_UVM_TYPE_ID_PARAM_COMPONENT(uvm_subscriber#(T))
+   typedef uvm_subscriber #(T) this_type;
+
+   // Port -- NODOCS -- analysis_export
+diff --git a/src/kirima/fix_type_id.svh b/src/kirima/fix_type_id.svh
+new file mode 100644
+index 0000000..fc9f0ab
+--- /dev/null
++++ b/src/kirima/fix_type_id.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TYPE-ID: proxies of four abstract classes of the library.
++//
++// IEEE 1800.2-2020 8.2.2 requires every class derived from uvm_object in the
++// UVM package to declare a proxy named type_id: an abstract registry for an
++// abstract class, named for a class without parameters and unnamed for a
++// parameterized one. The official release declares none in
++// uvm_transaction, uvm_report_server, uvm_subscriber and uvm_sequence, so
++// their type_id is the one they inherit, or none.
++//
++// In the fix mode each class declares type_id, get_type and get_object_type
++// with the internal macros that `uvm_object_abstract_utils and its relatives
++// use. get_type_name is left as it is. The official code is kept unless
++// KIRIMA_UVM_FIX_TYPE_ID or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TYPE_ID_SVH
++`define KIRIMA_UVM_FIX_TYPE_ID_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TYPE_ID
++`define KIRIMA_UVM_FIX_TYPE_ID
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TYPE_ID
++`define KIRIMA_UVM_TYPE_ID_NAMED_OBJECT(T) `m_uvm_object_abstract_registry_internal(T,T)
++`define KIRIMA_UVM_TYPE_ID_PARAM_OBJECT(T) `m_uvm_object_abstract_registry_param(T)
++`define KIRIMA_UVM_TYPE_ID_PARAM_COMPONENT(T) `m_uvm_component_abstract_registry_param(T)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TYPE_ID_NAMED_OBJECT(T)
++`define KIRIMA_UVM_TYPE_ID_PARAM_OBJECT(T)
++`define KIRIMA_UVM_TYPE_ID_PARAM_COMPONENT(T)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence.svh b/src/seq/uvm_sequence.svh
+index 3393651..2eb8fa6 100644
+--- a/src/seq/uvm_sequence.svh
++++ b/src/seq/uvm_sequence.svh
+@@ -22,7 +22,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: TYPE-ID, see src/kirima/fix_type_id.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_type_id.svh"
+
+
+ //------------------------------------------------------------------------------
+@@ -46,7 +46,7 @@
+ // @uvm-ieee 1800.2-2020 auto 14.3.1
+ virtual class uvm_sequence #(type REQ = uvm_sequence_item,
+                              type RSP = REQ) extends uvm_sequence_base;
+-
++  `KIRIMA_UVM_TYPE_ID_PARAM_OBJECT(uvm_sequence#(REQ,RSP))
+   typedef uvm_sequencer_param_base #(REQ, RSP) sequencer_t;
+
+   sequencer_t        param_sequencer;

@@ -1,0 +1,102 @@
+Make the TYPE argument of `uvm_unpack_enum optional, as the standard gives
+the macro only VAR.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_UNPACK_ENUM, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 B.2.5.7
+Tests: the test of the BUILD group L147
+Impact: In the fix mode `uvm_unpack_enum(VAR) compiles. TYPE is optional and
+not used: the bits are streamed into VAR. Calls that pass TYPE, and
+PACKER, compile and behave as before. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_packer_defines.svh keeps its line count. The change notice, the
+include and the conditional around the official definition go on blank
+lines.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_unpack_enum.svh b/src/kirima/fix_unpack_enum.svh
+new file mode 100644
+index 0000000..587376a
+--- /dev/null
++++ b/src/kirima/fix_unpack_enum.svh
+@@ -0,0 +1,38 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// UNPACK-ENUM: the arguments of `uvm_unpack_enum.
++//
++// IEEE 1800.2-2020 B.2.5.7 gives `uvm_unpack_enum one argument, VAR. The
++// official release also requires TYPE, the enumeration type, so a call with
++// VAR alone does not compile.
++//
++// In the fix mode TYPE is optional and not used: the bits are streamed into
++// VAR, which needs no cast, in the order the official cast gives. Calls with
++// TYPE, and with PACKER, still compile. The type operator cannot replace
++// TYPE, since VAR is usually a class property, which it does not accept. The
++// official macro is kept unless KIRIMA_UVM_FIX_UNPACK_ENUM or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_UNPACK_ENUM_SVH
++`define KIRIMA_UVM_FIX_UNPACK_ENUM_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_UNPACK_ENUM
++`define KIRIMA_UVM_FIX_UNPACK_ENUM
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_UNPACK_ENUM
++// Replaces the official definition in uvm_packer_defines.svh, which is then
++// not compiled.
++`define uvm_unpack_enum(VAR,TYPE=,PACKER=packer) \
++  begin \
++    bit __array[] = new [$bits(VAR)]; \
++    PACKER.unpack_bits(__array, $bits(VAR)); \
++    { << bit { VAR }} = __array; \
++  end
++`endif
++
++`endif
+diff --git a/src/macros/uvm_packer_defines.svh b/src/macros/uvm_packer_defines.svh
+index ab8a663..77a4bb3 100644
+--- a/src/macros/uvm_packer_defines.svh
++++ b/src/macros/uvm_packer_defines.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: UNPACK-ENUM, see src/kirima/fix_unpack_enum.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+
+ `ifndef UVM_PACKER_DEFINES_SVH
+  `define UVM_PACKER_DEFINES_SVH
+-
++`include "kirima/fix_unpack_enum.svh"
+ //------------------------------------------------------------------------------
+ //
+ // MACROS for uvm_packer usage
+@@ -306,11 +306,11 @@
+     end \
+   end
+
+-
++`ifndef KIRIMA_UVM_FIX_UNPACK_ENUM
+ // @uvm-ieee 1800.2-2020 auto B.2.5.7
+ `define uvm_unpack_enum(VAR,TYPE,PACKER=packer) \
+    `uvm_unpack_enumN(VAR,$bits(VAR),TYPE,PACKER)
+-
++`endif
+
+
+ // @uvm-ieee 1800.2-2020 auto B.2.5.8

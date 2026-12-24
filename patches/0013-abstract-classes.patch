@@ -1,0 +1,165 @@
+Make uvm_vreg_cbs concrete and uvm_resource_base abstract only where the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_ABSTRACT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.9.2.1 and C.2.3
+Tests: the tests of the BUILD groups L131 and L148
+Impact: In the fix mode, uvm_vreg_cbs is not virtual and is registered with
+`uvm_object_utils, so it can be constructed and created by the factory. In
+uvm_resource_base, m_value_type_name, m_value_as_string and set_priority are
+virtual with defaults instead of pure virtual: the first two return "?", and
+set_priority sets the priority in the resource pool as uvm_resource does.
+Code that relied on these classes being abstract is unaffected, since it
+still compiles. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_resource_base.svh and uvm_vreg.svh keep their line counts. The
+change notices and the includes go on blank lines; each changed declaration
+is a macro on its own line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_resource_base.svh b/src/base/uvm_resource_base.svh
+index 79fcc50..66d5ece 100644
+--- a/src/base/uvm_resource_base.svh
++++ b/src/base/uvm_resource_base.svh
+@@ -20,7 +20,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: ABSTRACT, see src/kirima/fix_abstract.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -29,7 +29,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_abstract.svh"
+
+ //----------------------------------------------------------------------
+ // Title -- NODOCS -- Resources
+@@ -470,8 +470,8 @@ virtual class uvm_resource_base extends uvm_object;
+   endfunction // convert2string
+
+   // Helper for printing externally, non-LRM
+-  pure virtual function string m_value_type_name();
+-  pure virtual function string m_value_as_string();
++  `KIRIMA_UVM_RESOURCE_BASE_VALUE_TYPE_NAME
++  `KIRIMA_UVM_RESOURCE_BASE_VALUE_AS_STRING
+   
+   function void do_print(uvm_printer printer);
+     super.do_print(printer);
+@@ -586,7 +586,7 @@ virtual class uvm_resource_base extends uvm_object;
+   endfunction
+
+   //@uvm-compat provided for compatibility with 1.2
+-  pure virtual function void set_priority (uvm_resource_types::priority_e pri);
++  `KIRIMA_UVM_RESOURCE_BASE_SET_PRIORITY
+
+ endclass
+
+diff --git a/src/kirima/fix_abstract.svh b/src/kirima/fix_abstract.svh
+new file mode 100644
+index 0000000..326592b
+--- /dev/null
++++ b/src/kirima/fix_abstract.svh
+@@ -0,0 +1,57 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// ABSTRACT: two classes whose abstraction differs from IEEE 1800.2-2020.
++//
++// - 18.9.2.1 declares uvm_vreg_cbs as a class that can be constructed. The
++//   official release declares it virtual and registers it as abstract.
++// - C.2.3 gives uvm_resource_base one pure virtual method, get_type_handle.
++//   The official release adds three more: m_value_type_name and
++//   m_value_as_string, which print a resource, and set_priority, kept for
++//   compatibility with UVM 1.2. A class derived from uvm_resource_base as the
++//   standard describes cannot be constructed.
++//
++// In the fix mode uvm_vreg_cbs is a class registered with
++// `uvm_object_utils. The three methods of uvm_resource_base are virtual with
++// defaults: the two printing methods return "?", as convert2string describes,
++// and set_priority does what uvm_resource does. The official code is kept
++// unless KIRIMA_UVM_FIX_ABSTRACT or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_ABSTRACT_SVH
++`define KIRIMA_UVM_FIX_ABSTRACT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_ABSTRACT
++`define KIRIMA_UVM_FIX_ABSTRACT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_ABSTRACT
++typedef class uvm_resource_pool;
++
++`define KIRIMA_UVM_VREG_CBS_CLASS
++`define KIRIMA_UVM_VREG_CBS_UTILS(T) `uvm_object_utils(T)
++
++`define KIRIMA_UVM_RESOURCE_BASE_VALUE_TYPE_NAME \
++  virtual function string m_value_type_name(); return "?"; endfunction
++`define KIRIMA_UVM_RESOURCE_BASE_VALUE_AS_STRING \
++  virtual function string m_value_as_string(); return "?"; endfunction
++`define KIRIMA_UVM_RESOURCE_BASE_SET_PRIORITY \
++  virtual function void set_priority (uvm_resource_types::priority_e pri); \
++    uvm_resource_pool rp = uvm_resource_pool::get(); \
++    rp.set_priority(this, pri); \
++  endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_VREG_CBS_CLASS virtual
++`define KIRIMA_UVM_VREG_CBS_UTILS(T) `uvm_object_abstract_utils(T)
++`define KIRIMA_UVM_RESOURCE_BASE_VALUE_TYPE_NAME \
++  pure virtual function string m_value_type_name();
++`define KIRIMA_UVM_RESOURCE_BASE_VALUE_AS_STRING \
++  pure virtual function string m_value_as_string();
++`define KIRIMA_UVM_RESOURCE_BASE_SET_PRIORITY \
++  pure virtual function void set_priority (uvm_resource_types::priority_e pri);
++`endif
++
++`endif
+diff --git a/src/reg/uvm_vreg.svh b/src/reg/uvm_vreg.svh
+index 58e04c2..f27558d 100644
+--- a/src/reg/uvm_vreg.svh
++++ b/src/reg/uvm_vreg.svh
+@@ -23,7 +23,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: ABSTRACT, see src/kirima/fix_abstract.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_abstract.svh"
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Virtual Registers
+ //------------------------------------------------------------------------------
+@@ -349,9 +349,9 @@ endclass: uvm_vreg
+ //------------------------------------------------------------------------------
+
+ // @uvm-ieee 1800.2-2020 auto 18.9.2.1
+-virtual class uvm_vreg_cbs extends uvm_callback;
++`KIRIMA_UVM_VREG_CBS_CLASS class uvm_vreg_cbs extends uvm_callback;
+
+-   `uvm_object_abstract_utils(uvm_vreg_cbs)
++   `KIRIMA_UVM_VREG_CBS_UTILS(uvm_vreg_cbs)
+
+    string fname;
+    int    lineno;

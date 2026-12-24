@@ -27,13 +27,25 @@ Apply [0011](0011-active-policy-stack.patch) after 0001 to give each `uvm_object
 
 Apply [0012](0012-standard-declarations.patch) after 0001 to declare six items as the standard does, such as `uvm_time::set_default_time_resolution` and a public `uvm_mem::backdoor_read`. [Checks and results](../checks/decls.md)
 
-0001 to 0012 are fix patches. Without a macro they compile the official
+Apply [0013](0013-abstract-classes.patch) after 0001 to make `uvm_vreg_cbs` a class that can be constructed and to keep only the pure virtual method of the standard in `uvm_resource_base`. [Checks and results](../checks/abstract.md)
+
+Apply [0014](0014-unpack-enum-type.patch) after 0001 to make the type argument of `` `uvm_unpack_enum `` optional. [Checks and results](../checks/unpack-enum.md)
+
+Apply [0015](0015-sequencer-interface-default.patch) after 0001 to default the item type of `uvm_sqr_if_base` to `uvm_sequence_item`. [Checks and results](../checks/sqr-if-default.md)
+
+Apply [0016](0016-abstract-type-ids.patch) after 0001 to declare `type_id` in `uvm_transaction`, `uvm_report_server`, `uvm_subscriber` and `uvm_sequence`. [Checks and results](../checks/type-id.md)
+
+Apply [0017](0017-predictor-bus-type.patch) after 0001 to let `uvm_reg_predictor` take a bus type without a registration of its own. [Checks and results](../checks/predictor-name.md)
+
+0001 to 0017 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
 `KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP`, `KIRIMA_UVM_FIX_ENDIAN`,
-`KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY` and
-`KIRIMA_UVM_FIX_DECLS`. Pass `+define+` on
+`KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY`,
+`KIRIMA_UVM_FIX_DECLS`, `KIRIMA_UVM_FIX_ABSTRACT`, `KIRIMA_UVM_FIX_UNPACK_ENUM`,
+`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`, `KIRIMA_UVM_FIX_TYPE_ID` and
+`KIRIMA_UVM_FIX_PREDICTOR_NAME`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

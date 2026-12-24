@@ -1,0 +1,96 @@
+Let uvm_reg_predictor take a bus type that is not registered with the
+factory.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PREDICTOR_NAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.3.1
+Tests: the tests of the BUILD group L014
+Impact: In the fix mode the type name of a predictor is built from an
+object kept in a uvm_object handle instead of a BUSTYPE handle. For a
+registered bus type the name is unchanged. For a bus type without its own
+registration the predictor now compiles, and its name uses the type name
+of the registered class above the bus type. Without the macro the official
+code is compiled and the output is unchanged.
+Lines: uvm_reg_predictor.svh keeps its line count. The change notice and the
+include go on blank lines; the handle type is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_predictor_name.svh b/src/kirima/fix_predictor_name.svh
+new file mode 100644
+index 0000000..961fd99
+--- /dev/null
++++ b/src/kirima/fix_predictor_name.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PREDICTOR-NAME: the type name of uvm_reg_predictor.
++//
++// IEEE 1800.2-2020 19.3.1 declares uvm_reg_predictor #(type BUSTYPE = int)
++// and does not require BUSTYPE to be registered with the factory. The
++// official type_name creates a BUSTYPE through BUSTYPE::type_id and keeps it
++// in a BUSTYPE handle. When BUSTYPE has no registration of its own, its
++// type_id is the one it inherits, which creates the base class, so the
++// assignment does not compile and no predictor of that type can be declared.
++//
++// In the fix mode the created object is kept in a uvm_object handle. For a
++// registered BUSTYPE the object and its name are the same as before; for an
++// unregistered one the name is that of the registered class above it. The
++// official code is kept unless KIRIMA_UVM_FIX_PREDICTOR_NAME or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_NAME_SVH
++`define KIRIMA_UVM_FIX_PREDICTOR_NAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PREDICTOR_NAME
++`define KIRIMA_UVM_FIX_PREDICTOR_NAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PREDICTOR_NAME
++`define KIRIMA_UVM_PREDICTOR_NAME_HANDLE uvm_object
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PREDICTOR_NAME_HANDLE BUSTYPE
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_predictor.svh b/src/reg/uvm_reg_predictor.svh
+index d7ba616..946d16d 100644
+--- a/src/reg/uvm_reg_predictor.svh
++++ b/src/reg/uvm_reg_predictor.svh
+@@ -25,7 +25,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: PREDICTOR-NAME, see src/kirima/fix_predictor_name.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_predictor_name.svh"
+ //------------------------------------------------------------------------------
+ // TITLE -- NODOCS -- Explicit Register Predictor
+ //------------------------------------------------------------------------------
+@@ -138,7 +138,7 @@ class uvm_reg_predictor #(type BUSTYPE=int) extends uvm_component;
+   static function string type_name();
+     static string m_type_name;
+     if (m_type_name == "") begin
+-      BUSTYPE t;
++      `KIRIMA_UVM_PREDICTOR_NAME_HANDLE t;
+       t = BUSTYPE::type_id::create("t");
+       m_type_name = {"uvm_reg_predictor #(", t.get_type_name(), ")"};
+     end

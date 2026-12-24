@@ -228,7 +228,13 @@ elaborate the sequence library, so the SEQ-API tests were checked with
 Verilator, and one HDL-API test now waits for the decision on READ I032. Of
 the build cases, [0011](../checks/active-policy.md) and
 [0012](../checks/decls.md) fixed the 15 cases that only need declarations of
-the standard.
+the standard. [0013](../checks/abstract.md) to
+[0017](../checks/predictor-name.md) fixed 12 more: two classes abstract where
+the standard does not make them so, the type argument of `uvm_unpack_enum`,
+the default of `uvm_sqr_if_base`, four missing `type_id`s and predictors of
+unregistered bus types. The other 11 build cases wait for a decision, since a
+change would break code written for the official release or depends on how a
+clause is read.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
