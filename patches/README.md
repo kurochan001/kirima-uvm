@@ -137,7 +137,31 @@ Apply [0066](0066-sequence-item-report-filter.patch) after 0065, which changes t
 
 Apply [0067](0067-try-next-item-reset.patch) after 0001 to make `try_next_item` clear its pending-item flags when the selected sequence ended and no other sequence is waiting. [Checks and results](../checks/try-next-reset.md)
 
-0001 to 0067 are fix patches. Without a macro they compile the official
+Apply [0068](0068-memory-location-offset.patch) after 0012, which changes the same file, to make `uvm_mem::get_offset` add the address units of the given location in the map. [Checks and results](../checks/mem-location-offset.md)
+
+Apply [0069](0069-register-field-by-name.patch) after 0001 to make `uvm_reg::get_field_by_name` find the fields of the register before the model is locked. [Checks and results](../checks/reg-field-by-name.md)
+
+Apply [0070](0070-coverage-previous-models.patch) after 0068 and 0069, which change the same files, to make `set_coverage` of blocks, registers and memories return the models that were on before the call. [Checks and results](../checks/coverage-previous.md)
+
+Apply [0071](0071-rights-unmapped.patch) after 0070 and 0013, which change the same files, to make `get_rights` of memories warn, and that of virtual registers report an error, for a map that does not hold the memory. [Checks and results](../checks/rights-unmapped.md)
+
+Apply [0072](0072-memory-sequence-names.patch) after 0001 to give the single-memory access and walk sequences the default names of the standard. [Checks and results](../checks/mem-seq-names.md)
+
+Apply [0073](0073-memory-walk-exclusion.patch) after 0072, which changes the same file, to make `uvm_mem_walk_seq` skip a block excluded with `NO_MEM_WALK_TEST`. [Checks and results](../checks/mem-walk-exclude.md)
+
+Apply [0074](0074-register-item-index.patch) after 0001 to make `set_value` and `get_value` of `uvm_reg_item` warn about an index outside the values, without growing the array. [Checks and results](../checks/reg-item-index.md)
+
+Apply [0075](0075-tlm-bus2reg-bytes.patch) after 0001 to make `bus2reg` of `uvm_reg_tlm_adapter` convert only the data length, enable every byte without byte enables, and repeat a short byte enable pattern. [Checks and results](../checks/tlm-bus2reg-bytes.md)
+
+Apply [0076](0076-vreg-byte-width.patch) after 0071, which changes the same file, to make `uvm_vreg::get_n_bytes` a multiple of the bytes of a memory location. [Checks and results](../checks/vreg-n-bytes.md)
+
+Apply [0077](0077-vreg-region.patch) after 0076, which changes the same file, to record a virtual register array in its memory region, keep the memory manager from releasing that region, and let `implement` without a memory resize the array in place. [Checks and results](../checks/vreg-region.md)
+
+Apply [0078](0078-block-map-by-name.patch) after 0070, which changes the same file, to make `uvm_reg_block::get_map_by_name` find the maps of sub-blocks. [Checks and results](../checks/block-map-by-name.md)
+
+Apply [0079](0079-hdl-default-inherit.patch) after 0078, which changes the same file, to make blocks and register files inherit the default design abstraction of their ancestors. [Checks and results](../checks/hdl-default-inherit.md)
+
+0001 to 0079 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -169,8 +193,14 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_KILL_POST_HOOKS`, `KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT`,
 `KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK`, `KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION`,
 `KIRIMA_UVM_FIX_PUSH_SQR_DONE`, `KIRIMA_UVM_FIX_ARB_USER_ONE`,
-`KIRIMA_UVM_FIX_SEQ_DEPTH`, `KIRIMA_UVM_FIX_ITEM_REPORT_FILTER` and
-`KIRIMA_UVM_FIX_TRY_NEXT_RESET`. Pass `+define+` on
+`KIRIMA_UVM_FIX_SEQ_DEPTH`, `KIRIMA_UVM_FIX_ITEM_REPORT_FILTER`,
+`KIRIMA_UVM_FIX_TRY_NEXT_RESET`, `KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET`,
+`KIRIMA_UVM_FIX_REG_FIELD_BY_NAME`, `KIRIMA_UVM_FIX_COVERAGE_PREVIOUS`,
+`KIRIMA_UVM_FIX_RIGHTS_UNMAPPED`, `KIRIMA_UVM_FIX_MEM_SEQ_NAMES`,
+`KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE`, `KIRIMA_UVM_FIX_REG_ITEM_INDEX`,
+`KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES`, `KIRIMA_UVM_FIX_VREG_N_BYTES`,
+`KIRIMA_UVM_FIX_VREG_REGION`, `KIRIMA_UVM_FIX_BLOCK_MAP_BY_NAME` and
+`KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

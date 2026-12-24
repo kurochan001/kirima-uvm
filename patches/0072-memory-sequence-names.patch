@@ -1,0 +1,125 @@
+Give the single-memory access and walk sequences the default names of the
+standard.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_SEQ_NAMES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.5.1.3 and E.6.1.3.1
+Tests: the tests of the RAL groups L152 and L153
+Impact: In the fix mode, the constructors of uvm_mem_single_access_seq and
+uvm_mem_single_walk_seq default their names to "uvm_mem_single_access_seq"
+and "uvm_mem_single_walk_seq" instead of "uam_mem_single_access_seq" and
+"uvm_mem_walk_seq". Names given by the caller, and the names that the
+block sequences give, are unchanged. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_mem_access_seq.svh and uvm_mem_walk_seq.svh keep their line
+counts. The change notices and the includes go on blank lines; each
+default is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_seq_names.svh b/src/kirima/fix_mem_seq_names.svh
+new file mode 100644
+index 0000000..f44ea17
+--- /dev/null
++++ b/src/kirima/fix_mem_seq_names.svh
+@@ -0,0 +1,33 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-SEQ-NAMES: the default names of the single-memory sequences.
++//
++// IEEE 1800.2-2020 E.5.1.3 and E.6.1.3.1 give the default names
++// "uvm_mem_single_access_seq" and "uvm_mem_single_walk_seq" to the
++// constructors of uvm_mem_single_access_seq and uvm_mem_single_walk_seq.
++// The official constructors use "uam_mem_single_access_seq" and
++// "uvm_mem_walk_seq".
++//
++// In the fix mode, the two constructors use the default names of the
++// standard. The official names are kept unless KIRIMA_UVM_FIX_MEM_SEQ_NAMES
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_SEQ_NAMES_SVH
++`define KIRIMA_UVM_FIX_MEM_SEQ_NAMES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_SEQ_NAMES
++`define KIRIMA_UVM_FIX_MEM_SEQ_NAMES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_SEQ_NAMES
++`define KIRIMA_UVM_MEM_SEQ_NAME(OFFICIAL, STANDARD) STANDARD
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_SEQ_NAME(OFFICIAL, STANDARD) OFFICIAL
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_mem_access_seq.svh b/src/reg/sequences/uvm_mem_access_seq.svh
+index ed18547..fd83ed5 100644
+--- a/src/reg/sequences/uvm_mem_access_seq.svh
++++ b/src/reg/sequences/uvm_mem_access_seq.svh
+@@ -21,7 +21,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: MEM-SEQ-NAMES, see src/kirima/fix_mem_seq_names.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ //
+ //----------------------------------------------------------------------
+ // 
+-
++`include "kirima/fix_mem_seq_names.svh"
+ //
+ // TITLE -- NODOCS -- Memory Access Test Sequence
+ //
+@@ -72,7 +72,7 @@ class uvm_mem_single_access_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_re
+    `uvm_object_utils(uvm_mem_single_access_seq)
+
+    // @uvm-ieee 1800.2-2020 auto E.5.1.3
+-   function new(string name="uam_mem_single_access_seq");
++   function new(string name=`KIRIMA_UVM_MEM_SEQ_NAME("uam_mem_single_access_seq", "uvm_mem_single_access_seq"));
+      super.new(name);
+      rand_reg_val = new();  
+    endfunction
+diff --git a/src/reg/sequences/uvm_mem_walk_seq.svh b/src/reg/sequences/uvm_mem_walk_seq.svh
+index 83ea6eb..34343a7 100644
+--- a/src/reg/sequences/uvm_mem_walk_seq.svh
++++ b/src/reg/sequences/uvm_mem_walk_seq.svh
+@@ -22,7 +22,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ // 
+-
++// Modified by Kirima UVM in 2026: MEM-SEQ-NAMES, see src/kirima/fix_mem_seq_names.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -31,7 +31,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_mem_seq_names.svh"
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Memory Walking-Ones Test Sequences
+ //
+@@ -86,7 +86,7 @@ class uvm_mem_single_walk_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_
+    // Creates a new instance of the class with the given name.
+
+    // @uvm-ieee 1800.2-2020 auto E.6.1.3.1
+-   function new(string name="uvm_mem_walk_seq");
++   function new(string name=`KIRIMA_UVM_MEM_SEQ_NAME("uvm_mem_walk_seq", "uvm_mem_single_walk_seq"));
+      super.new(name);
+    endfunction
+

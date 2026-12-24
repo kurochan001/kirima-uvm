@@ -1,0 +1,89 @@
+Make uvm_mem_walk_seq skip a block that NO_MEM_WALK_TEST excludes.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0072, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.6.2
+Tests: the test of the RAL group L155
+Impact: In the fix mode, uvm_mem_walk_seq::do_block checks the bit
+resource "NO_MEM_WALK_TEST" for the full name of the block, with
+"NO_REG_TESTS" and "NO_MEM_TESTS", instead of "NO_MEM_ACCESS_TEST". A
+block excluded from the walk is skipped, and a block excluded only from
+the access test is walked. The checks for each memory are unchanged.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_mem_walk_seq.svh keeps its line count. The change notice and
+the include go on blank lines; the resource name is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_walk_exclude.svh b/src/kirima/fix_mem_walk_exclude.svh
+new file mode 100644
+index 0000000..98882ad
+--- /dev/null
++++ b/src/kirima/fix_mem_walk_exclude.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-WALK-EXCLUDE: the resources that exclude a block from the memory walk.
++//
++// IEEE 1800.2-2020 E.6.2 says that uvm_mem_walk_seq does not test a block
++// whose full name matches a bit resource named "NO_REG_TESTS",
++// "NO_MEM_TESTS" or "NO_MEM_WALK_TEST" in the "REG::" namespace. The
++// official do_block checks "NO_MEM_ACCESS_TEST" instead of
++// "NO_MEM_WALK_TEST" for the block, although it checks "NO_MEM_WALK_TEST"
++// for each memory.
++//
++// In the fix mode, do_block checks "NO_MEM_WALK_TEST" for the block, so a
++// block excluded from the walk is skipped and a block excluded only from
++// the access test is walked. The official name is kept unless
++// KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE_SVH
++`define KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE
++`define KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE
++`define KIRIMA_UVM_MEM_WALK_BLOCK_EXCLUDE "NO_MEM_WALK_TEST"
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_WALK_BLOCK_EXCLUDE "NO_MEM_ACCESS_TEST"
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_mem_walk_seq.svh b/src/reg/sequences/uvm_mem_walk_seq.svh
+index 34343a7..a895876 100644
+--- a/src/reg/sequences/uvm_mem_walk_seq.svh
++++ b/src/reg/sequences/uvm_mem_walk_seq.svh
+@@ -38,8 +38,8 @@
+ // This section defines sequences for applying a "walking-ones"
+ // algorithm on one or more memories.
+ //------------------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: MEM-WALK-EXCLUDE, see src/kirima/fix_mem_walk_exclude.svh.
++`include "kirima/fix_mem_walk_exclude.svh"
+ //------------------------------------------------------------------------------
+ // Class -- NODOCS -- uvm_mem_single_walk_seq
+ //
+@@ -269,7 +269,7 @@ class uvm_mem_walk_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_reg_item));
+           uvm_resource_db#(bit)::get_by_name({"REG::",blk.get_full_name()},
+                                              "NO_MEM_TESTS", 0) != null ||
+           uvm_resource_db#(bit)::get_by_name({"REG::",blk.get_full_name()},
+-                                             "NO_MEM_ACCESS_TEST", 0) != null ) begin
++                                             `KIRIMA_UVM_MEM_WALK_BLOCK_EXCLUDE, 0) != null ) begin
+          
+         return;
+       end

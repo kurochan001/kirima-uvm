@@ -1,0 +1,98 @@
+Make uvm_reg::get_field_by_name find the fields of a register before the
+model is locked.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REG_FIELD_BY_NAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.4.3.12
+Tests: the tests of the RAL groups L023 and L057
+Impact: In the fix mode, uvm_reg::get_field_by_name first looks through
+the fields of the register for a field with the name, compared as
+written, and returns it. Otherwise it looks the name up in the registry
+that lock_model builds, as the official code does, and warns and returns
+null if that fails too. Without the macro the official code is compiled
+and the output is unchanged.
+Lines: uvm_reg.svh keeps its line count. The change notice and the include
+go on blank lines; the search is put before the registry lookup on the
+same line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_reg_field_by_name.svh b/src/kirima/fix_reg_field_by_name.svh
+new file mode 100644
+index 0000000..cba5db1
+--- /dev/null
++++ b/src/kirima/fix_reg_field_by_name.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REG-FIELD-BY-NAME: finding a field of a register by name.
++//
++// IEEE 1800.2-2020 18.4.3.12 says that uvm_reg::get_field_by_name finds a
++// field with the specified name in the register, and returns null only if
++// none is found. The official get_field_by_name looks the name up in a
++// registry of full names that lock_model builds, so before the model is
++// locked it finds no field, warns, and returns null.
++//
++// In the fix mode, get_field_by_name first looks through the fields of the
++// register for the name, which is compared as written, and then falls back
++// to the registry. The official code is kept unless
++// KIRIMA_UVM_FIX_REG_FIELD_BY_NAME or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REG_FIELD_BY_NAME_SVH
++`define KIRIMA_UVM_FIX_REG_FIELD_BY_NAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REG_FIELD_BY_NAME
++`define KIRIMA_UVM_FIX_REG_FIELD_BY_NAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REG_FIELD_BY_NAME
++`define KIRIMA_UVM_REG_FIELD_BY_NAME(NAME) \
++  foreach (m_fields[i]) \
++    if (m_fields[i].get_name() == (NAME)) \
++      return m_fields[i];
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_REG_FIELD_BY_NAME(NAME)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 4ed0df5..408f1ef 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -27,7 +27,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: REG-FIELD-BY-NAME, see src/kirima/fix_reg_field_by_name.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -36,7 +36,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_reg_field_by_name.svh"
+
+ typedef class uvm_reg_cbs;
+ typedef class uvm_reg_frontdoor;
+@@ -1453,7 +1453,7 @@ endfunction
+ // get_field_by_name
+
+ function uvm_reg_field uvm_reg::get_field_by_name(string name);
+-   get_field_by_name = uvm_reg_field::get_field_by_full_name({this.get_full_name(),".",name});
++   `KIRIMA_UVM_REG_FIELD_BY_NAME(name) get_field_by_name = uvm_reg_field::get_field_by_full_name({this.get_full_name(),".",name});
+    if(get_field_by_name!=null) begin
+
+      return get_field_by_name;

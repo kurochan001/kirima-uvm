@@ -1,0 +1,108 @@
+Make set_value and get_value of uvm_reg_item warn about an index outside
+the values and leave the values unchanged.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_REG_ITEM_INDEX, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.1.1.2.4
+Tests: the test of the RAL group L136
+Impact: In the fix mode, uvm_reg_item::set_value and get_value with an
+index equal to or greater than get_value_size report the warning
+RegModel/INDEX with the index and the number of values. set_value then
+returns without growing the value array or changing a value, and get_value
+returns 0. Indices inside the values are unchanged. The library sets and
+reads only indices inside the values. Without the macro the official code
+is compiled and the output is unchanged.
+Lines: uvm_reg_item.svh keeps its line count. The change notice and the
+include go on blank lines; the warning and the return are appended to the
+else branch of each function.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_reg_item_index.svh b/src/kirima/fix_reg_item_index.svh
+new file mode 100644
+index 0000000..335e17d
+--- /dev/null
++++ b/src/kirima/fix_reg_item_index.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// REG-ITEM-INDEX: value indices outside the values of a register item.
++//
++// IEEE 1800.2-2020 19.1.1.2.4 says that uvm_reg_item::set_value with an
++// index equal to or greater than get_value_size issues a warning and
++// ignores the request, and that get_value with such an index issues a
++// warning and returns 0. The official set_value grows the value array to
++// hold the index, and the official get_value returns 0 without a warning.
++//
++// In the fix mode, both report the warning RegModel/INDEX with the index
++// and the number of values; set_value then returns without a change, and
++// get_value returns 0. The official code is kept unless
++// KIRIMA_UVM_FIX_REG_ITEM_INDEX or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_REG_ITEM_INDEX_SVH
++`define KIRIMA_UVM_FIX_REG_ITEM_INDEX_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_REG_ITEM_INDEX
++`define KIRIMA_UVM_FIX_REG_ITEM_INDEX
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_REG_ITEM_INDEX
++`define KIRIMA_UVM_REG_ITEM_INDEX(KIND, IDX, RESULT) \
++  uvm_report_warning("RegModel/INDEX", $sformatf("%s index %0d is outside the %0d values of '%s'", \
++    KIND, IDX, this.value.size(), get_full_name()), UVM_NONE); \
++  return RESULT;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_REG_ITEM_INDEX(KIND, IDX, RESULT)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_item.svh b/src/reg/uvm_reg_item.svh
+index 976c50b..2c65915 100644
+--- a/src/reg/uvm_reg_item.svh
++++ b/src/reg/uvm_reg_item.svh
+@@ -24,7 +24,7 @@
+ //    permissions and limitations under the License.
+ //--------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: REG-ITEM-INDEX, see src/kirima/fix_reg_item_index.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_reg_item_index.svh"
+
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Generic Register Operation Descriptors
+@@ -426,7 +426,7 @@ function void uvm_reg_item::set_value(uvm_reg_data_t value, int unsigned idx = 0
+   if(idx < this.value.size()) begin
+     this.value[idx] = value;
+   end
+-  else begin
++  else begin `KIRIMA_UVM_REG_ITEM_INDEX("set_value", idx, )
+     this.value = new[idx+1](this.value);
+     this.value[idx] = value;
+   end
+@@ -436,7 +436,7 @@ function uvm_reg_data_t uvm_reg_item::get_value(int unsigned idx = 0);
+   if(idx < this.value.size()) begin
+     return this.value[idx];
+   end
+-  else begin
++  else begin `KIRIMA_UVM_REG_ITEM_INDEX("get_value", idx, 0)
+     return 0;
+   end
+

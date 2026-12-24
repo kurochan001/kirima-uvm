@@ -1,0 +1,141 @@
+Make get_rights of memories and virtual registers report a map that does
+not hold the memory.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_RIGHTS_UNMAPPED, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0070, which changes uvm_mem.svh, 0013, which changes
+uvm_vreg.svh, and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.6.4.5 and 18.9.1.2.6
+Tests: the tests of the RAL groups L123 and L135
+Impact: In the fix mode, uvm_mem::get_rights returns "RW" early only when
+no map is given or the given map holds the memory, so a memory mapped in
+one map or none, asked for its rights in another map, gives the warning
+of get_local_map and returns "RW". uvm_vreg::get_rights reports the error
+"Virtual register ... is not contained within map ..." with the id
+RegModel and returns "RW" when a map is given that does not hold the
+memory of the virtual register, without asking the memory. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_mem.svh and uvm_vreg.svh keep their line counts. The change
+notices and the includes go on blank lines; the condition is appended to
+the early return of uvm_mem::get_rights, and the check is put before the
+return of uvm_vreg::get_rights on the same line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_rights_unmapped.svh b/src/kirima/fix_rights_unmapped.svh
+new file mode 100644
+index 0000000..c753ce7
+--- /dev/null
++++ b/src/kirima/fix_rights_unmapped.svh
+@@ -0,0 +1,45 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// RIGHTS-UNMAPPED: the access rights in a map that does not hold the memory.
++//
++// IEEE 1800.2-2020 18.6.4.5 says that uvm_mem::get_rights, given an address
++// map that does not map the memory, issues a warning and returns "RW".
++// 18.9.1.2.6 says that uvm_vreg::get_rights generates an error in the same
++// case and returns "RW". The official uvm_mem::get_rights returns "RW"
++// without a message when the memory is mapped in at most one map, and the
++// official uvm_vreg::get_rights passes the map to the memory, which only
++// warns.
++//
++// In the fix mode, uvm_mem::get_rights looks the map up whenever a map is
++// given, so a map that does not hold the memory gives the warning of
++// get_local_map and "RW". uvm_vreg::get_rights reports an error and returns
++// "RW" when a map is given that does not hold the memory of the virtual
++// register. The official code is kept unless KIRIMA_UVM_FIX_RIGHTS_UNMAPPED
++// or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_RIGHTS_UNMAPPED_SVH
++`define KIRIMA_UVM_FIX_RIGHTS_UNMAPPED_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_RIGHTS_UNMAPPED
++`define KIRIMA_UVM_FIX_RIGHTS_UNMAPPED
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_RIGHTS_UNMAPPED
++`define KIRIMA_UVM_MEM_RIGHTS_MAPPED(MAP) && ((MAP) == null || is_in_map(MAP))
++`define KIRIMA_UVM_VREG_RIGHTS_UNMAPPED(MAP) \
++  if ((MAP) != null && !this.mem.is_in_map(MAP)) begin \
++    uvm_report_error("RegModel", $sformatf("Virtual register \"%s\" is not contained within map \"%s\"", \
++      this.get_full_name(), (MAP).get_full_name()), UVM_NONE); \
++    return "RW"; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_RIGHTS_MAPPED(MAP)
++`define KIRIMA_UVM_VREG_RIGHTS_UNMAPPED(MAP)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index d145361..91a9e1a 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -61,7 +61,7 @@ class uvm_mem extends uvm_object;
+ // Sought LRM clarification
+ `include "kirima/fix_coverage_previous.svh"
+    typedef enum {UNKNOWNS, ZEROES, ONES, ADDRESS, VALUE, INCR, DECR} init_e;
+-
++// Modified by Kirima UVM in 2026: RIGHTS-UNMAPPED, see src/kirima/fix_rights_unmapped.svh.
+    local bit               m_locked;
+    local bit               m_read_in_progress;
+    local bit               m_write_in_progress;
+@@ -79,7 +79,7 @@ class uvm_mem extends uvm_object;
+    local bit               m_vregs[uvm_vreg];
+    local uvm_object_string_pool
+                #(uvm_queue #(uvm_hdl_path_concat)) m_hdl_paths_pool;
+-
++   `include "kirima/fix_rights_unmapped.svh"
+    local static int unsigned  m_max_size;
+
+    //----------------------
+@@ -859,7 +859,7 @@ function string uvm_mem::get_rights(uvm_reg_map map = null);
+    uvm_reg_map_info info;
+
+    // No right restrictions if not shared
+-   if (m_maps.num() <= 1) begin
++   if (m_maps.num() <= 1 `KIRIMA_UVM_MEM_RIGHTS_MAPPED(map)) begin
+      return "RW";
+    end
+
+diff --git a/src/reg/uvm_vreg.svh b/src/reg/uvm_vreg.svh
+index f27558d..f9fdfdd 100644
+--- a/src/reg/uvm_vreg.svh
++++ b/src/reg/uvm_vreg.svh
+@@ -36,7 +36,7 @@
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Virtual Registers
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: RIGHTS-UNMAPPED, see src/kirima/fix_rights_unmapped.svh.
+ //
+ // A virtual register is a collection of fields,
+ // overlaid on top of a memory, usually in an array.
+@@ -45,7 +45,7 @@
+ // not any physical structures in the DUT.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_rights_unmapped.svh"
+ typedef class uvm_mem_region;
+ typedef class uvm_mem_mam;
+
+@@ -887,7 +887,7 @@ function string uvm_vreg::get_rights(uvm_reg_map map = null);
+      return "RW";
+    end
+
+-   return this.mem.get_rights(map);
++   `KIRIMA_UVM_VREG_RIGHTS_UNMAPPED(map) return this.mem.get_rights(map);
+ endfunction: get_rights
+
+

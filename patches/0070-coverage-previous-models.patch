@@ -1,0 +1,183 @@
+Make set_coverage of blocks, registers and memories return the coverage
+models that were on before the call.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_COVERAGE_PREVIOUS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0068 and 0069, which change uvm_mem.svh and uvm_reg.svh, and
+0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.1.4.5, 18.4.7.6 and 18.6.8.5
+Tests: the tests of the RAL groups L110, L112, L122 and L124
+Impact: In the fix mode, uvm_reg_block::set_coverage, uvm_reg::set_coverage
+and uvm_mem::set_coverage keep the coverage models that were on when they
+were called and return them, instead of the models that are on after the
+call. The models that they turn on, and the calls of a block on its
+registers, memories and blocks, are unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_reg_block.svh, uvm_reg.svh and uvm_mem.svh keep their line
+counts. The change notices and the includes go on blank lines; the saved
+value is declared at the end of the line of each function, and each return
+is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_coverage_previous.svh b/src/kirima/fix_coverage_previous.svh
+new file mode 100644
+index 0000000..884b8ce
+--- /dev/null
++++ b/src/kirima/fix_coverage_previous.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// COVERAGE-PREVIOUS: the value that set_coverage returns.
++//
++// IEEE 1800.2-2020 18.1.4.5, 18.4.7.6 and 18.6.8.5 say that set_coverage of
++// a block, a register and a memory returns the sum of the coverage models
++// whose measurements were on before the call. The official set_coverage
++// returns the models that are on after the call.
++//
++// In the fix mode, set_coverage of the three classes keeps the models that
++// were on when it was called and returns them. The models that it turns on
++// are unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_COVERAGE_PREVIOUS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_COVERAGE_PREVIOUS_SVH
++`define KIRIMA_UVM_FIX_COVERAGE_PREVIOUS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_COVERAGE_PREVIOUS
++`define KIRIMA_UVM_FIX_COVERAGE_PREVIOUS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_COVERAGE_PREVIOUS
++`define KIRIMA_UVM_COVERAGE_SAVE(COVER) uvm_reg_cvr_t m_kirima_previous = (COVER);
++`define KIRIMA_UVM_COVERAGE_PREVIOUS(COVER) m_kirima_previous
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_COVERAGE_SAVE(COVER)
++`define KIRIMA_UVM_COVERAGE_PREVIOUS(COVER) COVER
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index 7bea18a..d145361 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -53,13 +53,13 @@
+ // backdoor access be used instead.
+ //
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: COVERAGE-PREVIOUS, see src/kirima/fix_coverage_previous.svh.
+ // @uvm-ieee 1800.2-2020 auto 18.6.1
+ class uvm_mem extends uvm_object;
+ // See Mantis 6040. I did NOT make this class virtual because it
+ // seems to break a lot of existing tests and code.
+ // Sought LRM clarification
+-
++`include "kirima/fix_coverage_previous.svh"
+    typedef enum {UNKNOWNS, ZEROES, ONES, ADDRESS, VALUE, INCR, DECR} init_e;
+
+    local bit               m_locked;
+@@ -1105,15 +1105,15 @@ endfunction: has_coverage
+
+ // set_coverage
+
+-function uvm_reg_cvr_t uvm_mem::set_coverage(uvm_reg_cvr_t is_on);
++function uvm_reg_cvr_t uvm_mem::set_coverage(uvm_reg_cvr_t is_on); `KIRIMA_UVM_COVERAGE_SAVE(m_cover_on)
+    if (is_on == uvm_reg_cvr_t'(UVM_NO_COVERAGE)) begin
+      m_cover_on = is_on;
+-     return m_cover_on;
++     return `KIRIMA_UVM_COVERAGE_PREVIOUS(m_cover_on);
+    end
+
+    m_cover_on = m_has_cover & is_on;
+
+-   return m_cover_on;
++   return `KIRIMA_UVM_COVERAGE_PREVIOUS(m_cover_on);
+ endfunction: set_coverage
+
+
+diff --git a/src/reg/uvm_reg.svh b/src/reg/uvm_reg.svh
+index 408f1ef..46224af 100644
+--- a/src/reg/uvm_reg.svh
++++ b/src/reg/uvm_reg.svh
+@@ -37,11 +37,11 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_reg_field_by_name.svh"
+-
++// Modified by Kirima UVM in 2026: COVERAGE-PREVIOUS, see src/kirima/fix_coverage_previous.svh.
+ typedef class uvm_reg_cbs;
+ typedef class uvm_reg_frontdoor;
+ typedef class uvm_reg;
+-
++`include "kirima/fix_coverage_previous.svh"
+ // Class: uvm_reg_err_service
+ // This class contains virtual functions implementing error messages from uvm_reg.
+ // The user may factory-replace this class to produce messages with a different
+@@ -1565,15 +1565,15 @@ endfunction: has_coverage
+
+ // set_coverage
+
+-function uvm_reg_cvr_t uvm_reg::set_coverage(uvm_reg_cvr_t is_on);
++function uvm_reg_cvr_t uvm_reg::set_coverage(uvm_reg_cvr_t is_on); `KIRIMA_UVM_COVERAGE_SAVE(m_cover_on)
+    if (is_on == uvm_reg_cvr_t'(UVM_NO_COVERAGE)) begin
+      m_cover_on = is_on;
+-     return m_cover_on;
++     return `KIRIMA_UVM_COVERAGE_PREVIOUS(m_cover_on);
+    end
+
+    m_cover_on = m_has_cover & is_on;
+
+-   return m_cover_on;
++   return `KIRIMA_UVM_COVERAGE_PREVIOUS(m_cover_on);
+ endfunction: set_coverage
+
+
+diff --git a/src/reg/uvm_reg_block.svh b/src/reg/uvm_reg_block.svh
+index ff0965a..22c97a8 100644
+--- a/src/reg/uvm_reg_block.svh
++++ b/src/reg/uvm_reg_block.svh
+@@ -26,7 +26,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: COVERAGE-PREVIOUS, see src/kirima/fix_coverage_previous.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -35,7 +35,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_coverage_previous.svh"
+
+ // @uvm-ieee 1800.2-2020 auto 18.1.1
+ class uvm_reg_block extends uvm_object;
+@@ -1927,7 +1927,7 @@ endfunction: get_vfield_by_name
+
+ // set_coverage
+
+-function uvm_reg_cvr_t uvm_reg_block::set_coverage(uvm_reg_cvr_t is_on);
++function uvm_reg_cvr_t uvm_reg_block::set_coverage(uvm_reg_cvr_t is_on); `KIRIMA_UVM_COVERAGE_SAVE(this.cover_on)
+    this.cover_on = this.has_cover & is_on;
+
+    foreach (regs[rg_]) begin
+@@ -1942,7 +1942,7 @@ function uvm_reg_cvr_t uvm_reg_block::set_coverage(uvm_reg_cvr_t is_on);
+      void'(blks[blk_].set_coverage(is_on));
+    end
+
+-   return this.cover_on;
++   return `KIRIMA_UVM_COVERAGE_PREVIOUS(this.cover_on);
+ endfunction: set_coverage
+
+

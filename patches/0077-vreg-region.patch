@@ -1,0 +1,222 @@
+Record dynamic virtual register arrays in their memory regions, keep those
+regions from the memory manager, and let implement resize an array in
+place.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_VREG_REGION, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0076, which changes uvm_vreg.svh, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.12.7.2.7, 18.9.1.1.5, 18.9.1.1.6, 18.12.5.3
+and 18.9.1.1.3
+Tests: the tests of the RAL groups L114, L132 and L134
+Impact: In the fix mode, uvm_vreg::implement and uvm_vreg::allocate record
+the array in the region they give it, so get_virtual_registers of the region
+returns the array, and uvm_vreg::release_region removes it before it
+releases the region. uvm_mem_mam::release_region reports an error with the
+id RegModel and keeps a region that implements an array. uvm_vreg::implement
+without a memory, on an implemented array, uses the memory, base offset and
+increment of the array; it frees the old region before it reserves the new
+one, and reserves the old range again if the new one cannot be reserved.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_vreg.svh and uvm_mem_mam.svh keep their line counts. The change
+notices and the includes go on blank lines; a flag is declared at the end
+of the arguments of implement, and the other changes are put before or
+after the statements they belong to on the same lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_vreg_region.svh b/src/kirima/fix_vreg_region.svh
+new file mode 100644
+index 0000000..a218669
+--- /dev/null
++++ b/src/kirima/fix_vreg_region.svh
+@@ -0,0 +1,77 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// VREG-REGION: the memory region of a dynamic virtual register array.
++//
++// IEEE 1800.2-2020 18.12.7.2.7 says that uvm_mem_region::get_virtual_registers
++// returns the virtual register array implemented in the region. 18.9.1.1.5
++// says that such a region cannot be released with
++// uvm_mem_mam::release_region, only with uvm_vreg::release_region. 18.9.1.1.3
++// says that uvm_vreg::implement without a memory keeps the memory, the base
++// offset and the increment of the array and changes only its size. The
++// official library never records the array in the region, so
++// get_virtual_registers returns null and the manager releases the region of
++// an implemented array; and the official implement reports an error when no
++// memory is given.
++//
++// In the fix mode, implement and allocate record the array in the region
++// they give it, and uvm_vreg::release_region removes it before it releases
++// the region. uvm_mem_mam::release_region reports an error and keeps a
++// region that implements an array. implement without a memory, on an array
++// that is implemented, uses its memory, base offset and increment; it frees
++// the old region before it reserves the new one, so the two may overlap,
++// and reserves the old range again if the new one cannot be reserved. The
++// official code is kept unless KIRIMA_UVM_FIX_VREG_REGION or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_VREG_REGION_SVH
++`define KIRIMA_UVM_FIX_VREG_REGION_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_VREG_REGION
++`define KIRIMA_UVM_FIX_VREG_REGION
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_VREG_REGION
++`define KIRIMA_UVM_VREG_REGION_OWNER(REGION, OWNER) \
++  if ((REGION) != null) (REGION).XvregX = (OWNER);
++`define KIRIMA_UVM_VREG_RESIZE_DECL bit m_kirima_resize;
++`define KIRIMA_UVM_VREG_RESIZE(MEM, OFFSET, INCR) \
++  if ((MEM) == null && this.mem != null) begin \
++    m_kirima_resize = 1; \
++    MEM = this.mem; \
++    OFFSET = this.offset; \
++    INCR = this.incr; \
++  end
++`define KIRIMA_UVM_VREG_RESIZE_FREE \
++  if (m_kirima_resize && this.region != null) begin \
++    this.region.XvregX = null; \
++    this.mem.mam.release_region(this.region); \
++    this.region = null; \
++  end
++`define KIRIMA_UVM_VREG_RESIZE_RESTORE(REGION) \
++  if (m_kirima_resize && (REGION) == null) begin \
++    this.region = this.mem.mam.reserve_region(this.offset, \
++      this.size*this.incr*this.mem.get_n_bytes()); \
++    `KIRIMA_UVM_VREG_REGION_OWNER(this.region, this) \
++  end
++`define KIRIMA_UVM_MAM_RELEASE_VREG(REGION) \
++  if ((REGION) != null && (REGION).XvregX != null) begin \
++    uvm_report_error("RegModel", {"Cannot release a region that implements the virtual register array \"", \
++      (REGION).XvregX.get_full_name(), "\": use uvm_vreg::release_region\n", \
++      (REGION).convert2string()}, UVM_NONE); \
++    return; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_VREG_REGION_OWNER(REGION, OWNER)
++`define KIRIMA_UVM_VREG_RESIZE_DECL
++`define KIRIMA_UVM_VREG_RESIZE(MEM, OFFSET, INCR)
++`define KIRIMA_UVM_VREG_RESIZE_FREE
++`define KIRIMA_UVM_VREG_RESIZE_RESTORE(REGION)
++`define KIRIMA_UVM_MAM_RELEASE_VREG(REGION)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem_mam.svh b/src/reg/uvm_mem_mam.svh
+index 8098d4d..f4ccb54 100644
+--- a/src/reg/uvm_mem_mam.svh
++++ b/src/reg/uvm_mem_mam.svh
+@@ -24,7 +24,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: VREG-REGION, see src/kirima/fix_vreg_region.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,7 +33,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_vreg_region.svh"
+ //------------------------------------------------------------------------------
+ //
+ // Title -- NODOCS -- Memory Allocation Manager
+@@ -725,7 +725,7 @@ endfunction: request_region
+
+ function void uvm_mem_mam::release_region(uvm_mem_region region);
+
+-   if (region == null) begin
++   `KIRIMA_UVM_MAM_RELEASE_VREG(region) if (region == null) begin
+      return;
+    end
+
+diff --git a/src/reg/uvm_vreg.svh b/src/reg/uvm_vreg.svh
+index 744c60d..7b4cc94 100644
+--- a/src/reg/uvm_vreg.svh
++++ b/src/reg/uvm_vreg.svh
+@@ -51,7 +51,7 @@ typedef class uvm_mem_mam;
+ // Modified by Kirima UVM in 2026: VREG-N-BYTES, see src/kirima/fix_vreg_n_bytes.svh.
+ typedef class uvm_vreg_cbs;
+ `include "kirima/fix_vreg_n_bytes.svh"
+-
++// Modified by Kirima UVM in 2026: VREG-REGION, see src/kirima/fix_vreg_region.svh.
+ //------------------------------------------------------------------------------
+ // Class -- NODOCS -- uvm_vreg
+ //
+@@ -67,7 +67,7 @@ typedef class uvm_vreg_cbs;
+ // resized and/or relocated.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_vreg_region.svh"
+ // @uvm-ieee 1800.2-2020 auto 18.9.1
+ class uvm_vreg extends uvm_object;
+
+@@ -594,7 +594,7 @@ endfunction: get_block
+ function bit uvm_vreg::implement(longint unsigned n,
+                                      uvm_mem      mem = null,
+                                      uvm_reg_addr_t   offset = 0,
+-                                     int unsigned     incr = 0);
++                                     int unsigned     incr = 0); `KIRIMA_UVM_VREG_RESIZE_DECL
+
+    uvm_mem_region region;
+
+@@ -604,7 +604,7 @@ function bit uvm_vreg::implement(longint unsigned n,
+      return 0;
+    end
+
+-   if (mem == null) begin
++   `KIRIMA_UVM_VREG_RESIZE(mem, offset, incr) if (mem == null) begin
+      `uvm_error("RegModel", $sformatf("Attempting to implement virtual register \"%s\" using a NULL uvm_mem reference", this.get_full_name()))
+      return 0;
+    end
+@@ -641,7 +641,7 @@ function bit uvm_vreg::implement(longint unsigned n,
+      return 0;
+    end
+
+-   region = mem.mam.reserve_region(offset,n*incr*mem.get_n_bytes());
++   `KIRIMA_UVM_VREG_RESIZE_FREE region = mem.mam.reserve_region(offset,n*incr*mem.get_n_bytes()); `KIRIMA_UVM_VREG_RESIZE_RESTORE(region)
+
+    if (region == null) begin
+      `uvm_error("RegModel", $sformatf("Could not allocate a memory region for virtual register \"%s\"", this.get_full_name()))
+@@ -657,7 +657,7 @@ function bit uvm_vreg::implement(longint unsigned n,
+      this.release_region();
+    end
+
+-   this.region = region;
++   this.region = region; `KIRIMA_UVM_VREG_REGION_OWNER(region, this)
+    this.mem    = mem;
+    this.size   = n;
+    this.offset = offset;
+@@ -730,7 +730,7 @@ function uvm_mem_region uvm_vreg::allocate(longint unsigned   n,
+      this.release_region();
+    end
+
+-   this.region = allocate;
++   this.region = allocate; `KIRIMA_UVM_VREG_REGION_OWNER(allocate, this)
+
+    this.mem    = mam.get_memory();
+    this.offset = allocate.get_start_offset();
+@@ -759,7 +759,7 @@ function void uvm_vreg::release_region();
+
+
+    if (this.region != null) begin
+-     this.region.release_region();
++     `KIRIMA_UVM_VREG_REGION_OWNER(this.region, null) this.region.release_region();
+    end
+
+    this.region = null;

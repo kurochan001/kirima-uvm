@@ -1,0 +1,122 @@
+Make uvm_reg_tlm_adapter::bus2reg convert the data length and the byte
+enable pattern of a generic payload.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 19.2.2.2.2, 12.3.4.2.10 and 12.3.4.2.12
+Tests: the tests of the RAL groups L139, L140 and L141
+Impact: In the fix mode, uvm_reg_tlm_adapter::bus2reg copies the data and
+the byte enables of the first data-length bytes of the payload only. With
+an empty byte enable array every one of those bytes is enabled; otherwise
+byte i takes entry i modulo the byte enable length, so a short array
+repeats. The low bit of an entry enables the byte, as in the official code.
+reg2bus is unchanged. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_reg_adapter.svh keeps its line count. The change notice and the
+include go on blank lines; the two loops and the byte enable are changed in
+place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_tlm_bus2reg_bytes.svh b/src/kirima/fix_tlm_bus2reg_bytes.svh
+new file mode 100644
+index 0000000..247c79d
+--- /dev/null
++++ b/src/kirima/fix_tlm_bus2reg_bytes.svh
+@@ -0,0 +1,51 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TLM-BUS2REG-BYTES: the bytes that uvm_reg_tlm_adapter::bus2reg converts.
++//
++// IEEE 1800.2-2020 19.2.2.2.2 says that bus2reg converts a generic payload
++// into a register operation. 12.3.4.2.10 says that the data length is the
++// number of bytes copied from the data array, and 12.3.4.2.12 says that an
++// empty byte enable array means that byte enables are not used, and that a
++// short byte enable array is a pattern applied repeatedly. The official
++// bus2reg copies the whole data array, and copies the byte enable array
++// once, so an empty array disables every byte and a short array disables
++// the bytes after it.
++//
++// In the fix mode, bus2reg copies the data and the byte enables of the
++// first data-length bytes only. Without byte enables every one of those
++// bytes is enabled; otherwise byte i takes entry i modulo the byte enable
++// length. As before, the low bit of an entry enables the byte. The official
++// code is kept unless KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES or KIRIMA_UVM_FIX_ALL
++// is set.
++
++`ifndef KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES_SVH
++`define KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES
++`define KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES
++// The entries of the byte enable array that are in use.
++`define KIRIMA_UVM_TLM_BE_LENGTH(GP) \
++  (((GP).m_byte_enable_length < (GP).m_byte_enable.size()) ? \
++   (GP).m_byte_enable_length : (GP).m_byte_enable.size())
++`define KIRIMA_UVM_TLM_BE_LOOP(GP) \
++  for (int i = 0; i < (GP).m_length && i < `UVM_REG_BYTENABLE_WIDTH; i++)
++`define KIRIMA_UVM_TLM_BE(GP, I) \
++  ((`KIRIMA_UVM_TLM_BE_LENGTH(GP) == 0) ? 8'hFF : \
++   (GP).m_byte_enable[(I) % `KIRIMA_UVM_TLM_BE_LENGTH(GP)])
++`define KIRIMA_UVM_TLM_DATA_LOOP(GP) \
++  for (int i = 0; i < (GP).m_length && i < (GP).m_data.size() && i < `UVM_REG_DATA_WIDTH/8; i++)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TLM_BE_LOOP(GP) foreach (GP.m_byte_enable[i])
++`define KIRIMA_UVM_TLM_BE(GP, I) GP.m_byte_enable[I]
++`define KIRIMA_UVM_TLM_DATA_LOOP(GP) foreach (GP.m_data[i])
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_adapter.svh b/src/reg/uvm_reg_adapter.svh
+index b3d6722..180f869 100644
+--- a/src/reg/uvm_reg_adapter.svh
++++ b/src/reg/uvm_reg_adapter.svh
+@@ -23,7 +23,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: TLM-BUS2REG-BYTES, see src/kirima/fix_tlm_bus2reg_bytes.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_tlm_bus2reg_bytes.svh"
+
+ //------------------------------------------------------------------------------
+ // Title -- NODOCS -- Classes for Adapting Between Register and Bus Operations
+@@ -266,14 +266,14 @@ class uvm_reg_tlm_adapter extends uvm_reg_adapter;
+     rw.addr = gp.get_address();
+
+     rw.byte_en = 0;
+-    foreach (gp.m_byte_enable[i])
++    `KIRIMA_UVM_TLM_BE_LOOP(gp)
+       begin
+-        rw.byte_en[i] = gp.m_byte_enable[i];
++        rw.byte_en[i] = `KIRIMA_UVM_TLM_BE(gp, i);
+       end
+
+
+     rw.data = 0;
+-    foreach (gp.m_data[i])
++    `KIRIMA_UVM_TLM_DATA_LOOP(gp)
+       begin
+         rw.data[i*8+:8] = gp.m_data[i];
+       end

@@ -193,6 +193,7 @@ CORE の課題では、[0029](../checks/queue-empty.ja.md) から [0033](../chec
 SEQ のタスクでは、[0056](../checks/start-item-error.ja.md) から [0058](../checks/finish-item-calls.ja.md) で10件を修正しました。`start_item` の引数の検査の重大度、`finish_item` の引数の検査、`finish_item` が item のトランザクション番号で呼ぶシーケンスのメソッドです。
 [0059](../checks/kill-post-hooks.ja.md) から [0067](../checks/try-next-reset.ja.md) でさらに14件を修正しました。kill したシーケンスの post フック、応答キューのエラー報告の既定値、止めたシーケンスの自動の異議、push sequencer の要求の FIFO、候補が1つのユーザー調停、計算した深さ、有効でない item の報告、選んだシーケンスが終わった後の `try_next_item` です。
 [0061](../checks/response-depth-check.ja.md) は応答キューの深さの検査を加えます。L041 の2件は期待どおりの行を出しますが、期待するエラーをスイートが宣言していません。
+RAL のタスクでは、[0068](../checks/mem-location-offset.ja.md) から [0079](../checks/hdl-default-inherit.ja.md) で32件を修正しました。メモリーの位置のオフセット、フィールドとサブブロックのマップの名前での検索、`set_coverage` が返す値、メモリーのないマップでのアクセス権、メモリーのシーケンスの名前とウォークの除外、レジスターの item の値の添字、TLM アダプターの `bus2reg` が変換するバイト、仮想レジスターの幅と領域、受け継ぐ HDL の既定値です。
 
 **基準ビルドでの再確認（2026年12月24日）。** M1・M2 の全件比較は Linux 配布版で行いました。この版は M0 の基準ビルドより123コミット前で、未対応が36件多いため、その36件では後退を確かめていませんでした。
 そこで M0 と同じ macOS arm64 の基準ビルド（実行ファイルの SHA-256 が `fccb8b97` で始まる版）でも、0001 と 0001 + 0002 の2,829件を実行しました。

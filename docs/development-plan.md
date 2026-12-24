@@ -284,6 +284,13 @@ that are not enabled, and `try_next_item` after the selected sequence ends.
 [0061](../checks/response-depth-check.md) adds the depth check of the
 response queue; the two L041 tests then print their expected lines, but the
 suite does not declare the error they expect.
+In the RAL task, [0068](../checks/mem-location-offset.md) to
+[0079](../checks/hdl-default-inherit.md) fixed 32 cases: the offset of memory
+locations, finding fields and the maps of sub-blocks by name, the value that
+`set_coverage` returns, access rights in a map without the memory, the names and
+the walk exclusion of the memory sequences, value indices of register items, the
+bytes that `bus2reg` of the TLM adapter converts, the width and the regions of
+virtual registers, and inherited HDL defaults.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

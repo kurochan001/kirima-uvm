@@ -1,0 +1,94 @@
+Make uvm_mem::get_offset return the offset of the specified location.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0012, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.6.4.15
+Tests: the tests of the RAL group L010
+Impact: In the fix mode, uvm_mem::get_offset adds the address units of the
+specified location in the local map of the memory to the offset of the
+memory: the location times the bytes of a location divided by the bytes of
+an address unit of the map, or the location itself when a location is
+narrower than an address unit, as the accesses of the map compute it.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_mem.svh keeps its line count. The change notice and the include
+go on blank lines; the location is appended to the return of get_offset.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_mem_location_offset.svh b/src/kirima/fix_mem_location_offset.svh
+new file mode 100644
+index 0000000..6bae7fa
+--- /dev/null
++++ b/src/kirima/fix_mem_location_offset.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MEM-LOCATION-OFFSET: the offset of a memory location in a map.
++//
++// IEEE 1800.2-2020 18.6.4.15 says that uvm_mem::get_offset returns the base
++// offset of the specified location in the address map. The official
++// get_offset ignores the location and returns the offset of location 0,
++// although get_address adds the location for the external address.
++//
++// In the fix mode, get_offset adds the address units of the location in
++// the local map of the memory, as the accesses of the map compute them: the
++// location times the bytes of a location divided by the bytes of an address
++// unit, or the location itself when a location is narrower than an address
++// unit. The official code is kept unless
++// KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET_SVH
++`define KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET
++`define KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET
++`define KIRIMA_UVM_MEM_LOCATION_OFFSET(OFFSET, MAP) \
++  + ((get_n_bytes() >= (MAP).get_addr_unit_bytes()) ? \
++     (OFFSET) * get_n_bytes() / (MAP).get_addr_unit_bytes() : (OFFSET))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_MEM_LOCATION_OFFSET(OFFSET, MAP)
++`endif
++
++`endif
+diff --git a/src/reg/uvm_mem.svh b/src/reg/uvm_mem.svh
+index deee434..7bea18a 100644
+--- a/src/reg/uvm_mem.svh
++++ b/src/reg/uvm_mem.svh
+@@ -36,11 +36,11 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_decls.svh"
+-
++// Modified by Kirima UVM in 2026: MEM-LOCATION-OFFSET, see src/kirima/fix_mem_location_offset.svh.
+ //------------------------------------------------------------------------------
+ // CLASS -- NODOCS -- uvm_mem
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_mem_location_offset.svh"
+ // Memory abstraction base class
+ //
+ // A memory is a collection of contiguous locations.
+@@ -902,7 +902,7 @@ function uvm_reg_addr_t uvm_mem::get_offset(uvm_reg_addr_t offset = 0,
+      return -1;
+    end
+
+-   return map_info.offset;
++   return map_info.offset `KIRIMA_UVM_MEM_LOCATION_OFFSET(offset, map);
+
+ endfunction: get_offset
+

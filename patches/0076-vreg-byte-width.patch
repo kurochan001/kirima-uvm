@@ -1,0 +1,94 @@
+Make uvm_vreg::get_n_bytes round the width up to whole memory locations.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_VREG_N_BYTES, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0071, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.9.1.2.9
+Tests: the tests of the RAL group L060
+Impact: In the fix mode, uvm_vreg::get_n_bytes of a virtual register
+implemented in a memory rounds the bytes of its declared bits up to a
+multiple of the bytes of a memory location. A virtual register that is not
+implemented yet returns the bytes of its declared bits, as before. The
+number of memory locations and the minimum increment that the library
+computes from get_n_bytes do not change. Without the macro the official
+code is compiled and the output is unchanged.
+Lines: uvm_vreg.svh keeps its line count. The change notice and the include
+go on blank lines; the rounding wraps the return of get_n_bytes in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_vreg_n_bytes.svh b/src/kirima/fix_vreg_n_bytes.svh
+new file mode 100644
+index 0000000..676abb7
+--- /dev/null
++++ b/src/kirima/fix_vreg_n_bytes.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// VREG-N-BYTES: the width of a virtual register in bytes.
++//
++// IEEE 1800.2-2020 18.9.1.2.9 says that the width of a virtual register is
++// always a multiple of the width of the memory locations that implement it,
++// so two one-byte fields in a memory with four-byte locations make a
++// virtual register four bytes wide. The official uvm_vreg::get_n_bytes
++// returns the bytes of the declared bits only.
++//
++// In the fix mode, get_n_bytes rounds the bytes of the declared bits up to
++// a multiple of the bytes of a memory location once the virtual register is
++// implemented in a memory. Before that it returns the bytes of the declared
++// bits, as before. The number of memory locations and the minimum increment,
++// which the library computes from get_n_bytes, are unchanged. The official
++// code is kept unless KIRIMA_UVM_FIX_VREG_N_BYTES or KIRIMA_UVM_FIX_ALL is
++// set.
++
++`ifndef KIRIMA_UVM_FIX_VREG_N_BYTES_SVH
++`define KIRIMA_UVM_FIX_VREG_N_BYTES_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_VREG_N_BYTES
++`define KIRIMA_UVM_FIX_VREG_N_BYTES
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_VREG_N_BYTES
++`define KIRIMA_UVM_VREG_N_BYTES(BYTES) \
++  ((this.mem == null) ? (BYTES) : \
++   (((BYTES) - 1) / this.mem.get_n_bytes() + 1) * this.mem.get_n_bytes())
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_VREG_N_BYTES(BYTES) BYTES
++`endif
++
++`endif
+diff --git a/src/reg/uvm_vreg.svh b/src/reg/uvm_vreg.svh
+index f9fdfdd..744c60d 100644
+--- a/src/reg/uvm_vreg.svh
++++ b/src/reg/uvm_vreg.svh
+@@ -48,9 +48,9 @@
+ `include "kirima/fix_rights_unmapped.svh"
+ typedef class uvm_mem_region;
+ typedef class uvm_mem_mam;
+-
++// Modified by Kirima UVM in 2026: VREG-N-BYTES, see src/kirima/fix_vreg_n_bytes.svh.
+ typedef class uvm_vreg_cbs;
+-
++`include "kirima/fix_vreg_n_bytes.svh"
+
+ //------------------------------------------------------------------------------
+ // Class -- NODOCS -- uvm_vreg
+@@ -810,7 +810,7 @@ endfunction: get_size
+
+
+ function int unsigned uvm_vreg::get_n_bytes();
+-   return ((this.n_bits-1) / 8) + 1;
++   return `KIRIMA_UVM_VREG_N_BYTES(((this.n_bits-1) / 8) + 1);
+ endfunction: get_n_bytes
+
+

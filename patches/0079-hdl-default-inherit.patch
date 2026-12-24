@@ -1,0 +1,150 @@
+Make blocks and register files inherit the default design abstraction of
+their nearest ancestor.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0078, which changes uvm_reg_block.svh, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 18.1.6.9 and 18.3.4.6
+Tests: the tests of the RAL groups L046 and L051
+Impact: In the fix mode, the default design abstraction of a block and of
+a register file starts empty instead of "RTL", so get_default_hdl_path
+returns that of the nearest ancestor that has one, as the official getters
+already do for an empty default. uvm_reg_block::get_default_hdl_path
+returns "RTL" when neither the block nor any ancestor has one, and a
+register file without a parent returns "RTL". set_default_hdl_path is
+unchanged. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_reg_block.svh and uvm_reg_file.svh keep their line counts. The
+change notices and the includes go on blank lines; the initial values and
+the two returns are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_hdl_default_inherit.svh b/src/kirima/fix_hdl_default_inherit.svh
+new file mode 100644
+index 0000000..1701cb6
+--- /dev/null
++++ b/src/kirima/fix_hdl_default_inherit.svh
+@@ -0,0 +1,44 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HDL-DEFAULT-INHERIT: the default design abstraction of blocks and
++// register files.
++//
++// IEEE 1800.2-2020 18.1.6.9 says that get_default_hdl_path of a block
++// returns the default design abstraction of the nearest block ancestor when
++// none was specified for the block, and "RTL" when none was specified at all.
++// 18.3.4.6 says the same of a register file and its nearest register file or
++// block ancestor. The official getters already ask the parent when the
++// default is empty, but the official default starts as "RTL", so a block or
++// a register file never inherits the default of its ancestors.
++//
++// In the fix mode, the default of a block and of a register file starts
++// empty, so the getters inherit it, and the getter returns "RTL" when
++// neither the block nor any ancestor has one. A register file without a
++// parent also returns "RTL". set_default_hdl_path is unchanged. The
++// official code is kept unless KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT_SVH
++`define KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT
++`define KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT
++`define KIRIMA_UVM_HDL_DEFAULT_INIT ""
++`define KIRIMA_UVM_HDL_DEFAULT_RESULT(KIND) (((KIND) == "") ? "RTL" : (KIND))
++`define KIRIMA_UVM_HDL_DEFAULT_PARENT(PARENT) \
++  (((PARENT) == null) ? "RTL" : (PARENT).get_default_hdl_path())
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HDL_DEFAULT_INIT "RTL"
++`define KIRIMA_UVM_HDL_DEFAULT_RESULT(KIND) KIND
++`define KIRIMA_UVM_HDL_DEFAULT_PARENT(PARENT) PARENT.get_default_hdl_path()
++`endif
++
++`endif
+diff --git a/src/reg/uvm_reg_block.svh b/src/reg/uvm_reg_block.svh
+index 1819259..e5eb946 100644
+--- a/src/reg/uvm_reg_block.svh
++++ b/src/reg/uvm_reg_block.svh
+@@ -40,9 +40,9 @@
+ // @uvm-ieee 1800.2-2020 auto 18.1.1
+ class uvm_reg_block extends uvm_object;
+    `include "kirima/fix_block_map_by_name.svh"
+-
++// Modified by Kirima UVM in 2026: HDL-DEFAULT-INHERIT, see src/kirima/fix_hdl_default_inherit.svh.
+    `uvm_object_utils(uvm_reg_block)
+-
++   `include "kirima/fix_hdl_default_inherit.svh"
+
+    local uvm_reg_block  parent;
+
+@@ -66,7 +66,7 @@ class uvm_reg_block extends uvm_object;
+    // @uvm-compat made public for compatibility with 1.2
+    uvm_door_e default_path = UVM_DEFAULT_DOOR;
+
+-   local string         default_hdl_path = "RTL";
++   local string         default_hdl_path = `KIRIMA_UVM_HDL_DEFAULT_INIT;
+    local uvm_reg_backdoor backdoor;
+    local uvm_object_string_pool #(uvm_queue #(string)) hdl_paths_pool;
+    local string         root_hdl_paths[string];
+@@ -2567,7 +2567,7 @@ function string uvm_reg_block::get_default_hdl_path();
+     return parent.get_default_hdl_path();
+   end
+
+-  return default_hdl_path;
++  return `KIRIMA_UVM_HDL_DEFAULT_RESULT(default_hdl_path);
+ endfunction
+
+
+diff --git a/src/reg/uvm_reg_file.svh b/src/reg/uvm_reg_file.svh
+index 31427e4..a1204f9 100644
+--- a/src/reg/uvm_reg_file.svh
++++ b/src/reg/uvm_reg_file.svh
+@@ -24,7 +24,7 @@
+ //    permissions and limitations under the License.
+ // -------------------------------------------------------------
+ //
+-
++// Modified by Kirima UVM in 2026: HDL-DEFAULT-INHERIT, see src/kirima/fix_hdl_default_inherit.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -33,14 +33,14 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_hdl_default_inherit.svh"
+
+ // @uvm-ieee 1800.2-2020 auto 18.3.1
+ class uvm_reg_file extends uvm_object;
+
+    local uvm_reg_block     parent;
+    local uvm_reg_file   m_rf;
+-   local string            default_hdl_path = "RTL";
++   local string            default_hdl_path = `KIRIMA_UVM_HDL_DEFAULT_INIT;
+    local uvm_object_string_pool #(uvm_queue #(string)) hdl_paths_pool;
+
+
+@@ -365,7 +365,7 @@ function string uvm_reg_file::get_default_hdl_path();
+
+       else
+       begin
+-        return parent.get_default_hdl_path();
++        return `KIRIMA_UVM_HDL_DEFAULT_PARENT(parent);
+       end
+
+     end
