@@ -1,0 +1,89 @@
+Give uvm_time the default name the standard gives.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_TIME_NAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh, and 0012, which
+changes the same file
+Clauses: IEEE 1800.2-2020 5.6.2.1, 12.3.9
+Tests: the tests of the CORE groups L069 and L086
+Impact: In the fix mode the default name of uvm_time::new is "uvm_time"
+instead of "uvm_tlm_time". The name appears in get_name and in the error
+messages of incr and decr. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_tlm_time.svh keeps its line count. The change notice and the
+include go on blank lines; the default value is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_time_name.svh b/src/kirima/fix_time_name.svh
+new file mode 100644
+index 0000000..f835729
+--- /dev/null
++++ b/src/kirima/fix_time_name.svh
+@@ -0,0 +1,31 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// TIME-NAME: the default name of uvm_time.
++//
++// IEEE 1800.2-2020 5.6.2.1 gives "uvm_time" as the default value of the name
++// argument of uvm_time::new. The official constructor uses "uvm_tlm_time",
++// the name of the typedef in 12.3.9.
++//
++// In the fix mode the default name is "uvm_time". The name is used only by
++// get_name and the error messages of incr and decr. The official code is
++// kept unless KIRIMA_UVM_FIX_TIME_NAME or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_TIME_NAME_SVH
++`define KIRIMA_UVM_FIX_TIME_NAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_TIME_NAME
++`define KIRIMA_UVM_FIX_TIME_NAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_TIME_NAME
++`define KIRIMA_UVM_TIME_NAME "uvm_time"
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_TIME_NAME "uvm_tlm_time"
++`endif
++
++`endif
+diff --git a/src/tlm2/uvm_tlm_time.svh b/src/tlm2/uvm_tlm_time.svh
+index 3043d02..38ac2c8 100644
+--- a/src/tlm2/uvm_tlm_time.svh
++++ b/src/tlm2/uvm_tlm_time.svh
+@@ -31,7 +31,7 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_decls.svh"
+-
++// Modified by Kirima UVM in 2026: TIME-NAME, see src/kirima/fix_time_name.svh.
+ // CLASS -- NODOCS -- uvm_tlm_time
+ // Canonical time type that can be used in different timescales
+ //
+@@ -42,7 +42,7 @@
+ // For a detailed explanation of the purpose for this class,
+ // see <Why is this necessary>.
+ //
+-
++`include "kirima/fix_time_name.svh"
+ // @uvm-ieee 1800.2-2020 auto 5.6.1
+ class uvm_time extends uvm_void;
+
+@@ -75,7 +75,7 @@ class uvm_time extends uvm_void;
+    // as specified by <set_time_resolution()>,
+    // is used.
+    // @uvm-ieee 1800.2-2020 auto 5.6.2.1
+-   function new(string name = "uvm_tlm_time", real res = 0);
++   function new(string name = `KIRIMA_UVM_TIME_NAME, real res = 0);
+       m_name = name;
+       m_res = (res == 0) ? m_resolution : res;
+       reset();

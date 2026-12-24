@@ -249,7 +249,11 @@ wait for decisions. In the CORE task, [0029](../checks/queue-empty.md) to
 [0033](../checks/heartbeat.md) fixed 13 cases: popping an empty queue, the
 state checks of field operations, resetting the pair settings of report
 handlers, the list of objectors after a drop, and restarting heartbeats and
-the components they count.
+the components they count. [0034](../checks/time-name.md) to
+[0038](../checks/stream-warn.md) fixed 14 more: the default name of
+`uvm_time`, the default verbosity of the package report functions, the active
+state of transactions, factory lookups by name, and warnings from
+uninitialized streams.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

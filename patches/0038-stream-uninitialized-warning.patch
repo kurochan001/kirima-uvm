@@ -1,0 +1,112 @@
+Warn on each query of a transaction stream that is not initialized, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_STREAM_WARN, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 7.2.3.1, 7.2.3.2, 7.2.3.3
+Tests: the test of the CORE group L074
+Impact: In the fix mode uvm_tr_stream::get_db, get_scope and
+get_stream_type_name report UVM/REC_STR/NO_CFG as a warning on each call
+while the stream is not initialized. The official methods warn only once
+after free, and never for a stream that was never opened. Without the
+macro the official code is compiled and the output is unchanged.
+Lines: uvm_tr_stream.svh keeps its line count. The change notice and the
+include go on blank lines; the three conditions are macros in place, and
+the lines with the warning macros are unchanged.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_tr_stream.svh b/src/base/uvm_tr_stream.svh
+index 3bd7f2f..ba02ea1 100644
+--- a/src/base/uvm_tr_stream.svh
++++ b/src/base/uvm_tr_stream.svh
+@@ -21,7 +21,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: STREAM-WARN, see src/kirima/fix_stream_warn.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_stream_warn.svh"
+
+ //------------------------------------------------------------------------------
+ // File -- NODOCS -- Transaction Recording Streams
+@@ -99,7 +99,7 @@ virtual class uvm_tr_stream extends uvm_object;
+       m_uvm_tr_stream_cfg m_cfg;
+       if (!m_cfg_dap.try_get(m_cfg)) 
+         begin
+-          if (m_warn_null_cfg == 1) 
++          if (`KIRIMA_UVM_STREAM_NO_CFG_WARN) 
+           begin
+             `uvm_warning("UVM/REC_STR/NO_CFG",
+             $sformatf("attempt to retrieve DB from '%s' before it was set!",
+@@ -117,7 +117,7 @@ virtual class uvm_tr_stream extends uvm_object;
+       m_uvm_tr_stream_cfg m_cfg;
+       if (!m_cfg_dap.try_get(m_cfg)) 
+         begin
+-          if (m_warn_null_cfg == 1) 
++          if (`KIRIMA_UVM_STREAM_NO_CFG_WARN) 
+           begin
+             `uvm_warning("UVM/REC_STR/NO_CFG",
+             $sformatf("attempt to retrieve scope from '%s' before it was set!",
+@@ -135,7 +135,7 @@ virtual class uvm_tr_stream extends uvm_object;
+       m_uvm_tr_stream_cfg m_cfg;
+       if (!m_cfg_dap.try_get(m_cfg)) 
+         begin
+-          if (m_warn_null_cfg == 1) 
++          if (`KIRIMA_UVM_STREAM_NO_CFG_WARN) 
+           begin
+             `uvm_warning("UVM/REC_STR/NO_CFG",
+             $sformatf("attempt to retrieve STREAM_TYPE_NAME from '%s' before it was set!",
+diff --git a/src/kirima/fix_stream_warn.svh b/src/kirima/fix_stream_warn.svh
+new file mode 100644
+index 0000000..27bc499
+--- /dev/null
++++ b/src/kirima/fix_stream_warn.svh
+@@ -0,0 +1,34 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// STREAM-WARN: the warning for a stream that is not initialized.
++//
++// IEEE 1800.2-2020 7.2.3.1 to 7.2.3.3 say that get_db, get_scope and
++// get_stream_type_name issue a warning when they are called before do_open
++// initializes the stream. The official methods warn only while a flag is set.
++// The flag starts at 0, is set only by free and is cleared after one warning,
++// so a stream that was never opened gives no warning and a freed stream
++// gives one.
++//
++// In the fix mode each of these calls warns while the stream is not
++// initialized. The official code is kept unless KIRIMA_UVM_FIX_STREAM_WARN or
++// KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_STREAM_WARN_SVH
++`define KIRIMA_UVM_FIX_STREAM_WARN_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_STREAM_WARN
++`define KIRIMA_UVM_FIX_STREAM_WARN
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_STREAM_WARN
++`define KIRIMA_UVM_STREAM_NO_CFG_WARN 1'b1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_STREAM_NO_CFG_WARN m_warn_null_cfg == 1
++`endif
++
++`endif

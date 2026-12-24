@@ -69,8 +69,18 @@
 
 [0033](0033-heartbeat-restart-tracked.patch) は 0001 の後に適用します。動いているハートビートを null のイベントで再開できるようにし、ハートビートが追跡するコンポーネントだけを数えます。[検査手順と結果](../checks/heartbeat.ja.md)
 
-0001 から 0033 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE`、`KIRIMA_UVM_FIX_RECORD_INT`、`KIRIMA_UVM_FIX_SHALLOW`、`KIRIMA_UVM_FIX_LINK_FREED`、`KIRIMA_UVM_FIX_QUEUE_EMPTY`、`KIRIMA_UVM_FIX_FIELD_OP`、`KIRIMA_UVM_FIX_REPORT_RESET`、`KIRIMA_UVM_FIX_OBJECTORS`、`KIRIMA_UVM_FIX_HEARTBEAT` のいずれかを定義します。
+[0034](0034-time-default-name.patch) は、同じファイルを変える 0012 の後に適用します。`uvm_time` の既定の名前を `uvm_time` にします。[検査手順と結果](../checks/time-name.ja.md)
+
+[0035](0035-global-report-verbosity.patch) は 0001 の後に適用します。パッケージの関数 `uvm_report` と `uvm_report_warning` の既定の冗長度を規格どおりにします。[検査手順と結果](../checks/report-verbosity.ja.md)
+
+[0036](0036-transaction-active-state.patch) は、同じファイルを変える 0016 の後に適用します。トランザクションを `begin_tr` から `end_tr` までの間だけアクティブとし、トランザクションが受理または開始されている間に記録を切り替えるとエラーを出します。[検査手順と結果](../checks/tr-state.ja.md)
+
+[0037](0037-factory-name-lookup.patch) は 0001 の後に適用します。ファクトリーの生成メソッドで不明な型の名前にエラーを出し、オーバーライドがないとき `find_override_by_name` が要求された型を返すようにします。[検査手順と結果](../checks/factory-name.ja.md)
+
+[0038](0038-stream-uninitialized-warning.patch) は 0001 の後に適用します。初期化されていないトランザクションストリームへの問い合わせのたびに警告を出します。[検査手順と結果](../checks/stream-warn.ja.md)
+
+0001 から 0038 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE`、`KIRIMA_UVM_FIX_RECORD_INT`、`KIRIMA_UVM_FIX_SHALLOW`、`KIRIMA_UVM_FIX_LINK_FREED`、`KIRIMA_UVM_FIX_QUEUE_EMPTY`、`KIRIMA_UVM_FIX_FIELD_OP`、`KIRIMA_UVM_FIX_REPORT_RESET`、`KIRIMA_UVM_FIX_OBJECTORS`、`KIRIMA_UVM_FIX_HEARTBEAT`、`KIRIMA_UVM_FIX_TIME_NAME`、`KIRIMA_UVM_FIX_REPORT_VERBOSITY`、`KIRIMA_UVM_FIX_TR_STATE`、`KIRIMA_UVM_FIX_FACTORY_NAME`、`KIRIMA_UVM_FIX_STREAM_WARN` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh
