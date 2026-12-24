@@ -43,7 +43,17 @@ Apply [0019](0019-printer-radix-enabled.patch) after 0018, which changes the sam
 
 Apply [0020](0020-copier-default-name.patch) after 0001 to leave a `uvm_copier` constructed without a name unnamed. [Checks and results](../checks/copier-name.md)
 
-0001 to 0020 are fix patches. Without a macro they compile the official
+Apply [0021](0021-callback-delete-null-queue.patch) after 0001 to warn instead of stopping when a callback is deleted from an object that never had callbacks. [Checks and results](../checks/cb-delete.md)
+
+Apply [0022](0022-comparer-zero-message-limit.patch) after 0001 to print no miscompare message when the comparer's message limit is 0. [Checks and results](../checks/show-max.md)
+
+Apply [0023](0023-printer-depth-above-maximum.patch) after 0019, which changes the same file, to print an object as a reference when the depth of active objects is already above the printer's maximum. [Checks and results](../checks/max-depth.md)
+
+Apply [0024](0024-field-pack-enables-unpack.patch) after 0001 to unpack a field whose macro flags include `UVM_PACK`. [Checks and results](../checks/pack-pair.md)
+
+Apply [0025](0025-packer-field-size-limit.patch) after 0001 to report an error when `pack_field` or `pack_field_int` is given a size above its limit. [Checks and results](../checks/pack-size.md)
+
+0001 to 0025 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -52,7 +62,10 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_DECLS`, `KIRIMA_UVM_FIX_ABSTRACT`, `KIRIMA_UVM_FIX_UNPACK_ENUM`,
 `KIRIMA_UVM_FIX_SQR_IF_DEFAULT`, `KIRIMA_UVM_FIX_TYPE_ID`,
 `KIRIMA_UVM_FIX_PREDICTOR_NAME`, `KIRIMA_UVM_FIX_ROOT_NAME`,
-`KIRIMA_UVM_FIX_RADIX_ENABLED` and `KIRIMA_UVM_FIX_COPIER_NAME`. Pass `+define+` on
+`KIRIMA_UVM_FIX_RADIX_ENABLED`, `KIRIMA_UVM_FIX_COPIER_NAME`,
+`KIRIMA_UVM_FIX_CB_DELETE`, `KIRIMA_UVM_FIX_SHOW_MAX`,
+`KIRIMA_UVM_FIX_MAX_DEPTH`, `KIRIMA_UVM_FIX_PACK_PAIR` and
+`KIRIMA_UVM_FIX_PACK_SIZE`. Pass `+define+` on
 the command line, or let [`prepare_build.py`](../tools/prepare_build.py) write
 the definitions into `src/kirima/mode.svh` for the suite's runners:
 

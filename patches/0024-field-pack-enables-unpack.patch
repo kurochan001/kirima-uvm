@@ -1,0 +1,94 @@
+Unpack a field whose macro flags include UVM_PACK, as the standard pairs
+packing and unpacking.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PACK_PAIR, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 B.2.2, F.2.1.9
+Tests: the test of the RECORD group L144
+Impact: In the fix mode the unpack operation of every field macro also runs
+when the flags include UVM_PACK, so a field with UVM_PACK alone is unpacked
+as it is packed. UVM_NOPACK still disables both. Flags that include both
+UVM_PACK and UVM_UNPACK, such as UVM_DEFAULT and UVM_ALL_ON, are unchanged.
+Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_object_defines.svh keeps its line count. The change notice and
+the include go on blank lines; the flag test is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_pack_pair.svh b/src/kirima/fix_pack_pair.svh
+new file mode 100644
+index 0000000..0b33cc1
+--- /dev/null
++++ b/src/kirima/fix_pack_pair.svh
+@@ -0,0 +1,34 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PACK-PAIR: UVM_PACK enables unpacking.
++//
++// IEEE 1800.2-2020 B.2.2 says that the field macros pair packing and
++// unpacking: UVM_PACK enables both, and UVM_NOPACK disables both. The
++// official macros unpack a field only when its flags include UVM_UNPACK, so a
++// field with UVM_PACK alone is packed but not unpacked, and unpack reads the
++// stream out of step.
++//
++// In the fix mode the unpack operation of a field macro also runs when the
++// flags include UVM_PACK. UVM_NOPACK still disables both. Flags such as
++// UVM_DEFAULT and UVM_ALL_ON, which include both, are unchanged. The official
++// code is kept unless KIRIMA_UVM_FIX_PACK_PAIR or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PACK_PAIR_SVH
++`define KIRIMA_UVM_FIX_PACK_PAIR_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PACK_PAIR
++`define KIRIMA_UVM_FIX_PACK_PAIR
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PACK_PAIR
++`define KIRIMA_UVM_FIELD_OP_FLAGS(OP) (UVM_``OP | ((UVM_``OP == UVM_UNPACK) ? UVM_PACK : 0))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FIELD_OP_FLAGS(OP) UVM_``OP
++`endif
++
++`endif
+diff --git a/src/macros/uvm_object_defines.svh b/src/macros/uvm_object_defines.svh
+index 947ca80..f9d0980 100644
+--- a/src/macros/uvm_object_defines.svh
++++ b/src/macros/uvm_object_defines.svh
+@@ -26,7 +26,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PACK-PAIR, see src/kirima/fix_pack_pair.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -39,7 +39,7 @@
+
+ `ifndef UVM_OBJECT_DEFINES_SVH
+ `define UVM_OBJECT_DEFINES_SVH
+-
++`include "kirima/fix_pack_pair.svh"
+ `ifdef UVM_EMPTY_MACROS
+
+ `define uvm_field_utils_begin(T)
+@@ -826,7 +826,7 @@ endfunction : __m_uvm_execute_field_op
+ `define m_uvm_field_op_begin(OP, FLAG) \
+ UVM_``OP: \
+   if ( \
+-     `ifndef UVM_LEGACY_FIELD_MACRO_SEMANTICS (((FLAG)&UVM_``OP)) && `endif \
++     `ifndef UVM_LEGACY_FIELD_MACRO_SEMANTICS (((FLAG)&`KIRIMA_UVM_FIELD_OP_FLAGS(OP))) && `endif \
+      (!((FLAG)&UVM_NO``OP)) \
+   ) begin
+

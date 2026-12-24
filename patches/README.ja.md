@@ -43,8 +43,18 @@
 
 [0020](0020-copier-default-name.patch) は 0001 の後に適用します。名前なしで作った `uvm_copier` を名前のないままにします。[検査手順と結果](../checks/copier-name.ja.md)
 
-0001 から 0020 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME` のいずれかを定義します。
+[0021](0021-callback-delete-null-queue.patch) は 0001 の後に適用します。コールバックを持ったことのないオブジェクトからコールバックを削除したとき、止まらずに警告を出します。[検査手順と結果](../checks/cb-delete.ja.md)
+
+[0022](0022-comparer-zero-message-limit.patch) は 0001 の後に適用します。比較器のメッセージの上限が0のとき、不一致のメッセージを出しません。[検査手順と結果](../checks/show-max.ja.md)
+
+[0023](0023-printer-depth-above-maximum.patch) は、同じファイルを変える 0019 の後に適用します。有効なオブジェクトの深さがすでにプリンターの最大を超えているとき、オブジェクトを参照として印刷します。[検査手順と結果](../checks/max-depth.ja.md)
+
+[0024](0024-field-pack-enables-unpack.patch) は 0001 の後に適用します。マクロのフラグに `UVM_PACK` があるフィールドをアンパックします。[検査手順と結果](../checks/pack-pair.ja.md)
+
+[0025](0025-packer-field-size-limit.patch) は 0001 の後に適用します。`pack_field` と `pack_field_int` に上限を超える大きさを渡すとエラーを出します。[検査手順と結果](../checks/pack-size.ja.md)
+
+0001 から 0025 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE` のいずれかを定義します。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh

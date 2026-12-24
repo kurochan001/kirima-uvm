@@ -1,0 +1,113 @@
+Print no miscompare message when the comparer's message limit is 0, as the
+standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SHOW_MAX, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.3.3.7, 16.3.5.1
+Tests: the test of the RECORD group L098
+Impact: In the fix mode a uvm_comparer with set_show_max(0) prints no
+miscompare message during a comparison, and its summary reports how many
+miscompares were shown. The official comparer treats 0 as no limit. Results,
+get_miscompares and limits above 0 are unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_comparer.svh keeps its line count. The change notice and the
+include go on blank lines; each test of the limit is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_comparer.svh b/src/base/uvm_comparer.svh
+index 356d69a..11160f4 100644
+--- a/src/base/uvm_comparer.svh
++++ b/src/base/uvm_comparer.svh
+@@ -23,7 +23,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SHOW-MAX, see src/kirima/fix_show_max.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_show_max.svh"
+
+ //------------------------------------------------------------------------------
+ //
+@@ -505,7 +505,7 @@ class uvm_comparer extends uvm_policy;
+       // If there are stored results
+       if(get_result()) begin
+         // If there's a display limit that we've hit
+-        if (get_show_max() && (get_show_max() < get_result())) begin 
++        if (`KIRIMA_UVM_COMPARER_SHOW_LIMITED && (get_show_max() < get_result())) begin 
+           
+           $swrite(msg, "%0d Miscompare(s) (%0d shown) for object ",
+                   result, show_max);
+@@ -569,7 +569,7 @@ class uvm_comparer extends uvm_policy;
+      
+     string tmp = m_current_context(msg);
+     result++;
+-    if((get_show_max() == 0) ||
++    if(`KIRIMA_UVM_COMPARER_SHOW_ALL ||
+        (get_result() <= get_show_max())) begin
+       msg = {"Miscompare for ", tmp};
+       uvm_pkg::uvm_report(sev, "MISCMP", msg, get_verbosity(), `uvm_file, `uvm_line);
+@@ -591,7 +591,7 @@ class uvm_comparer extends uvm_policy;
+                            (rhs != null ? rhs.get_inst_id() : 0));
+     result++;
+     
+-    if((get_show_max() == 0) ||
++    if(`KIRIMA_UVM_COMPARER_SHOW_ALL ||
+        (get_result() <= get_show_max())) begin
+       uvm_pkg::uvm_report(sev, 
+                            "MISCMP", 
+diff --git a/src/kirima/fix_show_max.svh b/src/kirima/fix_show_max.svh
+new file mode 100644
+index 0000000..e5b0450
+--- /dev/null
++++ b/src/kirima/fix_show_max.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SHOW-MAX: a miscompare message limit of zero.
++//
++// IEEE 1800.2-2020 16.3.5.1 makes show_max the maximum number of miscompare
++// messages of a comparison, and 16.3.3.7 says that print_msg prints a message
++// only when the message count is less than the limit. A limit of 0 therefore
++// prints no message. The official comparer treats 0 as no limit and prints every
++// message.
++//
++// In the fix mode a limit of 0 prints no miscompare message, and the summary
++// at the end of the comparison reports how many were shown, as for any other
++// limit. Limits above 0 are unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_SHOW_MAX or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_SHOW_MAX_SVH
++`define KIRIMA_UVM_FIX_SHOW_MAX_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SHOW_MAX
++`define KIRIMA_UVM_FIX_SHOW_MAX
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SHOW_MAX
++`define KIRIMA_UVM_COMPARER_SHOW_ALL 0
++`define KIRIMA_UVM_COMPARER_SHOW_LIMITED 1
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_COMPARER_SHOW_ALL (get_show_max() == 0)
++`define KIRIMA_UVM_COMPARER_SHOW_LIMITED get_show_max()
++`endif
++
++`endif

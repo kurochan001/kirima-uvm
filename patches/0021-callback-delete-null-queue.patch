@@ -1,0 +1,94 @@
+Warn instead of stopping the simulation when a callback is deleted from an
+object that never had callbacks, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_CB_DELETE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 10.7.2.3.3, B.4.1
+Tests: the test of the RECORD group L143
+Impact: In the fix mode uvm_callbacks::delete(obj, cb) for an object that
+no callback was ever added to issues the CBUNREG warning that the callback
+is not registered to the object, instead of stopping with a null handle
+access. Other calls are unchanged. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_callback.svh keeps its line count. The change notice and the
+include go on blank lines; the search is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_callback.svh b/src/base/uvm_callback.svh
+index d753600..b373f10 100644
+--- a/src/base/uvm_callback.svh
++++ b/src/base/uvm_callback.svh
+@@ -23,7 +23,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: CB-DELETE, see src/kirima/fix_cb_delete.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -32,7 +32,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_cb_delete.svh"
+
+ `include "uvm_macros.svh"
+
+@@ -899,7 +899,7 @@ class uvm_callbacks #(type T=uvm_object, type CB=uvm_callback)
+       `uvm_cb_trace_noobj(cb,$sformatf("Delete callback %0s from object %0s ",
+       cb.get_name(), obj.get_full_name()))
+       q = m_base_inst.m_pool.get(b_obj);
+-      pos = m_cb_find(q,cb);
++      pos = `KIRIMA_UVM_CB_DELETE_FIND(q,cb);
+       if(pos != -1) begin
+         q.delete(pos);
+         found = 1;
+diff --git a/src/kirima/fix_cb_delete.svh b/src/kirima/fix_cb_delete.svh
+new file mode 100644
+index 0000000..5b83205
+--- /dev/null
++++ b/src/kirima/fix_cb_delete.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// CB-DELETE: deleting a callback from an object without callbacks.
++//
++// IEEE 1800.2-2020 10.7.2.3.3 says that uvm_callbacks::delete issues a
++// warning when the callback is not in the queue of the object, and B.4.1 that
++// using a callback type with an object type it is not registered with issues
++// a warning. The official method looks the object up in its pool and searches
++// the queue it gets; when no callback was ever added to the object, the queue
++// is null and the search stops the simulation with a null handle access.
++//
++// In the fix mode the search of a null queue finds nothing, so the method
++// issues its warning that the callback is not registered to the object. The
++// official code is kept unless KIRIMA_UVM_FIX_CB_DELETE or KIRIMA_UVM_FIX_ALL
++// is set.
++
++`ifndef KIRIMA_UVM_FIX_CB_DELETE_SVH
++`define KIRIMA_UVM_FIX_CB_DELETE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_CB_DELETE
++`define KIRIMA_UVM_FIX_CB_DELETE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_CB_DELETE
++`define KIRIMA_UVM_CB_DELETE_FIND(Q,CB) (((Q) == null) ? -1 : m_cb_find(Q,CB))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_CB_DELETE_FIND(Q,CB) m_cb_find(Q,CB)
++`endif
++
++`endif

@@ -1,0 +1,111 @@
+Report an error when pack_field or pack_field_int is given a size above its
+limit, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PACK_SIZE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.5.4.8, 16.5.4.9
+Tests: the tests of the RECORD groups L044 and L101
+Impact: In the fix mode uvm_packer::pack_field with a size above
+`UVM_MAX_STREAMBITS, and pack_field_int with a size above 64, report the
+error UVM/BASE/PACKER/BAD_SIZE without a file and line and pack nothing, as
+pack_bits does for a bad size. The official methods pack the bits without a
+message. Sizes within the limits are unchanged. Without the macro the official code is
+compiled and the output is unchanged.
+Lines: uvm_packer.svh keeps its line count. The change notice and the
+include go on blank lines; each check is a macro at the start of the loop
+line of its method.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_packer.svh b/src/base/uvm_packer.svh
+index db5e28d..4646e1f 100644
+--- a/src/base/uvm_packer.svh
++++ b/src/base/uvm_packer.svh
+@@ -25,7 +25,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: PACK-SIZE, see src/kirima/fix_pack_size.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -34,7 +34,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_pack_size.svh"
+
+
+ //------------------------------------------------------------------------------
+@@ -601,7 +601,7 @@ endfunction
+ // ----------
+
+ function void uvm_packer::pack_field(uvm_bitstream_t value, int size);
+-  for (int i=0; i<size; i++) begin
++  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field", size, `UVM_MAX_STREAMBITS) for (int i=0; i<size; i++) begin
+       
+     m_bits[m_pack_iter+i] = value[i];
+   end
+@@ -614,7 +614,7 @@ endfunction
+ // --------------
+
+ function void uvm_packer::pack_field_int(uvm_integral_t value, int size);
+-  for (int i=0; i<size; i++) begin
++  `KIRIMA_UVM_PACKER_SIZE_CHECK("pack_field_int", size, 64) for (int i=0; i<size; i++) begin
+       
+     m_bits[m_pack_iter+i] = value[i];
+   end
+diff --git a/src/kirima/fix_pack_size.svh b/src/kirima/fix_pack_size.svh
+new file mode 100644
+index 0000000..c92cbcc
+--- /dev/null
++++ b/src/kirima/fix_pack_size.svh
+@@ -0,0 +1,41 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PACK-SIZE: the size limits of pack_field and pack_field_int.
++//
++// IEEE 1800.2-2020 16.5.4.8 and 16.5.4.9 say that uvm_packer::pack_field
++// generates an error message when the size is larger than
++// `UVM_MAX_STREAMBITS, and pack_field_int when it is larger than 64. The
++// official methods pack the bits without a message, taking zeros for the bits
++// beyond the value.
++//
++// In the fix mode the two methods report the error UVM/BASE/PACKER/BAD_SIZE,
++// the ID that pack_bits uses for a bad size, and pack nothing, as pack_bits
++// does. The message names no file and line, so that every message of the
++// library keeps its line. Sizes within the limits are unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_PACK_SIZE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PACK_SIZE_SVH
++`define KIRIMA_UVM_FIX_PACK_SIZE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PACK_SIZE
++`define KIRIMA_UVM_FIX_PACK_SIZE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PACK_SIZE
++`define KIRIMA_UVM_PACKER_SIZE_CHECK(METHOD,SIZE,MAX) \
++  if ((SIZE) > (MAX)) begin \
++    uvm_report_error("UVM/BASE/PACKER/BAD_SIZE", \
++      $sformatf("%s called with size '%0d', which exceeds the maximum of '%0d'", \
++                METHOD, SIZE, MAX), UVM_NONE); \
++    return; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PACKER_SIZE_CHECK(METHOD,SIZE,MAX)
++`endif
++
++`endif

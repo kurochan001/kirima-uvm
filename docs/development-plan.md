@@ -238,6 +238,10 @@ clause is read. In the RECORD task, [0018](../checks/root-name.md) to
 [0020](../checks/copier-name.md) fixed three cases: printers name the first
 object by its full name by default, leave out radix strings when the radix
 setting is disabled, and a copier constructed without a name is unnamed.
+[0021](../checks/cb-delete.md) to [0025](../checks/pack-size.md) fixed seven
+more: deleting a callback from an object without callbacks, a comparer
+message limit of 0, printing below the maximum depth, unpacking fields with
+`UVM_PACK`, and the size limits of the packer.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

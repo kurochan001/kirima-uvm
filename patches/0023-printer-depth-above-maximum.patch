@@ -1,0 +1,97 @@
+Print an object as a reference when the depth of active objects is already
+above the printer's maximum depth, as the standard says.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_MAX_DEPTH, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh; 0018 and 0019, whose
+lines uvm_printer.svh keeps
+Clauses: IEEE 1800.2-2020 16.2.5.10, 16.1.3.4
+Tests: the test of the RECORD group L103
+Impact: In the fix mode uvm_printer::print_object prints the object as a
+reference when the maximum depth is not negative and the depth of active
+objects is equal to it or above it. The official method checks only for
+equality, so an object printed while the depth is already above the maximum
+is printed in full. Nested printing is unchanged. Without the macro the
+official code is compiled and the output is unchanged.
+Lines: uvm_printer.svh keeps its line count. The change notice and the
+include go on blank lines; the depth check is a macro in place.
+Upstream: No report linked.
+Remove when the official release passes this test without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index 1bc5969..2145d04 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -41,7 +41,7 @@
+ typedef class m_uvm_printer_knobs;
+ typedef class uvm_printer_element;
+ typedef class uvm_structure_proxy;
+-
++// Modified by Kirima UVM in 2026: MAX-DEPTH, see src/kirima/fix_max_depth.svh.
+ //@uvm-compat provided for compatibility with 1.2
+ typedef struct {
+   int    level;
+@@ -50,7 +50,7 @@ typedef struct {
+   string size;
+   string val;
+ } uvm_printer_row_info;
+-
++`include "kirima/fix_max_depth.svh"
+ // File: uvm_printer
+   
+ // @uvm-ieee 1800.2-2020 auto 16.2.1
+@@ -1278,7 +1278,7 @@ function void uvm_printer::print_object (string name, uvm_object value,
+   if ((value == null) ||
+       (recursion_policy == UVM_REFERENCE) ||
+       (object_printed(value, recursion_policy) == uvm_policy::STARTED) ||
+-      (get_max_depth() == get_active_object_depth())) begin
++      `KIRIMA_UVM_PRINTER_DEPTH_REACHED) begin
+     print_object_header(name,value,scope_separator); // calls push_element
+     pop_element();
+   end
+diff --git a/src/kirima/fix_max_depth.svh b/src/kirima/fix_max_depth.svh
+new file mode 100644
+index 0000000..10843aa
+--- /dev/null
++++ b/src/kirima/fix_max_depth.svh
+@@ -0,0 +1,36 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// MAX-DEPTH: printing an object below the maximum depth.
++//
++// IEEE 1800.2-2020 16.2.5.10 says that a printer prints an object whose scope
++// depth exceeds the maximum depth as if the recursion policy were
++// UVM_REFERENCE. The official print_object prints the object as a reference
++// only when the depth of active objects equals the maximum, so an object
++// printed while the depth is already above the maximum, for example after the
++// caller pushed active objects, is printed in full.
++//
++// In the fix mode print_object prints the object as a reference when the
++// maximum is not negative and the depth is equal to it or above it. Nested
++// printing, where the depth grows by one, reaches the maximum by being equal
++// to it and is unchanged. The official code is kept unless
++// KIRIMA_UVM_FIX_MAX_DEPTH or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_MAX_DEPTH_SVH
++`define KIRIMA_UVM_FIX_MAX_DEPTH_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_MAX_DEPTH
++`define KIRIMA_UVM_FIX_MAX_DEPTH
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_MAX_DEPTH
++`define KIRIMA_UVM_PRINTER_DEPTH_REACHED ((get_max_depth() >= 0) && (get_active_object_depth() >= get_max_depth()))
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PRINTER_DEPTH_REACHED (get_max_depth() == get_active_object_depth())
++`endif
++
++`endif
