@@ -1,0 +1,323 @@
+Restore the settings of policies when the user calls flush.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_FLUSH_SETTINGS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0011, 0019, 0020, 0022, 0023, 0027 and 0043, which change the same
+files, and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.2.10.3, 16.2.11.3, 16.2.12.3, 16.3.4.2, 16.3.6,
+16.4.2.3 and 16.6.3
+Tests: the tests of the RECORD groups L045, L097, L100, L107 and L108
+Impact: In the fix mode, flush called by the user restores the indentation,
+the separators, the threshold, the default radix and the recursion policy
+that the standard ties to flush. The calls of flush in sprint, copy and
+compare keep them. A type check that is switched off with set_check_type
+stays off in compare. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: every file keeps its line count. The change notices, the includes and
+the member go on blank lines; calls of flush and the comments about the LRM
+are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_comparer.svh b/src/base/uvm_comparer.svh
+index 6fc36a3..fa45a2a 100644
+--- a/src/base/uvm_comparer.svh
++++ b/src/base/uvm_comparer.svh
+@@ -51,10 +51,10 @@ class uvm_comparer extends uvm_policy;
+    `KIRIMA_UVM_SHALLOW_POLICY
+    // @uvm-ieee 1800.2-2020 auto 16.3.2.3
+    `uvm_object_utils(uvm_comparer)
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
+   // @uvm-ieee 1800.2-2020 auto 16.3.2.2
+   extern virtual function void flush();
+-
++`include "kirima/fix_flush_settings.svh"
+   // @uvm-ieee 1800.2-2020 auto 16.3.3.5
+   extern virtual function uvm_policy::recursion_state_e object_compared(
+      uvm_object lhs,
+@@ -611,7 +611,7 @@ endclass
+
+ function void uvm_comparer::flush();
+   miscompares = "" ;
+-  check_type = 1 ;
++  `KIRIMA_UVM_FLUSH_SETTINGS_CHECK_TYPE `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_threshold(1))
+   result = 0 ;
+   m_recur_states.delete();
+ endfunction
+diff --git a/src/base/uvm_copier.svh b/src/base/uvm_copier.svh
+index 007aa29..841134c 100644
+--- a/src/base/uvm_copier.svh
++++ b/src/base/uvm_copier.svh
+@@ -45,7 +45,7 @@
+ // Class: uvm_copier
+ // Implementation of the uvm_copier class, as defined in section
+ // 16.6 of 1800.2-2020
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
+ // @uvm-ieee 1800.2-2020 auto 16.6.1
+ class uvm_copier extends uvm_policy;
+    // @uvm-ieee 1800.2-2020 auto 16.6.2.2
+@@ -53,7 +53,7 @@ class uvm_copier extends uvm_policy;
+   // Variable -- NODOCS -- policy
+   //
+   // Determines whether comparison is UVM_DEEP, UVM_REFERENCE, or UVM_SHALLOW.
+-
++`include "kirima/fix_flush_settings.svh"
+     uvm_recursion_policy_enum policy = UVM_DEFAULT_POLICY;
+    `KIRIMA_UVM_SHALLOW_POLICY
+
+@@ -139,7 +139,7 @@ endfunction
+
+
+ function void flush();
+-  m_recur_states.delete();
++  m_recur_states.delete(); `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_recursion_policy(UVM_DEFAULT_POLICY))
+ endfunction
+
+ // @uvm-ieee 1800.2-2020 auto 16.6.3
+diff --git a/src/base/uvm_object.svh b/src/base/uvm_object.svh
+index 3bb1e1e..17d49a4 100644
+--- a/src/base/uvm_object.svh
++++ b/src/base/uvm_object.svh
+@@ -25,7 +25,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //-----------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -36,7 +36,7 @@
+ //----------------------------------------------------------------------
+ // Modified by Kirima UVM in 2026: ACTIVE-POLICY, see src/kirima/fix_active_policy.svh.
+ `include "kirima/fix_active_policy.svh"
+-
++`include "kirima/fix_flush_settings.svh"
+ typedef class uvm_report_object;
+ typedef class uvm_object_wrapper;
+ typedef class uvm_objection;
+@@ -905,7 +905,7 @@ function string uvm_object::sprint(uvm_printer printer=null);
+   end
+
+   if (printer.get_active_object_depth() == 0) begin
+-    printer.flush() ;
++    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(printer)
+     name  = printer.get_root_enabled() ? get_full_name() : get_name();
+   end
+   else begin
+@@ -999,7 +999,7 @@ uvm_copier m_copier;
+   // Copier is available. check depth as and flush it. Sec 5.3.8.1
+     if(m_copier.get_active_object_depth() == 0) begin 
+         
+-      m_copier.flush();
++      `KIRIMA_UVM_FLUSH_SETTINGS_CALL(m_copier)
+     end
+
+
+@@ -1026,7 +1026,7 @@ function bit  uvm_object::compare (uvm_object rhs,
+
+   if (comparer.get_active_object_depth() == 0) begin 
+     
+-    comparer.flush() ;
++    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(comparer)
+   end
+
+   compare = comparer.compare_object(get_name(),this,rhs);
+diff --git a/src/base/uvm_policy.svh b/src/base/uvm_policy.svh
+index 304d85a..dc338ff 100644
+--- a/src/base/uvm_policy.svh
++++ b/src/base/uvm_policy.svh
+@@ -39,8 +39,8 @@ typedef class uvm_root;
+ //------------------------------------------------------------------------------
+ // @uvm-ieee 1800.2-2020 auto 16.1.1
+ virtual class uvm_policy extends uvm_object;
+-
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
++`include "kirima/fix_flush_settings.svh"
+ typedef enum {
+         NEVER,
+         STARTED,
+@@ -63,7 +63,7 @@ local uvm_object m_policy_stack[$];
+ function new (string name="");
+     super.new(name);
+ endfunction
+-
++`KIRIMA_UVM_FLUSH_SETTINGS_MEMBERS
+ // Function -- NODOCS -- flush
+ //
+ // The flush method resets the internal state of the policy, such that it can be reused.
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index fc5b933..a1f8572 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -59,9 +59,9 @@ virtual class uvm_printer extends uvm_policy;
+    `uvm_object_abstract_utils(uvm_printer)
+    `KIRIMA_UVM_SHALLOW_POLICY
+   extern function new(string name="") ;
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
+   bit m_flushed ; // 0 = needs flush, 1 = flushed since last use
+-
++`include "kirima/fix_flush_settings.svh"
+   //config values from set_* accessors are stored in knobs
+
+   //@uvm-compat for compatibility with 1.2
+@@ -847,7 +847,7 @@ endclass
+ function uvm_printer::new(string name="");
+    super.new(name);
+    knobs = new ;
+-   flush();
++   `KIRIMA_UVM_FLUSH_SETTINGS_CALL(this)
+ endfunction
+
+ function void uvm_printer::set_default(uvm_printer printer) ;
+@@ -1691,8 +1691,8 @@ endfunction
+
+ function void uvm_tree_printer::flush() ;
+    super.flush() ;
+-   //set_indent(2) ; // LRM says to include this call
+-   //set_separators("{}"); // LRM says to include this call
++   `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_indent(2)) // LRM says to include this call
++   `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_separators("{}")) // LRM says to include this call
+ endfunction
+
+ // emit
+@@ -1862,7 +1862,7 @@ function void uvm_table_printer::flush() ;
+    m_max_type=4;
+    m_max_size=4;
+    m_max_value=5;
+-   //set_indent(2) ; // LRM says to include this call
++   `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_indent(2)) // LRM says to include this call
+ endfunction
+
+
+@@ -1910,6 +1910,6 @@ endfunction
+
+ function void uvm_line_printer::flush() ;
+    super.flush() ;
+-   //set_indent(0); // LRM says to include this call
+-   //set_separators("{}"); // LRM says to include this call
++   `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_indent(0)) // LRM says to include this call
++   `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_separators("{}")) // LRM says to include this call
+ endfunction
+diff --git a/src/base/uvm_recorder.svh b/src/base/uvm_recorder.svh
+index 84b03ba..c0548da 100644
+--- a/src/base/uvm_recorder.svh
++++ b/src/base/uvm_recorder.svh
+@@ -35,9 +35,9 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_shallow.svh"
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
+ typedef class uvm_report_message;
+-
++`include "kirima/fix_flush_settings.svh"
+ // File -- NODOCS -- UVM Recorders
+ //
+ // The uvm_recorder class serves two purposes:
+@@ -158,7 +158,7 @@ virtual class uvm_recorder extends uvm_policy;
+
+   // @uvm-ieee 1800.2-2020 auto 16.4.4.1
+   virtual function void flush();
+-    policy      = UVM_DEFAULT_POLICY;
++    policy      = UVM_DEFAULT_POLICY; `KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(set_default_radix(UVM_HEX))
+     identifier  = 1;
+     free();
+     m_recur_states.delete();
+diff --git a/src/base/uvm_resource_pool.svh b/src/base/uvm_resource_pool.svh
+index f070c48..86da7a1 100644
+--- a/src/base/uvm_resource_pool.svh
++++ b/src/base/uvm_resource_pool.svh
+@@ -40,8 +40,8 @@
+ `include "kirima/fix_pool_lookup.svh"
+ // Modified by Kirima UVM in 2026: POOL-PRECEDENCE, see src/kirima/fix_pool_precedence.svh.
+ `include "kirima/fix_pool_precedence.svh"
+-
+-
++// Modified by Kirima UVM in 2026: FLUSH-SETTINGS, see src/kirima/fix_flush_settings.svh.
++`include "kirima/fix_flush_settings.svh"
+ //----------------------------------------------------------------------
+ // Class - get_t
+ //
+@@ -1268,7 +1268,7 @@ class uvm_resource_pool extends uvm_void;
+     // Basically this is full implementation of something
+     // like uvm_object::print, but we're interleaving
+     // scope data, so it's all manual.
+-    printer.flush();
++    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(printer)
+     if (rq == null) begin
+       printer.print_generic_element("",
+                                     "uvm_queue#(uvm_resource_base)",
+@@ -1317,7 +1317,7 @@ class uvm_resource_pool extends uvm_void;
+     end
+
+     
+-    printer.flush();
++    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(printer)
+     printer.push_element("uvm_resource_pool",
+                          "",
+                          $sformatf("%0d",rtab.size()),
+diff --git a/src/kirima/fix_flush_settings.svh b/src/kirima/fix_flush_settings.svh
+new file mode 100644
+index 0000000..6cb17d9
+--- /dev/null
++++ b/src/kirima/fix_flush_settings.svh
+@@ -0,0 +1,50 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// FLUSH-SETTINGS: the settings that flush restores.
++//
++// IEEE 1800.2-2020 says that these settings have their default value after a
++// call to flush: the indentation of table and tree printers (16.2.10.3,
++// 16.2.11.3.1), the separators of tree and line printers (16.2.11.3.2,
++// 16.2.12.3), the threshold of comparers (16.3.6), the default radix of
++// recorders (16.4.2.3) and the recursion policy of copiers (16.6.3). The
++// official flush leaves them out. The type check of comparers keeps its value
++// until set_check_type is called again (16.3.4.2), but the official flush
++// sets it to 1.
++//
++// sprint, copy and compare call flush before every top-level object (5.3.6 to
++// 5.3.9). If that flush restored the settings, a setting made before the call
++// would never take effect. In the fix mode the library marks its own calls,
++// so they keep the settings, and flush called by the user restores them. The
++// type check is left alone by both. The official code is kept unless
++// KIRIMA_UVM_FIX_FLUSH_SETTINGS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_FLUSH_SETTINGS_SVH
++`define KIRIMA_UVM_FIX_FLUSH_SETTINGS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_FLUSH_SETTINGS
++`define KIRIMA_UVM_FIX_FLUSH_SETTINGS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_FLUSH_SETTINGS
++`define KIRIMA_UVM_FLUSH_SETTINGS_MEMBERS bit kirima_keep_settings;
++`define KIRIMA_UVM_FLUSH_SETTINGS_CALL(POLICY) \
++  begin \
++    POLICY.kirima_keep_settings = 1; \
++    POLICY.flush(); \
++    POLICY.kirima_keep_settings = 0; \
++  end
++`define KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(CALL) if (!kirima_keep_settings) CALL;
++`define KIRIMA_UVM_FLUSH_SETTINGS_CHECK_TYPE
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_FLUSH_SETTINGS_MEMBERS
++`define KIRIMA_UVM_FLUSH_SETTINGS_CALL(POLICY) POLICY.flush();
++`define KIRIMA_UVM_FLUSH_SETTINGS_RESTORE(CALL)
++`define KIRIMA_UVM_FLUSH_SETTINGS_CHECK_TYPE check_type = 1 ;
++`endif
++
++`endif

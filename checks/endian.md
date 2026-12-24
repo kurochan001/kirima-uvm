@@ -104,7 +104,7 @@ share `uvm_reg_map.svh`, kept their verdicts.
   written at `'h21` from the register instead of `'h24`, on both
   endiannesses. 0008 counts the words from the other end on a big-endian map
   but keeps this unit, so the same fields are affected. No test of the ENDIAN
-  task covers it.
+  task covers it. [FIELD-BYTE-LANES](field-byte-lanes.md) corrects the unit.
 - `UVM_LITTLE_FIFO` and `UVM_BIG_FIFO` are unchanged.
 
 ## Reproduction

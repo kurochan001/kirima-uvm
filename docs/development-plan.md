@@ -302,6 +302,13 @@ transfers, the byte enables of wide registers in the predictor, the allocation
 mode and locality of the memory manager, and fields with their own bytes on the
 bus. The other three RAL cases are deferred with their reasons in the
 [TODO](../TODO.md).
+[0094](../checks/event-waiters.md) to [0100](../checks/core-service-base.md)
+fixed 17 cases of CORE, RECORD, DPI and BUILD: processes that wait on a reset
+event, `+` in patterns without DPI, the settings that `flush` restores, the
+columns of tree and line printers, the operations of the automatic
+configuration, new names for components, and core services with only the methods
+of the standard. We took the decisions that some of them were waiting for in
+favor of the standard, and kept what the library itself relies on.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0

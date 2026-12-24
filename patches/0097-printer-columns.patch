@@ -1,0 +1,127 @@
+Print the type and the size in tree and line printers by default.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_PRINTER_COLUMNS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0096, which changes the same files, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 16.2.5.2 and 16.2.5.3
+Tests: the tests of the RECORD group L013
+Impact: In the fix mode, tree and line printers print the type names and the
+sizes of fields unless they are turned off. The reports of uvm_resource_pool
+do not change. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_printer.svh and uvm_resource_pool.svh keep their line counts. The
+change notices and the includes go on blank lines; the other macros replace or
+follow official statements in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_printer.svh b/src/base/uvm_printer.svh
+index a1f8572..8c3acd1 100644
+--- a/src/base/uvm_printer.svh
++++ b/src/base/uvm_printer.svh
+@@ -63,10 +63,10 @@ virtual class uvm_printer extends uvm_policy;
+   bit m_flushed ; // 0 = needs flush, 1 = flushed since last use
+ `include "kirima/fix_flush_settings.svh"
+   //config values from set_* accessors are stored in knobs
+-
++// Modified by Kirima UVM in 2026: PRINTER-COLUMNS, see src/kirima/fix_printer_columns.svh.
+   //@uvm-compat for compatibility with 1.2
+   m_uvm_printer_knobs knobs ;
+-
++`include "kirima/fix_printer_columns.svh"
+ protected function m_uvm_printer_knobs get_knobs() ; return knobs; endfunction
+
+   // Group -- NODOCS -- Methods for printer usage
+@@ -1663,8 +1663,8 @@ endfunction
+
+ function uvm_tree_printer::new(string name="");
+   super.new(name);
+-  set_size_enabled(0);
+-  set_type_name_enabled(0);
++  `KIRIMA_UVM_PRINTER_COLUMNS_OFF(set_size_enabled(0))
++  `KIRIMA_UVM_PRINTER_COLUMNS_OFF(set_type_name_enabled(0))
+   //for backward compatibility
+   knobs.header = 0;
+   knobs.footer = 0;
+diff --git a/src/base/uvm_resource_pool.svh b/src/base/uvm_resource_pool.svh
+index 86da7a1..e45bc36 100644
+--- a/src/base/uvm_resource_pool.svh
++++ b/src/base/uvm_resource_pool.svh
+@@ -55,9 +55,9 @@ class get_t;
+   uvm_resource_base rsrc;
+   time t;
+ endclass
+-
++// Modified by Kirima UVM in 2026: PRINTER-COLUMNS, see src/kirima/fix_printer_columns.svh.
+ typedef class uvm_tree_printer ;
+-
++`include "kirima/fix_printer_columns.svh"
+ // Title: Resources
+
+ //----------------------------------------------------------------------
+@@ -1268,7 +1268,7 @@ class uvm_resource_pool extends uvm_void;
+     // Basically this is full implementation of something
+     // like uvm_object::print, but we're interleaving
+     // scope data, so it's all manual.
+-    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(printer)
++    `KIRIMA_UVM_FLUSH_SETTINGS_CALL(printer) `KIRIMA_UVM_PRINTER_COLUMNS_REPORT(printer, 0)
+     if (rq == null) begin
+       printer.print_generic_element("",
+                                     "uvm_queue#(uvm_resource_base)",
+@@ -1307,7 +1307,7 @@ class uvm_resource_pool extends uvm_void;
+
+     if (m_printer == null) begin
+       m_printer = new();
+-      m_printer.set_type_name_enabled(1);
++      m_printer.set_type_name_enabled(1); `KIRIMA_UVM_PRINTER_COLUMNS_REPORT(m_printer, 1)
+     end
+       
+
+diff --git a/src/kirima/fix_printer_columns.svh b/src/kirima/fix_printer_columns.svh
+new file mode 100644
+index 0000000..eb778e7
+--- /dev/null
++++ b/src/kirima/fix_printer_columns.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// PRINTER-COLUMNS: the type and the size in tree and line printers.
++//
++// IEEE 1800.2-2020 16.2.5.2 and 16.2.5.3 say that a printer prints the type
++// names and the sizes of fields unless set_type_name_enabled or
++// set_size_enabled is called. The official constructor of uvm_tree_printer,
++// which uvm_line_printer extends, turns both off.
++//
++// In the fix mode the constructor leaves them on. The tree printers that
++// uvm_resource_pool uses for its own reports get the official settings, so
++// these reports do not change. The official code is kept
++// unless KIRIMA_UVM_FIX_PRINTER_COLUMNS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_PRINTER_COLUMNS_SVH
++`define KIRIMA_UVM_FIX_PRINTER_COLUMNS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_PRINTER_COLUMNS
++`define KIRIMA_UVM_FIX_PRINTER_COLUMNS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_PRINTER_COLUMNS
++`define KIRIMA_UVM_PRINTER_COLUMNS_OFF(CALL)
++`define KIRIMA_UVM_PRINTER_COLUMNS_REPORT(PRINTER, TYPE_NAME) \
++  PRINTER.set_size_enabled(0); \
++  PRINTER.set_type_name_enabled(TYPE_NAME);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_PRINTER_COLUMNS_OFF(CALL) CALL;
++`define KIRIMA_UVM_PRINTER_COLUMNS_REPORT(PRINTER, TYPE_NAME)
++`endif
++
++`endif

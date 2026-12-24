@@ -189,7 +189,21 @@ Apply [0092](0092-memory-manager-policy.patch) after 0077, which changes the sam
 
 Apply [0093](0093-field-byte-lanes.patch) after 0002, 0008 and 0090, which change the same file, to access a field alone when it shares no byte with another field. [Checks and results](../checks/field-byte-lanes.md)
 
-0001 to 0093 are fix patches. Without a macro they compile the official
+Apply [0094](0094-event-waiters.patch) to keep the processes that a reset of an event does not activate. [Checks and results](../checks/event-waiters.md)
+
+Apply [0095](0095-glob-plus.patch) to match one or more characters with `+` when UVM runs without DPI. [Checks and results](../checks/glob-plus.md)
+
+Apply [0096](0096-flush-settings.patch) after 0011, 0019, 0020, 0022, 0023, 0027 and 0043, which change the same files, to restore the settings of policies when the user calls `flush`. [Checks and results](../checks/flush-settings.md)
+
+Apply [0097](0097-printer-columns.patch) after 0096, which changes the same files, to print types and sizes in tree and line printers. [Checks and results](../checks/printer-columns.md)
+
+Apply [0098](0098-config-op.patch) after 0041, which changes the same file, to execute a set operation for each configuration setting. [Checks and results](../checks/config-op.md)
+
+Apply [0099](0099-component-rename.patch) after 0098, which changes the same file, to let `set_name` rename a component. [Checks and results](../checks/component-rename.md)
+
+Apply [0100](0100-core-service-base.patch) after 0048, which changes the same file, to accept core services that implement only the methods of the standard. [Checks and results](../checks/core-service-base.md)
+
+0001 to 0100 are fix patches. Without a macro they compile the official
 code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
 fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
@@ -234,8 +248,12 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT`, `KIRIMA_UVM_FIX_BACKDOOR_CODEC`,
 `KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER`, `KIRIMA_UVM_FIX_PREDICTOR_TARGET`,
 `KIRIMA_UVM_FIX_MEM_BUS_KIND`, `KIRIMA_UVM_FIX_BUS_PARTIAL_BITS`,
-`KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES`, `KIRIMA_UVM_FIX_MAM_POLICY` and
-`KIRIMA_UVM_FIX_FIELD_BYTE_LANES`. Pass `+define+` on the command line, or let
+`KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES`, `KIRIMA_UVM_FIX_MAM_POLICY`,
+`KIRIMA_UVM_FIX_FIELD_BYTE_LANES`, `KIRIMA_UVM_FIX_EVENT_WAITERS`,
+`KIRIMA_UVM_FIX_GLOB_PLUS`, `KIRIMA_UVM_FIX_FLUSH_SETTINGS`,
+`KIRIMA_UVM_FIX_PRINTER_COLUMNS`, `KIRIMA_UVM_FIX_CONFIG_OP`,
+`KIRIMA_UVM_FIX_COMPONENT_RENAME` and `KIRIMA_UVM_FIX_CORE_SERVICE_BASE`. Pass
+`+define+` on the command line, or let
 [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:
 

@@ -1,0 +1,91 @@
+Match one or more characters with + when UVM runs without DPI.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_GLOB_PLUS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.3.3.1
+Tests: the test of the DPI group L157
+Impact: In the fix mode with UVM_NO_DPI or UVM_REGEX_NO_DPI, + in the
+simplified notation matches one or more characters, as with DPI. A + in a
+scope or name pattern no longer matches only itself. Builds with DPI are not
+affected. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_regex.svh keeps its line count. The change notice, the include
+and the macro go on blank lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/dpi/uvm_regex.svh b/src/dpi/uvm_regex.svh
+index 8d1ddb6..e2ff417 100644
+--- a/src/dpi/uvm_regex.svh
++++ b/src/dpi/uvm_regex.svh
+@@ -27,8 +27,8 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
+-
++// Modified by Kirima UVM in 2026: GLOB-PLUS, see src/kirima/fix_glob_plus.svh.
++`include "kirima/fix_glob_plus.svh"
+
+
+ `ifndef UVM_REGEX_NO_DPI
+@@ -102,7 +102,7 @@ function int uvm_re_match(string re, string str, bit deglob = 0);
+   string tmp;
+   e  = 0; s  = 0;
+   es = 0; ss = 0;
+-
++  `KIRIMA_UVM_GLOB_PLUS(re)
+   
+   if(re.len() == 0)
+     return 0;
+diff --git a/src/kirima/fix_glob_plus.svh b/src/kirima/fix_glob_plus.svh
+new file mode 100644
+index 0000000..ad31372
+--- /dev/null
++++ b/src/kirima/fix_glob_plus.svh
+@@ -0,0 +1,40 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// GLOB-PLUS: the + of the simplified notation without DPI.
++//
++// IEEE 1800.2-2020 F.3.3.1 says that + in the simplified notation of
++// uvm_is_match stands for one or more characters. The DPI code of UVM 2020.3.2
++// follows this, but the SystemVerilog code that is used with UVM_NO_DPI or
++// UVM_REGEX_NO_DPI matches + with itself.
++//
++// In the fix mode the SystemVerilog code replaces each + with ?*, which it
++// already supports. Expressions between slashes are regular expressions,
++// which this code does not support, and are not changed. The official code is
++// kept unless KIRIMA_UVM_FIX_GLOB_PLUS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_GLOB_PLUS_SVH
++`define KIRIMA_UVM_FIX_GLOB_PLUS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_GLOB_PLUS
++`define KIRIMA_UVM_FIX_GLOB_PLUS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_GLOB_PLUS
++`define KIRIMA_UVM_GLOB_PLUS(RE) \
++  if (!(RE.len() > 1 && RE[0] == "/" && RE[RE.len()-1] == "/")) begin \
++    tmp = ""; \
++    for (int i = 0; i < RE.len(); i++) \
++      if (RE[i] == "+") tmp = {tmp, "?*"}; \
++      else tmp = {tmp, RE.substr(i, i)}; \
++    RE = tmp; \
++  end
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_GLOB_PLUS(RE)
++`endif
++
++`endif

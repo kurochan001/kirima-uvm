@@ -1,0 +1,238 @@
+Keep the processes that a reset of an event does not activate.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_EVENT_WAITERS, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 10.1.1.2.8 and 10.1.1.2.10
+Tests: the test of the CORE group L078
+Impact: In the fix mode, a uvm_event reset without wakeup keeps the
+processes blocked in wait_trigger, wait_ptrigger and wait_on,
+get_num_waiters counts them, and the next trigger releases them. A trigger
+of an event that is on no longer sets the count of processes in wait_off to
+0. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_event.svh and uvm_barrier.svh keep their line counts. The change
+notices, the includes and the members go on blank lines; the other macros
+replace or follow official statements in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_barrier.svh b/src/base/uvm_barrier.svh
+index f09e262..713654e 100644
+--- a/src/base/uvm_barrier.svh
++++ b/src/base/uvm_barrier.svh
+@@ -19,7 +19,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: EVENT-WAITERS, see src/kirima/fix_event_waiters.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -28,7 +28,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_event_waiters.svh"
+
+
+ //-----------------------------------------------------------------------------
+@@ -200,7 +200,7 @@ class uvm_barrier extends uvm_object;
+   // @uvm-ieee 1800.2-2020 auto 10.3.2.8
+   virtual function void cancel ();
+     m_event.cancel();
+-    num_waiters = m_event.get_num_waiters();
++    `KIRIMA_UVM_EVENT_WAITERS_BARRIER_CANCEL
+   endfunction
+
+   local task m_trigger();
+diff --git a/src/base/uvm_event.svh b/src/base/uvm_event.svh
+index 029fc9b..b472a5e 100644
+--- a/src/base/uvm_event.svh
++++ b/src/base/uvm_event.svh
+@@ -33,7 +33,7 @@
+ //
+ //----------------------------------------------------------------------
+
+-
++// Modified by Kirima UVM in 2026: EVENT-WAITERS, see src/kirima/fix_event_waiters.svh.
+ //------------------------------------------------------------------------------
+ //
+ // CLASS -- NODOCS -- uvm_event_base
+@@ -43,7 +43,7 @@
+ // and maintaining the number of waiters.
+ //
+ //------------------------------------------------------------------------------
+-
++`include "kirima/fix_event_waiters.svh"
+ // @uvm-ieee 1800.2-2020 auto 10.1.1.1
+ virtual class uvm_event_base extends uvm_object;
+
+@@ -53,7 +53,7 @@ virtual class uvm_event_base extends uvm_object;
+     protected int        num_waiters;
+     protected bit        on;
+     protected time       trigger_time=0;
+-
++    `KIRIMA_UVM_EVENT_WAITERS_MEMBERS
+     // Function -- NODOCS -- new
+     //
+     // Creates a new event object.
+@@ -90,7 +90,7 @@ virtual class uvm_event_base extends uvm_object;
+
+             return;
+           end
+-        num_waiters++;
++        num_waiters++; `KIRIMA_UVM_EVENT_WAITERS_COUNT(kirima_on_waiters)
+         @on;
+     endtask
+
+@@ -116,7 +116,7 @@ virtual class uvm_event_base extends uvm_object;
+
+             return;
+           end
+-        num_waiters++;
++        num_waiters++; `KIRIMA_UVM_EVENT_WAITERS_COUNT(kirima_off_waiters)
+         @on;
+     endtask
+
+@@ -133,7 +133,7 @@ virtual class uvm_event_base extends uvm_object;
+
+     // @uvm-ieee 1800.2-2020 auto 10.1.1.2.4
+     virtual task wait_trigger ();
+-        num_waiters++;
++        num_waiters++; `KIRIMA_UVM_EVENT_WAITERS_COUNT(kirima_trigger_waiters)
+         @m_event;
+     endtask
+
+@@ -147,12 +147,12 @@ virtual class uvm_event_base extends uvm_object;
+
+     // @uvm-ieee 1800.2-2020 auto 10.1.1.2.5
+     virtual task wait_ptrigger ();
+-        if (m_event.triggered)
++        if (`KIRIMA_UVM_EVENT_WAITERS_TRIGGERED)
+           begin
+             return;
+           end
+
+-        num_waiters++;
++        num_waiters++; `KIRIMA_UVM_EVENT_WAITERS_COUNT(kirima_trigger_waiters)
+         @m_event;
+     endtask
+
+@@ -210,8 +210,8 @@ virtual class uvm_event_base extends uvm_object;
+           ->m_event;
+         end
+
+-      m_event = e;
+-      num_waiters = 0;
++      `KIRIMA_UVM_EVENT_WAITERS_NEW_EVENT(e, wakeup)
++      `KIRIMA_UVM_EVENT_WAITERS_RESET
+       on = 0;
+       trigger_time = 0;
+     endfunction
+@@ -266,7 +266,7 @@ virtual class uvm_event_base extends uvm_object;
+
+
+         m_event = e.m_event;
+-        num_waiters = e.num_waiters;
++        num_waiters = e.num_waiters; `KIRIMA_UVM_EVENT_WAITERS_COPY(e)
+         on = e.on;
+         trigger_time = e.trigger_time;
+
+@@ -381,13 +381,13 @@ class uvm_event#(type T=uvm_object) extends uvm_event_base;
+           on = 1;
+           trigger_time = $realtime;
+           trigger_data = data;
+-          ->m_event;
++          ->m_event; `KIRIMA_UVM_EVENT_WAITERS_TRIGGER
+           foreach (cb_q[i])
+           begin
+             cb_q[i].post_trigger(this, data);
+           end
+
+-          num_waiters = 0;
++          `KIRIMA_UVM_EVENT_WAITERS_RELEASE
+         end
+     endfunction
+
+diff --git a/src/kirima/fix_event_waiters.svh b/src/kirima/fix_event_waiters.svh
+new file mode 100644
+index 0000000..0ffb44b
+--- /dev/null
++++ b/src/kirima/fix_event_waiters.svh
+@@ -0,0 +1,69 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// EVENT-WAITERS: processes that stay blocked when a uvm_event is reset.
++//
++// IEEE 1800.2-2020 10.1.1.2.8 says that reset activates the processes
++// blocked in wait_trigger and wait_ptrigger only when wakeup is set, and
++// 10.1.1.2.10 says that get_num_waiters returns the number of processes
++// waiting on the event. The official reset always replaces the SystemVerilog
++// event, so processes that it does not activate can never be released by a
++// later trigger, and sets the number of waiters to 0 while they are blocked.
++//
++// In the fix mode reset keeps the SystemVerilog event, and the class counts
++// the waiters of wait_on, of wait_off and of the trigger tasks separately, so
++// that reset and trigger subtract only the processes that they release.
++// wait_ptrigger does not see a trigger from before a reset in the same time
++// step, as in the official code. cancel does not say which process ended, so
++// the count after it is limited by both numbers. uvm_barrier::cancel counts
++// down the waiters of the barrier itself. The official code is kept unless
++// KIRIMA_UVM_FIX_EVENT_WAITERS or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_EVENT_WAITERS_SVH
++`define KIRIMA_UVM_FIX_EVENT_WAITERS_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_EVENT_WAITERS
++`define KIRIMA_UVM_FIX_EVENT_WAITERS
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_EVENT_WAITERS
++`define KIRIMA_UVM_EVENT_WAITERS_MEMBERS \
++  protected int kirima_on_waiters, kirima_off_waiters, kirima_trigger_waiters; \
++  protected bit kirima_reset_since; \
++  protected function void kirima_keep_waiters(int left); \
++    if (num_waiters > left) num_waiters = left; \
++  endfunction
++`define KIRIMA_UVM_EVENT_WAITERS_COUNT(KIND) KIND++;
++`define KIRIMA_UVM_EVENT_WAITERS_TRIGGERED (m_event.triggered && !kirima_reset_since)
++`define KIRIMA_UVM_EVENT_WAITERS_NEW_EVENT(E, WAKEUP) \
++  if (WAKEUP) kirima_trigger_waiters = 0; \
++  if (on) kirima_off_waiters = 0; \
++  kirima_reset_since = 1;
++`define KIRIMA_UVM_EVENT_WAITERS_RESET \
++  kirima_keep_waiters(kirima_on_waiters + kirima_trigger_waiters);
++`define KIRIMA_UVM_EVENT_WAITERS_TRIGGER \
++  kirima_reset_since = 0; kirima_on_waiters = 0; kirima_trigger_waiters = 0;
++`define KIRIMA_UVM_EVENT_WAITERS_RELEASE kirima_keep_waiters(kirima_off_waiters);
++`define KIRIMA_UVM_EVENT_WAITERS_COPY(E) \
++  kirima_on_waiters = E.kirima_on_waiters; \
++  kirima_off_waiters = E.kirima_off_waiters; \
++  kirima_trigger_waiters = E.kirima_trigger_waiters; \
++  kirima_reset_since = E.kirima_reset_since;
++`define KIRIMA_UVM_EVENT_WAITERS_BARRIER_CANCEL if (num_waiters > 0) num_waiters--;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_EVENT_WAITERS_MEMBERS
++`define KIRIMA_UVM_EVENT_WAITERS_COUNT(KIND)
++`define KIRIMA_UVM_EVENT_WAITERS_TRIGGERED m_event.triggered
++`define KIRIMA_UVM_EVENT_WAITERS_NEW_EVENT(E, WAKEUP) m_event = E;
++`define KIRIMA_UVM_EVENT_WAITERS_RESET num_waiters = 0;
++`define KIRIMA_UVM_EVENT_WAITERS_TRIGGER
++`define KIRIMA_UVM_EVENT_WAITERS_RELEASE num_waiters = 0;
++`define KIRIMA_UVM_EVENT_WAITERS_COPY(E)
++`define KIRIMA_UVM_EVENT_WAITERS_BARRIER_CANCEL num_waiters = m_event.get_num_waiters();
++`endif
++
++`endif

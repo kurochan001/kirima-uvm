@@ -1,0 +1,118 @@
+Let set_name rename a component.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_COMPONENT_RENAME, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0098, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 5.3.4.1 and 13.1.3.2
+Tests: the tests of the CORE group L024
+Impact: In the fix mode, set_name of a component changes its name, its full
+name, the full names of the components below it, and the name by which its
+parent finds it. An empty name and a name that another child has still give
+the official error. Configuration that was applied before is kept, and later
+lookups use the new name. Without the macro the official code is compiled
+and the output is unchanged.
+Lines: uvm_component.svh keeps its line count. The change notice, the include
+and the members go on blank lines; one macro precedes the official check on
+its line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_component.svh b/src/base/uvm_component.svh
+index 344e0e1..7919510 100644
+--- a/src/base/uvm_component.svh
++++ b/src/base/uvm_component.svh
+@@ -55,10 +55,10 @@ typedef class uvm_cmdline_set_severity;
+ // The library implements the following public API beyond what is 
+ // documented in 1800.2.
+ ///------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: COMPONENT-RENAME, see src/kirima/fix_component_rename.svh.
+ // @uvm-ieee 1800.2-2020 auto 13.1.1
+ virtual class uvm_component extends uvm_report_object;
+-
++`include "kirima/fix_component_rename.svh"
+   // Function -- NODOCS -- new
+   //
+   // Creates a new component with the given leaf instance ~name~ and handle
+@@ -1587,7 +1587,7 @@ virtual class uvm_component extends uvm_report_object;
+   protected     uvm_component m_children_by_handle[uvm_component];
+   extern protected virtual function bit  m_add_child(uvm_component child);
+   extern local     virtual function void m_set_full_name();
+-
++  `KIRIMA_UVM_COMPONENT_RENAME_MEMBERS
+   extern                   function void do_resolve_bindings();
+   extern                   function void do_flush();
+
+@@ -1932,7 +1932,7 @@ endfunction
+ // --------
+
+ function void uvm_component::set_name (string name);
+-  if(m_name != "") begin
++  `KIRIMA_UVM_COMPONENT_RENAME(name) if(m_name != "") begin
+     `uvm_error("INVSTNM", $sformatf("It is illegal to change the name of a component. The component name will not be changed to \"%s\"", name))
+     return;
+   end
+diff --git a/src/kirima/fix_component_rename.svh b/src/kirima/fix_component_rename.svh
+new file mode 100644
+index 0000000..02724c0
+--- /dev/null
++++ b/src/kirima/fix_component_rename.svh
+@@ -0,0 +1,53 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// COMPONENT-RENAME: a new name for a component.
++//
++// IEEE 1800.2-2020 5.3.4.1 says that set_name replaces the name of an
++// object, and 13.1.3.2 forms the full name of a component from the name that
++// get_name returns. Clause 13.1 makes no exception for components. The
++// official set_name reports an error and keeps the name.
++//
++// In the fix mode set_name renames the component in its parent, so that
++// get_child and lookup find it by the new name, and updates the full names
++// and the report handler names of the component and of everything below it.
++// The official error remains for an empty name and for a name that another
++// child of the parent has. The root takes a new name without an error, as in
++// the official code. The official code is kept unless
++// KIRIMA_UVM_FIX_COMPONENT_RENAME or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_COMPONENT_RENAME_SVH
++`define KIRIMA_UVM_FIX_COMPONENT_RENAME_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_COMPONENT_RENAME
++`define KIRIMA_UVM_FIX_COMPONENT_RENAME
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_COMPONENT_RENAME
++`define KIRIMA_UVM_COMPONENT_RENAME_MEMBERS \
++  local function bit kirima_rename(string name); \
++    if (m_parent == null || name == "") return 0; \
++    if (m_parent.m_children.exists(name) && m_parent.m_children[name] != this) return 0; \
++    m_parent.m_children.delete(get_name()); \
++    super.set_name(name); \
++    m_parent.m_children[name] = this; \
++    m_set_full_name(); \
++    kirima_rename_handlers(); \
++    return 1; \
++  endfunction \
++  local function void kirima_rename_handlers(); \
++    m_rh.set_name(get_full_name()); \
++    foreach (m_children[c]) m_children[c].kirima_rename_handlers(); \
++  endfunction
++`define KIRIMA_UVM_COMPONENT_RENAME(NAME) \
++  if (m_name != "" && kirima_rename(NAME)) return;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_COMPONENT_RENAME_MEMBERS
++`define KIRIMA_UVM_COMPONENT_RENAME(NAME)
++`endif
++
++`endif

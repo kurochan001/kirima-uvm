@@ -1,0 +1,135 @@
+Give the extra methods of the core service an implementation.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_CORE_SERVICE_BASE, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0048, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.4.1.4
+Tests: the test of the BUILD group L156
+Impact: In the fix mode, a class that extends uvm_coreservice_t and
+implements the methods of the standard compiles and can be used as the core
+service. Classes that extend uvm_default_coreservice_t do not change.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_coreservice.svh keeps its line count. The change notice, the
+include and the member go on blank lines; four declarations are changed in
+place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_coreservice.svh b/src/base/uvm_coreservice.svh
+index 6de719c..201f6d6 100644
+--- a/src/base/uvm_coreservice.svh
++++ b/src/base/uvm_coreservice.svh
+@@ -57,9 +57,9 @@ typedef class uvm_test_runner;
+ typedef class uvm_core_state_callback;
+ `include "kirima/fix_phase_ready_limit.svh"
+ typedef class uvm_default_coreservice_t;
+-
++// Modified by Kirima UVM in 2026: CORE-SERVICE-BASE, see src/kirima/fix_core_service_base.svh.
+ // Title: Core Service
+-
++`include "kirima/fix_core_service_base.svh"
+   
+ // 
+ // Class: uvm_coreservice_t
+@@ -161,14 +161,14 @@ virtual class uvm_coreservice_t extends uvm_void;
+     // Returns the <uvm_phase_hopper> (singleton) instance for this environment
+     //
+     // @uvm-contrib For potential contribution to 1800.2
+-    pure virtual function uvm_phase_hopper get_phase_hopper();
++    `KIRIMA_UVM_CORE_SERVICE_BASE_GET(uvm_phase_hopper, get_phase_hopper)
+
+     // Function: get_test_runner
+     //
+     // Returns the <uvm_test_runner> (singleton) instance for this environment
+     //
+     // @uvm-contrib For potential contribution to 1800.2
+-    pure virtual function uvm_test_runner get_test_runner();
++    `KIRIMA_UVM_CORE_SERVICE_BASE_GET(uvm_test_runner, get_test_runner)
+     
+     // Function: set_core_state
+     //
+@@ -180,7 +180,7 @@ virtual class uvm_coreservice_t extends uvm_void;
+     // and return immediately.
+     //
+     // @uvm-contrib For potential contribution to the 1800.2 standard
+-    pure virtual function void set_core_state(uvm_core_state state);
++    `KIRIMA_UVM_CORE_SERVICE_BASE_STATE
+     
+
+     // Function: initialize
+@@ -192,10 +192,10 @@ virtual class uvm_coreservice_t extends uvm_void;
+     // subclass.
+     //
+     // @uvm-contrib For potential contribution to the 1800.2 standard
+-    pure virtual function void initialize();
++    `KIRIMA_UVM_CORE_SERVICE_BASE_INIT
+
+     local static uvm_coreservice_t inst;
+-
++    `KIRIMA_UVM_CORE_SERVICE_BASE_MEMBERS
+     // @uvm-ieee 1800.2-2020 auto F.4.1.3
+     static function uvm_coreservice_t get();
+         if(inst==null) begin
+diff --git a/src/kirima/fix_core_service_base.svh b/src/kirima/fix_core_service_base.svh
+new file mode 100644
+index 0000000..279d54f
+--- /dev/null
++++ b/src/kirima/fix_core_service_base.svh
+@@ -0,0 +1,52 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// CORE-SERVICE-BASE: classes that extend uvm_coreservice_t directly.
++//
++// IEEE 1800.2-2020 F.4.1.4 lists the pure virtual methods of
++// uvm_coreservice_t. The official class adds four more: get_phase_hopper,
++// get_test_runner, set_core_state and initialize. A class that extends
++// uvm_coreservice_t and implements every method of the standard therefore
++// does not compile.
++//
++// In the fix mode the four methods have an implementation. It passes the call
++// to one object of uvm_default_coreservice_t, which is created at the first
++// call, so a core service that extends the base class works like one that
++// extends the default class. The official code is kept unless
++// KIRIMA_UVM_FIX_CORE_SERVICE_BASE or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_CORE_SERVICE_BASE_SVH
++`define KIRIMA_UVM_FIX_CORE_SERVICE_BASE_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_CORE_SERVICE_BASE
++`define KIRIMA_UVM_FIX_CORE_SERVICE_BASE
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_CORE_SERVICE_BASE
++`define KIRIMA_UVM_CORE_SERVICE_BASE_MEMBERS \
++  local static uvm_default_coreservice_t kirima_default; \
++  local static function uvm_default_coreservice_t kirima_get_default(); \
++    if (kirima_default == null) kirima_default = new; \
++    return kirima_default; \
++  endfunction
++`define KIRIMA_UVM_CORE_SERVICE_BASE_GET(TYPE, NAME) \
++  virtual function TYPE NAME(); return kirima_get_default().NAME(); endfunction
++`define KIRIMA_UVM_CORE_SERVICE_BASE_STATE \
++  virtual function void set_core_state(uvm_core_state state); \
++    kirima_get_default().set_core_state(state); \
++  endfunction
++`define KIRIMA_UVM_CORE_SERVICE_BASE_INIT \
++  virtual function void initialize(); kirima_get_default().initialize(); endfunction
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_CORE_SERVICE_BASE_MEMBERS
++`define KIRIMA_UVM_CORE_SERVICE_BASE_GET(TYPE, NAME) pure virtual function TYPE NAME();
++`define KIRIMA_UVM_CORE_SERVICE_BASE_STATE \
++  pure virtual function void set_core_state(uvm_core_state state);
++`define KIRIMA_UVM_CORE_SERVICE_BASE_INIT pure virtual function void initialize();
++`endif
++
++`endif
