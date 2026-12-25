@@ -145,18 +145,18 @@ do not declare the error that the standard wants.
 
 ### The suite on Verilator
 
-Verilator 5.054 ran 2,530 of the 2,821 two-state tests with the fix build, each
-with the seeds 1 and 73. The other 291, taken at random from the tests that
+Verilator 5.054 ran 2,800 of the 2,821 two-state tests with the fix build, each
+with the seeds 1 and 73. The other 21, taken at random from the tests that
 kirimasim can run, have not finished yet. Every test that matches with the
 official release also matches with the fix build:
 
 | Official release on Verilator | Tests | Matches, fix mode | Failures, fix mode |
 |---|---:|---:|---:|
-| Matches | 2,115 | 2,115 | 0 |
+| Matches | 2,384 | 2,384 | 0 |
 | Fails because of the library | 328 | 293 | 35 |
 | Fails, and the standard allows another reading | 67 | 33 | 34 |
-| Fails because of Verilator | 20 | 1 | 19 |
-| Total | 2,530 | 2,442 | 88 |
+| Fails because of Verilator | 21 | 1 | 20 |
+| Total | 2,800 | 2,711 | 89 |
 
 The first column follows the suite's
 [record of causes](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/coverage/known_causes.json).
