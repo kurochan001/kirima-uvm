@@ -2,11 +2,26 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Both have results for the patches 0001 to 0135: see the evaluations of the [compatible build](docs/compatible-build.md) and the [fix build](docs/fix-build.md).** We [distribute](release/README.md) the modified library with both modes. One item is left: times on a steady host. The 61 failures that are left in the fix mode have a reason each, in the [table by task](#checks-by-task). In M0 the official release and an unmodified copy gave the same result on all 2,829 tests.
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Both have results for the patches 0001 to 0135: see the evaluations of the [compatible build](docs/compatible-build.md) and the [fix build](docs/fix-build.md).** We [distribute](release/README.md) the modified library with both modes. The planned patches are done, and we now turn to [checks in real use](#next-work). The 61 failures that are left in the fix mode have a reason each, in the [table by task](#checks-by-task). In M0 the official release and an unmodified copy gave the same result on all 2,829 tests.
 
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
 ![M0 checks the inputs. M1, M2 and M3 investigate 1, 45 and 262 cases respectively. The M4 rerun includes 73 cases reviewed in parallel from M0.](docs/diagrams/roadmap.svg)
+
+## Next work
+
+The reasons, the steps and the criteria are in [the plan](docs/development-plan.md#what-comes-next).
+
+- [ ] **N1** Look for public testbenches that meet the conditions. List the candidates with the reason for choosing or dropping each.
+- [ ] **N1** Run at least three with the official release and both modes. Compare output, time and peak memory, and name the fix behind each difference in the fix mode.
+- [ ] **N2** Leave out groups of fix macros in the small testbench and narrow down why the fix mode takes 5 to 6 percent longer.
+- [ ] **N2** Choose the next speedups from what took time in N1.
+- [ ] **N3** Let people compare the expectations behind [the most noticeable fixes](docs/fix-mode-changes.md) with the standard.
+- [ ] **N3** Record a decision and its clause for the 38 failures that depend on a reading. Correct the 14 tests that need it in the suite.
+- [ ] **N4** Search the upstream trackers for reports on the remaining fixes. Add their links and [those already found](docs/development-plan.md#n4-report-upstream) under `Upstream:` in the patches.
+- [ ] **N4** Report problems that stop the simulation or write wrong values first, with small examples.
+- [ ] **N5** On a commercial simulator run the small test, the output comparison of the compatible mode and then the suite.
+- [ ] **N6** Measure the times on a machine without other work. This is also [the open item of C1](#c1c3-speedups).
 
 ## Compatible-mode work
 

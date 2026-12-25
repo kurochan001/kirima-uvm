@@ -26,6 +26,34 @@ For the fix mode we derive expectations from the relevant IEEE 1800.2-2020 claus
 For example, [FLAGS](../checks/README.md) examines why error reporting for two simultaneous operations depended on whether the pair included COPY.
 The [development plan](development-plan.md) explains when to defer a decision if interpretations differ.
 
+### Are there related projects?
+
+On 26 December 2026 we found no public project that both speeds up the official
+release without changing its behavior and offers corrections toward the standard
+to choose from. Some share part of these aims.
+
+| UVM in SystemVerilog | What it is | How Kirima UVM differs |
+|---|---|---|
+| [Accellera uvm-core](https://github.com/accellera-official/uvm-core) | The official release and our starting point | It values compatibility with earlier releases and keeps some differences from the standard, for example [#32](https://github.com/accellera-official/uvm-core/issues/32) and [#40](https://github.com/accellera-official/uvm-core/issues/40). With Kirima UVM the user chooses whether to correct them |
+| [uvm-verilator](https://github.com/chipsalliance/uvm-verilator) | The official releases with changes for Verilator | Its changes are mostly C code for access to the HDL. It does not aim to correct or speed up UVM |
+| [uvm-slang](https://github.com/jrudess/uvm-slang) | A fork that removes warnings of Slang | It cleans up code and does not aim to correct or speed up UVM |
+| [A paper on a replacement for the config database](https://dvcon-proceedings.org/wp-content/uploads/1118-Avoiding-Configuration-Madness-The-Easy-Way.pdf) | A small and fast way to pass settings. The author measured 2 to 3 seconds instead of about 200 for 5,000 sets and gets | It is a different mechanism without type matching and precedence. The compatible mode speeds up the config database without changing it |
+
+| UVM in other languages | What it is |
+|---|---|
+| [pyuvm](https://github.com/pyuvm/pyuvm) | An implementation in Python based on IEEE 1800.2. It uses cocotb |
+| [uvm-python](https://github.com/tpoikela/uvm-python) | A port of UVM 1.2 to Python. It uses cocotb |
+| [Embedded UVM](https://github.com/coverify/euvm) | A port of IEEE 1800.2-2020 UVM to D |
+
+These do not run SystemVerilog testbenches as they are.
+
+| Tests | Standard |
+|---|---|
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | UVM, IEEE 1800.2-2020. This project uses it |
+| [sv-tests](https://github.com/chipsalliance/sv-tests) | The language SystemVerilog |
+
+If you know of others, please [tell us](../CONTRIBUTING.md).
+
 ### Can I use UVM immediately after cloning this repository?
 
 No. This repository holds the patches, the checks and the documents. The

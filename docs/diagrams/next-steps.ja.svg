@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="466" viewBox="0 0 840 466" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">これから進めること</title>
+  <desc id="desc">6つの段階。N1 で実際のテストベンチを動かし、その結果を受けて N2 でさらに速くします。N3 で期待値と規格の読み方を人が確認し、N4 で Accellera に報告します。N5 は商用シミュレータでの実行、N6 はほかの処理がない機械での時間の測定です。N1、N3、N5 がそろったら、開発版の表示を外すかどうかを決めます。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="464" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">これから進めること</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">日付は未定</text>
+  <text x="26" y="90" font-size="16" fill="#475f73" font-weight="700">テストベンチ</text>
+  <text x="296" y="90" font-size="16" fill="#475f73" font-weight="700">規格と上流</text>
+  <text x="566" y="90" font-size="16" fill="#475f73" font-weight="700">環境</text>
+  <rect x="26" y="104" width="248" height="106" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <text x="42" y="134" font-size="17" fill="#00664f" font-weight="700">N1</text>
+  <text x="74" y="134" font-size="17" fill="#162f48" font-weight="700">実際のテストベンチ</text>
+  <text x="42" y="165" font-size="15" fill="#162f48" font-weight="500">出力は同じか</text>
+  <text x="42" y="190" font-size="15" fill="#475f73" font-weight="500">どれだけ速くなるか</text>
+  <rect x="296" y="104" width="248" height="106" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <text x="312" y="134" font-size="17" fill="#00664f" font-weight="700">N3</text>
+  <text x="344" y="134" font-size="17" fill="#162f48" font-weight="700">人による確認</text>
+  <text x="312" y="165" font-size="15" fill="#162f48" font-weight="500">テストの期待値</text>
+  <text x="312" y="190" font-size="15" fill="#475f73" font-weight="500">読み方が分かれる条項</text>
+  <rect x="566" y="104" width="248" height="106" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <text x="582" y="134" font-size="17" fill="#00664f" font-weight="700">N5</text>
+  <text x="614" y="134" font-size="17" fill="#162f48" font-weight="700">商用シミュレータ</text>
+  <text x="582" y="165" font-size="15" fill="#162f48" font-weight="500">両方のモードを動かす</text>
+  <text x="582" y="190" font-size="15" fill="#475f73" font-weight="500">ライセンスが必要</text>
+  <rect x="26" y="254" width="248" height="106" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="42" y="284" font-size="17" fill="#475f73" font-weight="700">N2</text>
+  <text x="74" y="284" font-size="17" fill="#162f48" font-weight="700">さらに速く</text>
+  <text x="42" y="315" font-size="15" fill="#162f48" font-weight="500">実際に時間のかかる処理</text>
+  <text x="42" y="340" font-size="15" fill="#475f73" font-weight="500">修正モードが遅くなる原因</text>
+  <rect x="296" y="254" width="248" height="106" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="312" y="284" font-size="17" fill="#475f73" font-weight="700">N4</text>
+  <text x="344" y="284" font-size="17" fill="#162f48" font-weight="700">上流への報告</text>
+  <text x="312" y="315" font-size="15" fill="#162f48" font-weight="500">Accellera に小さな再現例</text>
+  <text x="312" y="340" font-size="15" fill="#475f73" font-weight="500">読みにくい条項への質問</text>
+  <rect x="566" y="254" width="248" height="106" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="582" y="284" font-size="17" fill="#475f73" font-weight="700">N6</text>
+  <text x="614" y="284" font-size="17" fill="#162f48" font-weight="700">時間の測り直し</text>
+  <text x="582" y="315" font-size="15" fill="#162f48" font-weight="500">負荷とテストベンチ</text>
+  <text x="582" y="340" font-size="15" fill="#475f73" font-weight="500">ほかの処理がない機械が必要</text>
+  <path d="M150 210V244" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M150 254l-5 -10h10z" fill="#5c7085"/>
+  <path d="M420 210V244" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M420 254l-5 -10h10z" fill="#5c7085"/>
+  <rect x="26" y="388" width="788" height="54" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <rect x="26" y="388" width="6" height="54" rx="3" fill="#00846a"/>
+  <text x="48" y="421" font-size="17" fill="#162f48" font-weight="700">N1、N3、N5 がそろったら：「開発版」の表示を外すかどうかを決める</text>
+</svg>

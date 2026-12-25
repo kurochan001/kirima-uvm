@@ -26,6 +26,33 @@ kirimasim はそのライブラリとテストベンチを実行するシミュ�
 例えば [FLAGS](../checks/README.ja.md) では、二つの操作を指定したとき、COPY の有無でエラー報告が変わる理由を調べました。
 解釈が分かれる場合は[判断を保留する条件](development-plan.ja.md#判断を保留する場合)に従います。
 
+### 関連するプロジェクトはありますか？
+
+2026年12月26日に公開の情報を調べた範囲では、公式版と同じ動作のままの高速化と、規格に合わせる修正の選択を、両方行うプロジェクトは見つかりませんでした。
+目的の一部が重なるものはあります。
+
+| SystemVerilog の UVM | 内容 | Kirima UVM との違い |
+|---|---|---|
+| [Accellera uvm-core](https://github.com/accellera-official/uvm-core) | 公式版。Kirima UVM の出発点 | 過去の版との互換性を重んじ、規格と違う点の一部を残す（例は [#32](https://github.com/accellera-official/uvm-core/issues/32)、[#40](https://github.com/accellera-official/uvm-core/issues/40)）。Kirima UVM では、違いを直すかどうかを利用者が選ぶ |
+| [uvm-verilator](https://github.com/chipsalliance/uvm-verilator) | 公式版の各版と、Verilator のための変更 | 変更は、主に HDL にアクセスする C のコード。UVM の動作の修正や高速化は目的としていない |
+| [uvm-slang](https://github.com/jrudess/uvm-slang) | Slang が出す警告をなくすためのフォーク | コードの整理が目的で、動作の修正や高速化ではない |
+| [config_db に代わる仕組みの論文](https://dvcon-proceedings.org/wp-content/uploads/1118-Avoiding-Configuration-Madness-The-Easy-Way.pdf) | 小さく速い設定の仕組みの提案。著者の測定では、5,000回ずつの set と get が約200秒から2〜3秒になる | 型による照合と優先順位をなくした、別の仕組み。互換モードは、config_db の動作を変えずに速くする |
+
+| ほかの言語の UVM | 内容 |
+|---|---|
+| [pyuvm](https://github.com/pyuvm/pyuvm) | IEEE 1800.2 をもとにした Python の実装。cocotb を使う |
+| [uvm-python](https://github.com/tpoikela/uvm-python) | UVM 1.2 の Python への移植。cocotb を使う |
+| [Embedded UVM](https://github.com/coverify/euvm) | IEEE 1800.2-2020 の UVM の D 言語への移植 |
+
+これらでは、SystemVerilog のテストベンチをそのまま使うことはできません。
+
+| テスト | 対象の規格 |
+|---|---|
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | UVM の IEEE 1800.2-2020。このプロジェクトで使う |
+| [sv-tests](https://github.com/chipsalliance/sv-tests) | SystemVerilog の言語 |
+
+ほかにもご存じでしたら、[お知らせ](../CONTRIBUTING.ja.md)ください。
+
 ### クローンすればすぐに UVM を使えますか？
 
 いいえ。このリポジトリにあるのは、パッチ、検査、文書です。

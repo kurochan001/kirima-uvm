@@ -157,6 +157,166 @@ These eight decisions affect which candidates are acceptable. We made them on
 3. **Show the range of the difference with formal checks.** Model the decision rule and compare it with a reference formula that states the requirement independently. Also check, for every input, where the fix changes the answer (`ap_rule` and `ap_delta` in [M1 FLAGS](../checks/README.md)).
 4. **Make each fix selectable.** Users can enable only the fixes they need, and the compatible mode is unaffected.
 
+## What comes next
+
+C0 to C4 of the compatible mode and M0 to M4 of the fix mode have delivered the
+patches that we planned. The next step is to find out how well the library
+serves real use. There are six stages. N stands for next, and no dates are set.
+
+![Six stages without dates. N1 real testbenches leads to N2 more speed, N3 review by people leads to N4 reports upstream, N5 commercial simulators, N6 steady times. After N1, N3 and N5 we decide whether to drop the label development version.](diagrams/next-steps.svg)
+
+| Stage | What we do | Done when | Needs |
+|---|---|---|---|
+| [N1](#n1-try-real-testbenches) | Run public UVM testbenches with the official release and both modes | With at least three different ones the output of the compatible mode equals that of the official release, and each difference in the fix mode is traced to a fix | Public testbenches that work with the official release 2020.3.2 |
+| [N2](#n2-speed-up-what-takes-time-in-practice) | Speed up what took time in N1, and find out why the fix mode is slower | The gain of each accepted change exceeds the variation, and the cause of the slower fix mode is known and either reduced or explained | The results of N1. The slower fix mode can be studied now |
+| [N3](#n3-let-people-review-the-readings) | People compare the expectations of the tests, and clauses with several readings, with the standard | The fixes that users notice most and the 38 remaining failures that depend on a reading each have a decision and its clause | People who can read and judge the standard |
+| [N4](#n4-report-upstream) | Report the fixes to Accellera with small examples | Each of the 125 fixes has a link to a report or a reason for not reporting it | The decisions of N3 |
+| [N5](#n5-run-commercial-simulators) | Run both modes on commercial simulators | At least one has results for the small test, the output comparison in the compatible mode and the suite | Help from somebody with a license |
+| [N6](#n6-measure-on-a-machine-without-other-work) | Measure the times again | New medians and ranges replace those of the loads and the testbench | A machine without other work |
+
+We start with N1. N3, N5 and N6 can run in parallel as soon as they have what
+they need.
+
+### N1 Try real testbenches
+
+This stage shows whether a library that is both faithful to the standard and
+faster helps in practice. So far we have tried only
+[one small testbench](load.md#a-testbench-that-we-did-not-write) that we did not
+write. There the compatible mode took as long as the official release, and the
+fix mode took 5 to 6 percent longer.
+
+A testbench has to meet these conditions:
+
+- Its source is public, and measuring it and publishing the results is allowed.
+- It works with the official release 2020.3.2 on Verilator or kirimasim and
+  needs no paid verification IP.
+- At least one uses the register model. At least one makes heavy use of
+  [operations that became faster](speedups.md#will-it-help-my-testbench), such
+  as settings, overrides, analysis ports or packing.
+
+For each testbench:
+
+1. Run it with the official release and record the output, the time and the peak
+   memory.
+2. Compare the whole output of the compatible mode with the official release for
+   several seeds. If it differs, fix the cause before going on.
+3. Run the fix mode. For each difference, name the fix and the change that the
+   testbench needs.
+4. Compare the times of the three libraries in alternating runs.
+
+If no testbench meets the conditions, or a simulator does not support one, we
+record the reason as well.
+
+### N2 Speed up what takes time in practice
+
+We chose the present speedups from loads that repeat one operation. The next
+ones come from the operations that take the largest share of the time in the
+testbenches of N1.
+
+- Changes to the compatible mode follow
+  [the same steps as before](#how-to-speed-things-up), which confirm the
+  behavior of the official release.
+- We do not know yet why the fix mode is slower. In the small testbench
+  kirimasim executed only 1 percent more instructions but took 5 percent longer.
+  Leaving out groups of fix macros will narrow this down to the patches that
+  cause it.
+- We do not accept a change whose gain is hidden by the variation.
+
+### N3 Let people review the readings
+
+AI derived and reviewed the expectations of the tests. Nobody has approved them
+against the standard. A match with the tests alone therefore does not show that
+the library follows the standard.
+
+We begin with the expectations behind
+[the fixes that an existing testbench is most likely to notice](fix-mode-changes.md).
+After that come [the 61 failures that remain](fix-build.md#what-is-left-open) in
+the fix mode, by reason:
+
+| Reason for the failure | Tests | Next step |
+|---|---:|---|
+| The standard has more than one reading | 20 | People choose a reading and record why |
+| The reading needs a decision, or the printed text cannot be implemented as it is | 11 | People decide, and ask Accellera if necessary |
+| A printed declaration contradicts its description | 7 | Ask Accellera |
+| The test needs a correction | 14 | Correct it in [the suite](https://github.com/kurochan001/kirimasim-uvm-tests) |
+| A change would alter existing testbenches | 5 | Decide after N1 shows the impact |
+| DPI or support by the simulator is missing | 4 | Run them again when kirimasim can |
+
+### N4 Report upstream
+
+The fix mode should also help to improve the official release. Of the 125 fixes
+only [0002](../patches/0002-field-write-mask.patch) has a link to an upstream
+report in its patch. On 26 December 2026 the GitHub issues of Accellera had
+reports on the subjects of seven fixes:
+
+| Upstream report | Subject | Reported by | Fix |
+|---|---|---|---|
+| [#43](https://github.com/accellera-official/uvm-core/issues/43) | A field write enables extra bytes | Our developer | [0002](../checks/mask.md) |
+| [#42](https://github.com/accellera-official/uvm-core/issues/42) | Order of `pre_abort` when a run aborts | Our developer | [0003](../checks/abort.md) |
+| [#44](https://github.com/accellera-official/uvm-core/issues/44) | Minimum capacity of a packer | Our developer | [0113](../checks/packer-capacity.md) |
+| [#25](https://github.com/accellera-official/uvm-core/issues/25) | `uvm_push_sequencer` does not remove the request | Another user | [0063](../checks/push-sqr-done.md) |
+| [#23](https://github.com/accellera-official/uvm-core/issues/23) | `flush` resets `set_check_type(0)` | Another user | [0096](../checks/flush-settings.md) |
+| [#41](https://github.com/accellera-official/uvm-core/issues/41) | Setting for the check of port relationships. Overlaps in part | Another user | [0039](../checks/port-base.md) |
+| [#15](https://github.com/accellera-official/uvm-core/issues/15) | Severity overrides that survive `reset_report_handler` | Another user | [0031](../checks/report-reset.md) |
+
+Report #15 is closed on GitHub and tracked in the Mantis tracker of Accellera;
+2020.3.2 does not solve it yet. The other six are open. The upstream project
+values compatibility with earlier releases, so our reports will also describe
+the impact on it.
+
+1. Check whether GitHub or the Mantis tracker of Accellera has reports on the
+   remaining fixes.
+2. Write a small example that works without the suite. Give the clause number,
+   the expected behavior and the official behavior in our own words.
+3. Start with problems that stop the simulation or write wrong values. Send
+   clauses with several readings as questions after N3.
+4. Record the link under `Upstream:` in the patch.
+
+If a new official release solves the problem, remove the fix after
+[the controls and the full comparison](#comparison-and-acceptance-criteria).
+
+### N5 Run commercial simulators
+
+The patches contain no code for a particular simulator, but no commercial
+simulator has run them yet. The developers have no license, so this needs the
+help of somebody who has one.
+
+1. Run [the small test](getting-started.md#3-run-a-small-test) in both modes.
+2. Compare the output of a testbench between the official release and the
+   compatible mode.
+3. Run the suite. It has no runner for commercial simulators, so one has to be
+   written.
+
+We publish only the verdicts and whether the output was the same. As the
+[contribution guide](../CONTRIBUTING.md) says, output and diagnostics of
+commercial simulators stay private. We give times only if the license of the
+simulator allows it. A [report](../CONTRIBUTING.md) on the first step alone
+already helps.
+
+### N6 Measure on a machine without other work
+
+This is what is left of C1 and C4. Other work ran on the machine during the
+measurements so far, so differences of up to about 10 percent cannot be told
+from the variation. We will measure the [loads](load.md) and the small testbench
+again with the same commands and replace the tables.
+
+### When to drop the label "development version"
+
+We decide this when all of the following hold:
+
+- N1 is done, and every difference that it found in the compatible mode is
+  fixed.
+- The part of N3 on the fixes that users notice most is done.
+- N5 has results from at least one commercial simulator. Otherwise the archive
+  says at its start that this has not been checked.
+
+Dropping the label would not claim conformance to the whole standard. We will
+keep stating what we checked together with the results.
+
+We publish a new archive when the source of the library changes, with a higher
+last number such as `2020.3.2-2`. Changes to the documents alone need no new
+archive.
+
 ## Milestones
 
 Dates remain open. Move on when the completion criteria are met. M0 is shared
@@ -166,7 +326,9 @@ during C0, but new fix patches are written after C0 in the `` `ifdef `` form.
 
 ### Where we are
 
-As of 26 December 2026 one task is open: times on a machine without other work.
+As of 26 December 2026 one task of these stages is open: times on a machine
+without other work. [What comes next](#what-comes-next) describes the work after
+them.
 
 | Stage | State | Result |
 |---|---|---|

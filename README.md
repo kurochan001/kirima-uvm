@@ -71,7 +71,10 @@ shows why we measure both short tests and sustained workloads.
 ![The fix mode matches 2,620 of 2,829 tests, the official release 2,314. Of the 381 failures of the official release 306 match now, 61 still fail and 14 cannot run on kirimasim.](docs/diagrams/results.svg)
 
 This is a development version and no claim of conformance: nobody has approved
-the expectations of the tests against the standard.
+the expectations of the tests against the standard. The planned patches are
+done. [Next](docs/development-plan.md#what-comes-next) come real testbenches,
+commercial simulators, a review of the expectations by people and reports to
+Accellera.
 
 ### Run time
 
@@ -148,6 +151,8 @@ history of the stages.
 | How do I use the library? | [Getting started](docs/getting-started.md) |
 | Will my testbench run faster? | [Why Kirima UVM is faster](docs/speedups.md#will-it-help-my-testbench) |
 | What changes for my testbench in the fix mode? | [What the fix mode changes](docs/fix-mode-changes.md) |
+| What comes next? | [The plan](docs/development-plan.md#what-comes-next) |
+| How does it differ from similar projects? | [Related projects](docs/faq.md#are-there-related-projects) |
 | How can a correct mirror hide a corrupted register? | [Visual guide to MASK, FLAGS and the full comparison](docs/verification-guide.md) |
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |

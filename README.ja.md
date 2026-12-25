@@ -56,6 +56,7 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 ![2,829件のうち、公式版は2,314件、修正モードは2,620件が一致。公式版で失敗した381件は、306件が一致に変わり、61件は失敗のまま、14件は kirimasim で実行できない。](docs/diagrams/results.ja.svg)
 
 これは開発版で、規格への適合を示すものではありません。テストの期待値を、規格と照らして人が承認したわけではないためです。
+計画していたパッチはそろいました。これからは、実際のテストベンチと商用シミュレータでの確認、人による規格の確認、上流への報告を進めます。[今後の計画](docs/development-plan.ja.md#今後の計画)を見てください。
 
 ### 実行時間
 
@@ -126,6 +127,8 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 | ライブラリをどう使うか | [はじめて使う](docs/getting-started.ja.md) |
 | 自分のテストベンチは速くなるか | [なぜ速くなるのか](docs/speedups.ja.md#自分のテストベンチで効くか) |
 | 修正モードでテストベンチの何が変わるか | [修正モードで変わること](docs/fix-mode-changes.ja.md) |
+| これから何を進めるか | [今後の計画](docs/development-plan.ja.md#今後の計画) |
+| 似たプロジェクトとの違い | [関連するプロジェクト](docs/faq.ja.md#関連するプロジェクトはありますか) |
 | ミラーは正しいのに DUT の値が壊れるのはなぜか | [図で読む MASK・FLAGS と全件比較](docs/verification-guide.ja.md) |
 | 公式版でどんな差が出たか | [測定結果の内訳](docs/failures.ja.md) · [381件の CSV](docs/failures.csv) |
 | 1件の差をどう調べるか | [CSV の読み方](docs/failures.ja.md#csv-の読み方) → [操作フラグのビット図](docs/development-plan.ja.md#m1-で何を確かめるか) |
