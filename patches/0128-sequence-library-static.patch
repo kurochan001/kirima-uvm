@@ -1,0 +1,301 @@
+Give every sequence library its static sequences, and remove them from all
+instances.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SEQ_LIB_STATIC, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0009, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.4, 14.4.5.5, B.3.2.1 and B.3.2.2
+Tests: the four tests uB/test_sequence_library_macro* and the two tests
+u14/test_sequence_library_remove_*, on Verilator 5.054. kirimasim does not
+support two constructs of uvm_sequence_library
+Impact: In the fix mode, an instance of a library subtype holds the sequences
+that were registered statically with the subtype and its base classes, whether
+or not its constructor calls init_sequence_library. That method is virtual and
+adds each type only once. A constructor that relied on an incomplete list now
+selects from more sequences. remove_sequence also changes the other instances
+of the library type and the instances that are constructed later, and warns
+with the id SEQ_LIB/REMOVE if the type is not registered. Code in a subclass
+that reads the protected queue directly sees a removal only after the next
+call of a library method. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_sequence_library.svh and uvm_sequence_defines.svh keep their line
+counts. The change notices, the includes and the declarations go on blank
+lines; macros precede statements on their lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_seq_lib_static.svh b/src/kirima/fix_seq_lib_static.svh
+new file mode 100644
+index 0000000..7169b60
+--- /dev/null
++++ b/src/kirima/fix_seq_lib_static.svh
+@@ -0,0 +1,105 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SEQ-LIB-STATIC: the static registration of a uvm_sequence_library.
++//
++// IEEE 1800.2-2020 B.3.2 lets a sequence class add itself to a library type.
++// It is then available in every instance of that type, and 14.4 also gives a
++// subtype the sequences that were registered with its base classes. The
++// constructor in the example of 14.4.2 only calls super.new. The official
++// base constructor adds only the list of the base class, so a subtype misses
++// its own list unless its constructor calls init_sequence_library, which the
++// standard does not define.
++//
++// 14.4.5.5 says that remove_sequence updates the queues of all instances of
++// the library if the type was registered statically, and that it warns if
++// the sequence is not registered. The official method changes only the
++// instance that it is called on and never warns.
++//
++// In the fix mode init_sequence_library is virtual, so the base constructor
++// reaches the lists of the subtypes. Each list also calls the one of its
++// base class and leaves out the types that the instance already has, so that
++// a constructor can still call the method. remove_sequence takes the type
++// out of the static list and records the removal. Every instance applies the
++// removals that it has not seen before it uses its queue, so no list of the
++// instances is needed. The official code is kept unless
++// KIRIMA_UVM_FIX_SEQ_LIB_STATIC or KIRIMA_UVM_FIX_ALL is set. The macros
++// expand inside uvm_sequence_library and, through
++// uvm_sequence_library_utils, inside its subtypes.
++
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_STATIC_SVH
++`define KIRIMA_UVM_FIX_SEQ_LIB_STATIC_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_STATIC
++`define KIRIMA_UVM_FIX_SEQ_LIB_STATIC
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SEQ_LIB_STATIC
++`define KIRIMA_UVM_SEQ_LIB_VIRTUAL virtual
++// The removals of one library type. IN_BASE tells whether a base class holds
++// the type, and SYNC applies the removals of the base classes.
++`define KIRIMA_UVM_SEQ_LIB_REMOVALS(TYPE, IN_BASE, SYNC) \
++   static protected uvm_object_wrapper m_kirima_removed[$]; \
++   protected int m_kirima_removed_seen = m_kirima_removed.size(); \
++   protected virtual function bit m_kirima_registered(uvm_object_wrapper seq_type, bit remove); \
++     bit found = IN_BASE; \
++     for (int i = TYPE::m_typewide_sequences.size()-1; i >= 0; i--) \
++       if (TYPE::m_typewide_sequences[i] == seq_type) begin \
++         found = 1; \
++         if (remove) TYPE::m_typewide_sequences.delete(i); \
++       end \
++     if (found && remove) TYPE::m_kirima_removed.push_back(seq_type); \
++     return found; \
++   endfunction \
++   protected virtual function void m_kirima_sync(); \
++     SYNC \
++     while (m_kirima_removed_seen < TYPE::m_kirima_removed.size()) begin \
++       void'(m_kirima_drop(TYPE::m_kirima_removed[m_kirima_removed_seen])); \
++       m_kirima_removed_seen++; \
++     end \
++   endfunction
++`define KIRIMA_UVM_SEQ_LIB_UTILS(TYPE) \
++   `KIRIMA_UVM_SEQ_LIB_REMOVALS(TYPE, super.m_kirima_registered(seq_type, 0), super.m_kirima_sync();)
++`define KIRIMA_UVM_SEQ_LIB_DECL \
++   `KIRIMA_UVM_SEQ_LIB_REMOVALS(this_type, 0, ) \
++   protected function bit m_kirima_has(uvm_object_wrapper seq_type); \
++     foreach (sequences[i]) \
++       if (sequences[i] == seq_type) return 1; \
++     return 0; \
++   endfunction \
++   protected function bit m_kirima_drop(uvm_object_wrapper seq_type); \
++     foreach (sequences[i]) \
++       if (sequences[i] == seq_type) begin \
++         sequences.delete(i); \
++         return 1; \
++       end \
++     return 0; \
++   endfunction
++`define KIRIMA_UVM_SEQ_LIB_SUPER_INIT super.init_sequence_library();
++`define KIRIMA_UVM_SEQ_LIB_NEW(SEQ_TYPE) if (!m_kirima_has(SEQ_TYPE))
++`define KIRIMA_UVM_SEQ_LIB_SYNC m_kirima_sync();
++`define KIRIMA_UVM_SEQ_LIB_REMOVE \
++  m_kirima_sync(); \
++  if (m_kirima_registered(seq_type, 1)) begin \
++    m_kirima_sync(); \
++    return; \
++  end
++`define KIRIMA_UVM_SEQ_LIB_NOT_REGISTERED \
++  uvm_report_warning("SEQ_LIB/REMOVE", {"The sequence type '", \
++    seq_type == null ? "null" : seq_type.get_type_name(), "' is not registered with '", get_full_name(), "'"});
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SEQ_LIB_VIRTUAL
++`define KIRIMA_UVM_SEQ_LIB_UTILS(TYPE)
++`define KIRIMA_UVM_SEQ_LIB_DECL
++`define KIRIMA_UVM_SEQ_LIB_SUPER_INIT
++`define KIRIMA_UVM_SEQ_LIB_NEW(SEQ_TYPE)
++`define KIRIMA_UVM_SEQ_LIB_SYNC
++`define KIRIMA_UVM_SEQ_LIB_REMOVE
++`define KIRIMA_UVM_SEQ_LIB_NOT_REGISTERED
++`endif
++
++`endif
+diff --git a/src/macros/uvm_sequence_defines.svh b/src/macros/uvm_sequence_defines.svh
+index 31cd266..d483a0f 100644
+--- a/src/macros/uvm_sequence_defines.svh
++++ b/src/macros/uvm_sequence_defines.svh
+@@ -21,7 +21,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //------------------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SEQ-LIB-STATIC, see src/kirima/fix_seq_lib_static.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -30,7 +30,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_seq_lib_static.svh"
+ 
+ // Title -- NODOCS -- Sequence-Related Macros
+ 
+@@ -258,10 +258,10 @@
+ `define uvm_sequence_library_utils(TYPE) \
+ \
+    static protected uvm_object_wrapper m_typewide_sequences[$]; \
+-   \
++   `KIRIMA_UVM_SEQ_LIB_UTILS(TYPE) \
+    function void init_sequence_library(); \
+-     foreach (TYPE::m_typewide_sequences[i]) \
+-       sequences.push_back(TYPE::m_typewide_sequences[i]); \
++     `KIRIMA_UVM_SEQ_LIB_SUPER_INIT foreach (TYPE::m_typewide_sequences[i]) \
++       `KIRIMA_UVM_SEQ_LIB_NEW(TYPE::m_typewide_sequences[i]) sequences.push_back(TYPE::m_typewide_sequences[i]); \
+    endfunction \
+    \
+    static function void add_typewide_sequence(uvm_object_wrapper seq_type); \
+diff --git a/src/seq/uvm_sequence_library.svh b/src/seq/uvm_sequence_library.svh
+index c3c551e..ff55a57 100644
+--- a/src/seq/uvm_sequence_library.svh
++++ b/src/seq/uvm_sequence_library.svh
+@@ -30,9 +30,9 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: SEQ-LIB-STATIC, see src/kirima/fix_seq_lib_static.svh.
+ `include "kirima/fix_seq_api.svh"
+-
++`include "kirima/fix_seq_lib_static.svh"
+ typedef class uvm_sequence_library_cfg;
+ 
+ //
+@@ -303,7 +303,7 @@ class uvm_sequence_library #(type REQ=uvm_sequence_item,RSP=REQ) extends uvm_seq
+    //
+    // All subtypes of this class must call init_sequence_library in its
+    // constructor.
+-   extern function void init_sequence_library();
++   extern `KIRIMA_UVM_SEQ_LIB_VIRTUAL function void init_sequence_library();
+ 
+    // Macro -- NODOCS -- uvm_sequence_library_utils
+    //
+@@ -325,7 +325,7 @@ class uvm_sequence_library #(type REQ=uvm_sequence_item,RSP=REQ) extends uvm_seq
+    //------------------------------------------
+ 
+    typedef uvm_sequence_library #(REQ,RSP) this_type;
+-
++   `KIRIMA_UVM_SEQ_LIB_DECL
+    static protected uvm_object_wrapper m_typewide_sequences[$];
+    bit m_abort;
+ 
+@@ -494,14 +494,14 @@ endfunction
+ // ---------------
+ 
+ function void uvm_sequence_library::remove_sequence(uvm_object_wrapper seq_type);
+-  foreach (sequences[i]) begin
++  `KIRIMA_UVM_SEQ_LIB_REMOVE foreach (sequences[i]) begin
+     
+     if (sequences[i] == seq_type) begin
+       sequences.delete(i);
+       return;
+     end
+   end
+-
++  `KIRIMA_UVM_SEQ_LIB_NOT_REGISTERED
+ endfunction
+ 
+ 
+@@ -509,7 +509,7 @@ endfunction
+ // -------------
+ 
+ function void uvm_sequence_library::get_sequences(ref uvm_object_wrapper seq_types[$]);
+-  foreach (sequences[i]) begin
++  `KIRIMA_UVM_SEQ_LIB_SYNC foreach (sequences[i]) begin
+     
+     seq_types.push_back(sequences[i]);
+   end
+@@ -520,7 +520,7 @@ endfunction
+ // ------------
+ 
+ function uvm_object_wrapper uvm_sequence_library::get_sequence(int unsigned idx);
+-  if(idx < sequences.size()) begin
++  `KIRIMA_UVM_SEQ_LIB_SYNC if(idx < sequences.size()) begin
+     
+     return sequences[idx];
+   end
+@@ -556,7 +556,7 @@ endfunction
+ 
+ function void uvm_sequence_library::init_sequence_library();
+   foreach (this_type::m_typewide_sequences[i]) begin
+-    
++    `KIRIMA_UVM_SEQ_LIB_NEW(this_type::m_typewide_sequences[i])
+     sequences.push_back(this_type::m_typewide_sequences[i]);
+   end
+ 
+@@ -591,7 +591,7 @@ endfunction
+ // -----------
+ 
+ function bit uvm_sequence_library::m_dyn_check(uvm_object_wrapper seq_type);
+-  if (!m_check(seq_type,this)) begin
++  `KIRIMA_UVM_SEQ_LIB_SYNC if (!m_check(seq_type,this)) begin
+     
+     return 0;
+   end
+@@ -640,7 +640,7 @@ endfunction
+ // -------------
+ 
+ function void uvm_sequence_library::pre_randomize();
+-  m_get_config();
++  `KIRIMA_UVM_SEQ_LIB_SYNC m_get_config();
+ endfunction
+ 
+ 
+@@ -732,7 +732,7 @@ task uvm_sequence_library::body();
+     return;
+   end
+ 
+-  if (sequences.size() == 0) begin
++  `KIRIMA_UVM_SEQ_LIB_SYNC if (sequences.size() == 0) begin
+     `uvm_error("SEQLIB/NOSEQS", "Sequence library does not contain any sequences. Did you forget to call init_sequence_library() in the constructor?")
+     return;
+   end
+@@ -807,7 +807,7 @@ task uvm_sequence_library::body();
+       UVM_SEQ_LIB_USER: begin
+         for (int i=1; i<=sequence_count; i++) begin
+           int user_selection;
+-          user_selection = select_sequence(sequences.size()-1);
++          `KIRIMA_UVM_SEQ_LIB_SYNC user_selection = select_sequence(sequences.size()-1);
+           if (user_selection >= sequences.size()) begin
+             `uvm_error("SEQLIB/USER_FAIL", "User sequence selection out of range")
+             wrap = REQ::get_type();
+@@ -892,7 +892,7 @@ function void uvm_sequence_library::do_print(uvm_printer printer);
+ 
+    printer.print_array_footer();
+ 
+-   printer.print_array_header("sequences",sequences.size(),"queue_object_types");
++   `KIRIMA_UVM_SEQ_LIB_SYNC printer.print_array_header("sequences",sequences.size(),"queue_object_types");
+    foreach (sequences[i]) begin
+      
+      printer.print_generic($sformatf("[%0d]",i),"uvm_object_wrapper","-",sequences[i].get_type_name());

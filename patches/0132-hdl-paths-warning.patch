@@ -1,0 +1,113 @@
+Warn once about an HDL path that cannot be accessed.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_HDL_PATHS_WARNING, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 E.7
+Tests: the test uE/test_hdl_path_sequence_warns_*, on Verilator 5.054 with DPI
+Impact: In the fix mode, uvm_reg_mem_hdl_paths_seq issues a warning instead of
+errors for a path that the simulator cannot access, and does not read the DUT.
+A testbench that relied on the error count to find wrong paths has to count
+the warnings. A path that can be found but not read is no longer reported.
+Without the macro the official code is compiled and the output is unchanged.
+Lines: uvm_reg_mem_hdl_paths_seq.svh keeps its line count. The change notice
+and the include go on blank lines; the read is changed in place, and a macro
+follows two conditions on their lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_hdl_paths_warning.svh b/src/kirima/fix_hdl_paths_warning.svh
+new file mode 100644
+index 0000000..0bef07b
+--- /dev/null
++++ b/src/kirima/fix_hdl_paths_warning.svh
+@@ -0,0 +1,39 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// HDL-PATHS-WARNING: the messages of uvm_reg_mem_hdl_paths_seq.
++//
++// IEEE 1800.2-2020 E.7 says that a warning is issued for a path that the
++// simulator cannot access, that finer permissions such as separate read
++// permissions are not checked, and that no reads or writes of the DUT are
++// needed. The official sequence also reads each path of a register, and it
++// reports errors: two for a register path and one for a memory path.
++//
++// In the fix mode the sequence only checks whether the path can be accessed,
++// and it issues one warning with the same id and text. The official code is
++// kept unless KIRIMA_UVM_FIX_HDL_PATHS_WARNING or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_HDL_PATHS_WARNING_SVH
++`define KIRIMA_UVM_FIX_HDL_PATHS_WARNING_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_HDL_PATHS_WARNING
++`define KIRIMA_UVM_FIX_HDL_PATHS_WARNING
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_HDL_PATHS_WARNING
++`define KIRIMA_UVM_HDL_PATHS_READ(PATH, DATA) 1
++// Replaces the official error, which stays in the branch that is not taken.
++`define KIRIMA_UVM_HDL_PATHS_REPORT(KIND, PATH, NAME) \
++  uvm_report_warning("uvm_reg_mem_hdl_paths_seq", \
++    $sformatf("HDL path \"%s\" for %s \"%s\" is not accessible", PATH, KIND, NAME)); \
++  if (0)
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_HDL_PATHS_READ(PATH, DATA) uvm_hdl_read(PATH, DATA)
++`define KIRIMA_UVM_HDL_PATHS_REPORT(KIND, PATH, NAME)
++`endif
++
++`endif
+diff --git a/src/reg/sequences/uvm_reg_mem_hdl_paths_seq.svh b/src/reg/sequences/uvm_reg_mem_hdl_paths_seq.svh
+index f1117a0..747e7a9 100644
+--- a/src/reg/sequences/uvm_reg_mem_hdl_paths_seq.svh
++++ b/src/reg/sequences/uvm_reg_mem_hdl_paths_seq.svh
+@@ -20,7 +20,7 @@
+ //    the License for the specific language governing
+ //    permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: HDL-PATHS-WARNING, see src/kirima/fix_hdl_paths_warning.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -29,7 +29,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_hdl_paths_warning.svh"
+ //
+ // TITLE -- NODOCS -- HDL Paths Checking Test Sequence
+ //
+@@ -165,12 +165,12 @@ class uvm_reg_mem_hdl_paths_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_re
+           foreach (path.slices[j]) begin
+             string p_ = path.slices[j].path;
+             uvm_reg_data_t d;
+-            if (!uvm_hdl_read(p_,d)) begin
++            if (!`KIRIMA_UVM_HDL_PATHS_READ(p_,d)) begin
+               `uvm_error("uvm_reg_mem_hdl_paths_seq",
+               $sformatf("HDL path \"%s\" for register \"%s\" is not readable",
+               p_, r.get_full_name()))
+             end
+-            if (!uvm_hdl_check_path(p_)) begin
++            if (!uvm_hdl_check_path(p_)) begin `KIRIMA_UVM_HDL_PATHS_REPORT("register", p_, r.get_full_name())
+               `uvm_error("uvm_reg_mem_hdl_paths_seq",
+               $sformatf("HDL path \"%s\" for register \"%s\" is not accessible",
+               p_, r.get_full_name()))
+@@ -202,7 +202,7 @@ class uvm_reg_mem_hdl_paths_seq extends uvm_reg_sequence #(uvm_sequence #(uvm_re
+           foreach (path.slices[j]) begin 
+             
+             string p_ = path.slices[j].path;
+-            if(!uvm_hdl_check_path(p_)) begin
++            if(!uvm_hdl_check_path(p_)) begin `KIRIMA_UVM_HDL_PATHS_REPORT("memory", p_, m.get_full_name())
+               `uvm_error("uvm_reg_mem_hdl_paths_seq",
+               $sformatf("HDL path \"%s\" for memory \"%s\" is not accessible",
+               p_, m.get_full_name()))

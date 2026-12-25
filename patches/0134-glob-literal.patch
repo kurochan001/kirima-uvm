@@ -1,0 +1,146 @@
+Give only *, + and ? a special meaning in simplified expressions.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_GLOB_LITERAL, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0095 and 0119, which change the same files, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 F.3.3.1
+Tests: uF/test_regex_is_match_posix_and_simplified_119, on Verilator 5.054
+with DPI
+Impact: In the fix mode, an expression without slashes in uvm_is_match, in the
+scopes of resources and settings and in the other calls that take such
+expressions matches the characters ^ $ | { } and the backslash only with
+themselves. An expression such as ^top.* has to be written between slashes, as
+/^top\..*/. Without the macro the official code is compiled and the output is
+unchanged.
+Lines: uvm_regex.svh keeps its line count. The change notice shares a line
+with the include on a blank line; the function goes on a blank line, and
+macros precede statements on their lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/dpi/uvm_regex.svh b/src/dpi/uvm_regex.svh
+index f02a67b..32b7f58 100644
+--- a/src/dpi/uvm_regex.svh
++++ b/src/dpi/uvm_regex.svh
+@@ -29,7 +29,7 @@
+ //----------------------------------------------------------------------
+ // Modified by Kirima UVM in 2026: GLOB-PLUS, see src/kirima/fix_glob_plus.svh.
+ `include "kirima/fix_glob_plus.svh"
+-
++`include "kirima/fix_glob_literal.svh" // Modified by Kirima UVM in 2026: GLOB-LITERAL, see that file.
+ 
+ `ifndef UVM_REGEX_NO_DPI
+ import "DPI-C" function string uvm_re_deglobbed(string glob, bit with_brackets);
+@@ -51,7 +51,7 @@ function int uvm_re_match(string re, string str, bit deglob = 0);
+   uvm_regex_cache cache;
+   chandle cached[$];
+   int retval;
+-  
++  `KIRIMA_UVM_GLOB_TO_RE(re, deglob)
+   cache = uvm_regex_cache::get_inst();
+   cached = cache.get(re);
+   if (cached.size()) begin
+@@ -77,7 +77,7 @@ endfunction : uvm_re_match
+ function int uvm_re_match(string re, string str, bit deglob = 0);
+   int retval;
+   bit success;
+-  success = uvm_re_compexecfree(re, str, deglob, retval);
++  `KIRIMA_UVM_GLOB_TO_RE(re, deglob) success = uvm_re_compexecfree(re, str, deglob, retval);
+   if (!success) begin
+     uvm_report_error("UVM/DPI/REGEX", uvm_re_buffer());
+   end
+@@ -88,7 +88,7 @@ endfunction : uvm_re_match
+ 
+ 
+ function string uvm_glob_to_re(string glob);
+-  return uvm_re_deglobbed(glob, 1);
++  `KIRIMA_UVM_GLOB_TO_RE(glob, 1) return uvm_re_deglobbed(glob, 1);
+ endfunction : uvm_glob_to_re
+ 
+ `else
+diff --git a/src/kirima/fix_glob_literal.svh b/src/kirima/fix_glob_literal.svh
+new file mode 100644
+index 0000000..3c0c5be
+--- /dev/null
++++ b/src/kirima/fix_glob_literal.svh
+@@ -0,0 +1,60 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// GLOB-LITERAL: the ordinary characters of the simplified notation.
++//
++// IEEE 1800.2-2020 F.3.3.1 gives the simplified notation of uvm_is_match
++// only the special characters *, + and ?. In UVM 2020.3.2 a leading ^ is an
++// anchor instead of a character. With DPI a trailing $ is an anchor too, and
++// the characters ^ $ | { } and the backslash keep their meaning in regular
++// expressions, so that a|b matches ab... as well.
++//
++// In the fix mode every character other than *, + and ? stands for itself.
++// With DPI the library writes such an expression as a regular expression
++// between slashes before it calls the C code, which is unchanged. The
++// results are kept in a table that is emptied when it holds 4096
++// expressions. Expressions between slashes, the empty expression and a
++// single slash are passed on as they are. The official code is kept unless
++// KIRIMA_UVM_FIX_GLOB_LITERAL or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_GLOB_LITERAL_SVH
++`define KIRIMA_UVM_FIX_GLOB_LITERAL_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_GLOB_LITERAL
++`define KIRIMA_UVM_FIX_GLOB_LITERAL
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_GLOB_LITERAL
++`define KIRIMA_UVM_GLOB_STRIP(RE)
++`define KIRIMA_UVM_GLOB_TO_RE(RE, DEGLOB) if (DEGLOB) RE = kirima_uvm_glob_literal(RE);
++// Not a macro: Verilator 5.054 loses track of strings after "\\" in one.
++`ifndef UVM_REGEX_NO_DPI
++function automatic string kirima_uvm_glob_literal(string glob);
++  static string converted[string];
++  string re;
++  if (glob == "" || glob == "/" || (glob[0] == "/" && glob[glob.len()-1] == "/")) return glob;
++  if (converted.exists(glob)) return converted[glob];
++  re = "/^";
++  for (int i = 0; i < glob.len(); i++)
++    case (glob[i])
++      "*", "+": re = {re, ".", glob.substr(i, i)};
++      "?": re = {re, "."};
++      "^", "$", "|", "{", "}", "\\", ".", "[", "]", "(", ")": re = {re, "\\", glob.substr(i, i)};
++      default: re = {re, glob.substr(i, i)};
++    endcase
++  re = {re, "$/"};
++  if (converted.num() >= 4096) converted.delete();
++  converted[glob] = re;
++  return re;
++endfunction
++`endif
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_GLOB_STRIP(RE) if (RE[0] == "^") RE = RE.substr(1, RE.len()-1);
++`define KIRIMA_UVM_GLOB_TO_RE(RE, DEGLOB)
++`endif
++
++`endif
+diff --git a/src/kirima/glob_prepare.svh b/src/kirima/glob_prepare.svh
+index c8b7042..1fd739c 100644
+--- a/src/kirima/glob_prepare.svh
++++ b/src/kirima/glob_prepare.svh
+@@ -23,8 +23,8 @@ function int kirima_uvm_glob_prepare(inout string re);
+   end
+   given = re;
+   `KIRIMA_UVM_GLOB_PLUS(re)
+-  if (re[0] == "^")
+-    re = re.substr(1, re.len()-1);
++  // The official code, unless GLOB-LITERAL is set.
++  `KIRIMA_UVM_GLOB_STRIP(re)
+   count = 0;
+   while (count < re.len() && re.getc(count) != "*" && re.getc(count) != "?")
+     count++;

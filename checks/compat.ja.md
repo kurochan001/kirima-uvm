@@ -10,6 +10,7 @@ C0 では、これを確かめる道具を用意し、わざと加えた変更�
 | [`check_lines.py`](../tools/check_lines.py) | どの SystemVerilog ファイルも行数が変わらず、`` `__FILE__ `` か `` `__LINE__ `` を含むマクロ（間接的なものを含めて101個）を展開する行が、同じ行番号に同じ内容で残ること。[`prepare_build.py`](../tools/prepare_build.py) はビルドのたびにこれを実行します |
 | [`full_output_uvm.py`](../tools/full_output_uvm.py) | スイートの `full_output.py` と `run_with_uvm.py` を使って、別のライブラリでテストの標準出力全体を取り、テストごとに状態、入力、出力が同じであることを求めます。正規化するのはライブラリのディレクトリ名だけです |
 | [`compat_probe.sv`](compat_probe.sv) と [`compat_probe.py`](compat_probe.py) | 小さな環境が、コード中の19か所で、実行中のプロセスの乱数状態、作られた UVM オブジェクトの数、時刻を出力します。派生クラスは20種類のユーザーフックの呼び出しを記録し、3つのプロセスが `#0`、イベント、バリアの前後で起床順を出力します。スクリプトは複数のシードで出力全体を比べます |
+| [`compare_source.py`](../tools/compare_source.py) | 2つのライブラリの展開後のソースを、DPI の定義5通りで字句ごとに比べること。修正パッチは、ここで互換モードのビルドを変えてはいけません |
 | [`ledger.py`](../tools/ledger.py) | `src/` にあるオブジェクト生成、fork、乱数呼び出しを、クラスとルーチン、`get_randstate` と `set_randstate` の間にあるかどうかとともに列挙します |
 
 ## 2026年12月24日の結果

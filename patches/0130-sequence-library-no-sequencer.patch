@@ -1,0 +1,87 @@
+Let a sequence library run without a sequencer.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0129, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.4 and 14.2.3.1
+Tests:
+u14/test_sequence_library_default_rand_runs_body_members_without_sequencer, on
+Verilator 5.054. kirimasim does not support two constructs of
+uvm_sequence_library
+Impact: In the fix mode, a uvm_sequence_library that is started with a null
+sequencer runs its members instead of ending the simulation with the fatal
+message SEQLIB/VIRT_SEQ. Without the macro the official code is compiled and
+the output is unchanged.
+Lines: uvm_sequence_library.svh keeps its line count. The change notice and
+the include replace an empty comment line; the condition is changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_seq_lib_no_sequencer.svh b/src/kirima/fix_seq_lib_no_sequencer.svh
+new file mode 100644
+index 0000000..5850f17
+--- /dev/null
++++ b/src/kirima/fix_seq_lib_no_sequencer.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SEQ-LIB-NO-SEQUENCER: a uvm_sequence_library that is started without a
++// sequencer.
++//
++// IEEE 1800.2-2020 14.4 starts a sequence library like any other sequence,
++// and 14.2.3.1 lets a sequence start without a sequencer. The official body
++// reports a fatal error in this case, even if no member of the library needs
++// a sequencer.
++//
++// In the fix mode the library runs its members without a sequencer too. A
++// member that sends an item still reports that it has none. The mode
++// UVM_SEQ_LIB_ITEM needs a sequencer; the library already replaces it by
++// UVM_SEQ_LIB_RAND with an error. The official code is kept unless
++// KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER_SVH
++`define KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER
++`define KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER
++`define KIRIMA_UVM_SEQ_LIB_NEEDS_SEQUENCER 0 &&
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SEQ_LIB_NEEDS_SEQUENCER
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_library.svh b/src/seq/uvm_sequence_library.svh
+index c489538..1e9547d 100644
+--- a/src/seq/uvm_sequence_library.svh
++++ b/src/seq/uvm_sequence_library.svh
+@@ -35,7 +35,7 @@
+ `include "kirima/fix_seq_lib_static.svh"
+ typedef class uvm_sequence_library_cfg;
+ `include "kirima/fix_seq_lib_index.svh" // Modified by Kirima UVM in 2026: SEQ-LIB-INDEX, see that file.
+-//
++`include "kirima/fix_seq_lib_no_sequencer.svh" // Modified by Kirima UVM in 2026: SEQ-LIB-NO-SEQUENCER, see that file.
+ // CLASS -- NODOCS -- uvm_sequence_library
+ //
+ // The ~uvm_sequence_library~ is a sequence that contains a list of registered
+@@ -726,7 +726,7 @@ task uvm_sequence_library::body();
+   uvm_object_wrapper wrap;
+   uvm_phase starting_phase = get_starting_phase();
+    
+-  if (m_sequencer == null) begin
++  if (`KIRIMA_UVM_SEQ_LIB_NEEDS_SEQUENCER m_sequencer == null) begin
+     `uvm_fatal("SEQLIB/VIRT_SEQ", {"Sequence library 'm_sequencer' handle is null ",
+     " no current support for running as a virtual sequence."})
+     return;

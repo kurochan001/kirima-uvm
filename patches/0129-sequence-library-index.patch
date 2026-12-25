@@ -1,0 +1,132 @@
+Keep the index variables of a sequence library within its list.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_SEQ_LIB_INDEX, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0128, which changes the same file, and 0001, which provides
+src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 14.4.4.7 and 14.4.4.8
+Tests: the two tests u14/test_sequence_library_randc_field_*, on Verilator
+5.054. kirimasim does not support two constructs of uvm_sequence_library
+Impact: In the fix mode, randomizing select_rand or select_randc of a
+uvm_sequence_library gives an index of a registered sequence at any time, not
+only while the library runs. The random values of the library can change,
+because its constraints are enabled when it is randomized. Without the macro
+the official code is compiled and the output is unchanged.
+Lines: uvm_sequence_library.svh keeps its line count. The change notice shares
+a line with the include on a blank line; the modes are changed in place.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_seq_lib_index.svh b/src/kirima/fix_seq_lib_index.svh
+new file mode 100644
+index 0000000..2623d6c
+--- /dev/null
++++ b/src/kirima/fix_seq_lib_index.svh
+@@ -0,0 +1,37 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// SEQ-LIB-INDEX: the constraints on the index variables of a
++// uvm_sequence_library.
++//
++// IEEE 1800.2-2020 14.4.4.7 and 14.4.4.8 constrain select_rand and
++// select_randc to valid indices into the registered sequences. The official
++// constructor disables both constraints, and body enables only the one that
++// it needs while it selects, so a subclass or a testbench that randomizes
++// the variables gets indices outside the list.
++//
++// In the fix mode both constraints are enabled, except that body disables
++// the one that it does not use while it selects, because the value of the
++// other variable may be out of date. The official code is kept unless
++// KIRIMA_UVM_FIX_SEQ_LIB_INDEX or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_INDEX_SVH
++`define KIRIMA_UVM_FIX_SEQ_LIB_INDEX_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_SEQ_LIB_INDEX
++`define KIRIMA_UVM_FIX_SEQ_LIB_INDEX
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_SEQ_LIB_INDEX
++`define KIRIMA_UVM_SEQ_LIB_INDEX_MODE 1
++`define KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(NAME, MODE) NAME.constraint_mode(MODE);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_SEQ_LIB_INDEX_MODE 0
++`define KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(NAME, MODE)
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequence_library.svh b/src/seq/uvm_sequence_library.svh
+index ff55a57..c489538 100644
+--- a/src/seq/uvm_sequence_library.svh
++++ b/src/seq/uvm_sequence_library.svh
+@@ -34,7 +34,7 @@
+ `include "kirima/fix_seq_api.svh"
+ `include "kirima/fix_seq_lib_static.svh"
+ typedef class uvm_sequence_library_cfg;
+-
++`include "kirima/fix_seq_lib_index.svh" // Modified by Kirima UVM in 2026: SEQ-LIB-INDEX, see that file.
+ //
+ // CLASS -- NODOCS -- uvm_sequence_library
+ //
+@@ -428,8 +428,8 @@ endclass
+ function uvm_sequence_library::new(string name="");
+    super.new(name);
+    init_sequence_library();
+-   valid_rand_selection.constraint_mode(0);
+-   valid_randc_selection.constraint_mode(0);
++   valid_rand_selection.constraint_mode(`KIRIMA_UVM_SEQ_LIB_INDEX_MODE);
++   valid_randc_selection.constraint_mode(`KIRIMA_UVM_SEQ_LIB_INDEX_MODE);
+ endfunction
+ 
+ 
+@@ -756,7 +756,7 @@ task uvm_sequence_library::body();
+     case (selection_mode)
+ 
+       UVM_SEQ_LIB_RAND: begin
+-        valid_rand_selection.constraint_mode(1);
++        `KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(valid_randc_selection, 0) valid_rand_selection.constraint_mode(1);
+         valid_sequence_count.constraint_mode(0);
+         for (int i=1; i<=sequence_count; i++) begin
+           if (!randomize(select_rand)) begin
+@@ -768,13 +768,13 @@ task uvm_sequence_library::body();
+           end
+           execute(wrap);
+         end
+-        valid_rand_selection.constraint_mode(0);
++        `KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(valid_randc_selection, 1) valid_rand_selection.constraint_mode(`KIRIMA_UVM_SEQ_LIB_INDEX_MODE);
+         valid_sequence_count.constraint_mode(1);
+       end
+ 
+       UVM_SEQ_LIB_RANDC: begin
+         uvm_object_wrapper q[$];
+-        valid_randc_selection.constraint_mode(1);
++        `KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(valid_rand_selection, 0) valid_randc_selection.constraint_mode(1);
+         valid_sequence_count.constraint_mode(0);
+         for (int i=1; i<=sequence_count; i++) begin
+           if (!randomize(select_randc)) begin
+@@ -786,14 +786,14 @@ task uvm_sequence_library::body();
+           end
+           q.push_back(wrap);
+         end
+-        valid_randc_selection.constraint_mode(0);
++        `KIRIMA_UVM_SEQ_LIB_INDEX_OTHER(valid_rand_selection, 1) valid_randc_selection.constraint_mode(`KIRIMA_UVM_SEQ_LIB_INDEX_MODE);
+         valid_sequence_count.constraint_mode(1);
+         foreach(q[i]) begin
+           
+           execute(q[i]);
+         end
+ 
+-        valid_randc_selection.constraint_mode(0);
++        valid_randc_selection.constraint_mode(`KIRIMA_UVM_SEQ_LIB_INDEX_MODE);
+         valid_sequence_count.constraint_mode(1);
+       end
+ 

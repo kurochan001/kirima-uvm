@@ -347,6 +347,16 @@ the order in which locks are granted, and the events of every event pool.
 [TODO](../TODO.md) gives the reason for each group that keeps the official
 reading.
 
+**Cases beyond the index, 25 December 2026.** The index holds the failures on
+kirimasim. Patches 0128 to 0135 fix 15 more cases that only Verilator or the
+runners with DPI show: [sequence libraries](../checks/seq-lib.md),
+[two messages about settings](../checks/setting-reports.md),
+[HDL paths](../checks/hdl-paths.md),
+[the simplified notation](../checks/glob-literal.md) and
+[expressions as field names](../checks/config-field.md).
+[`compare_source.py`](../tools/compare_source.py) now checks that a fix patch
+leaves the preprocessed source of the compatible build as it was.
+
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
 baseline build and leaves 36 more tests unsupported. Those 36 tests had not

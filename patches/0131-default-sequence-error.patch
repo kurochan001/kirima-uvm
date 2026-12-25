@@ -1,0 +1,88 @@
+Report an error for a default sequence that is not a sequence.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0062, 0064, 0102, 0107, 0116 and 0122, which change the same file,
+and 0001, which provides src/kirima/mode.svh
+Clauses: IEEE 1800.2-2020 15.3.5
+Tests: the two tests u15/test_default_sequence_rejects_* print the expected
+lines on Verilator 5.054. They still fail, because they do not declare the new
+error
+Impact: In the fix mode, a sequencer whose default sequence has a type that is
+not a sequence reports an error instead of a warning, with the same id
+PHASESEQ and a text that names the type. A testbench with such a setting now
+counts an error. Without the macro the official code is compiled and the
+output is unchanged.
+Lines: uvm_sequencer_base.svh keeps its line count. The change notice shares a
+line with the include on a blank line; the macro follows a condition on its
+line.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/kirima/fix_default_seq_error.svh b/src/kirima/fix_default_seq_error.svh
+new file mode 100644
+index 0000000..a456160
+--- /dev/null
++++ b/src/kirima/fix_default_seq_error.svh
+@@ -0,0 +1,35 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// DEFAULT-SEQ-ERROR: a default sequence whose type is not a sequence.
++//
++// IEEE 1800.2-2020 15.3.5 says that an error message is generated and no
++// default sequence is started if the object that the factory creates for a
++// default sequence cannot be cast to uvm_sequence_base. The official
++// sequencer starts nothing, but it reports only a warning, whose text also
++// holds a stray %s.
++//
++// In the fix mode it reports an error with the same id. The official code is
++// kept unless KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR or KIRIMA_UVM_FIX_ALL is set.
++
++`ifndef KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR_SVH
++`define KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR
++`define KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR
++`define KIRIMA_UVM_DEFAULT_SEQ_ERROR \
++        uvm_report_error("PHASESEQ", {"Default sequence for phase '", phase.get_name(), \
++          "': the type '", wrapper.get_type_name(), "' is not a sequence type"}); \
++        return;
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_DEFAULT_SEQ_ERROR
++`endif
++
++`endif
+diff --git a/src/seq/uvm_sequencer_base.svh b/src/seq/uvm_sequencer_base.svh
+index d729bdc..5ce8474 100644
+--- a/src/seq/uvm_sequencer_base.svh
++++ b/src/seq/uvm_sequencer_base.svh
+@@ -1400,7 +1400,7 @@ function void uvm_sequencer_base::set_max_zero_time_wait_relevant_count(int new_
+    m_max_zero_time_wait_relevant_count = new_val ;
+ endfunction
+ 
+-
++`include "kirima/fix_default_seq_error.svh" // Modified by Kirima UVM in 2026: DEFAULT-SEQ-ERROR, see that file.
+ // start_phase_sequence
+ // --------------------
+ 
+@@ -1449,7 +1449,7 @@ function void uvm_sequencer_base::start_phase_sequence(uvm_phase phase);
+ 
+       if (!$cast(seq, f.create_object_by_type(wrapper, get_full_name(),
+       wrapper.get_type_name()))
+-      || seq == null) begin
++      || seq == null) begin `KIRIMA_UVM_DEFAULT_SEQ_ERROR
+         `uvm_warning("PHASESEQ", {"Default sequence for phase '",
+         phase.get_name(),"' %s is not a sequence type"})
+         return;

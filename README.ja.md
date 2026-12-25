@@ -11,7 +11,7 @@ UVM（Universal Verification Methodology）ライブラリの独立開発プロ�
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とし、同じソースから二つのモードを作ります。
 互換モードは公式版と同じ動作のまま速くする版、修正モードは規格に合わせる修正を加えた版です。
 
-**C4：互換モードのビルドを評価しました。** 全127件のパッチを当てたビルドの出力は、kirimasim と Verilator でのどの比較でも公式版と同じで、遅くなった負荷はありませんでした。
+**C4：互換モードのビルドを評価しました。** 0001 から 0127 のパッチを当てたビルドの出力は、kirimasim と Verilator でのどの比較でも公式版と同じで、遅くなった負荷はありませんでした。
 [評価のページ](docs/compatible-build.ja.md)に、ビルドの方法、比べた範囲、時間、確認していないことをまとめました。
 ライブラリとシミュレータの効果は、[別のページ](docs/simulator-costs.ja.md)で分けて示します。
 
@@ -20,6 +20,10 @@ UVM（Universal Verification Methodology）ライブラリの独立開発プロ�
 アイテムの受け渡しでは12〜20%減りました。
 測定値、時間、検査は、[関数](checks/fast-functions.ja.md)と[状態を持つ処理](checks/fast-state.ja.md)のページにあります。
 効果はテストベンチによって変わります。[自作ではない小さなテストベンチ](docs/load.ja.md#自作ではないテストベンチ)では、時間の短縮を測れませんでした。
+
+**索引の外の8件の修正。** パッチ 0128 から 0135 は、kirimasim では動かせない件を直します。
+[シーケンスライブラリ](checks/seq-lib.ja.md)の静的な一覧と削除と添字の制約、シーケンサーのないライブラリ、[設定についての2つのメッセージ](checks/setting-reports.ja.md)、[HDL のパスについてのメッセージ](checks/hdl-paths.ja.md)、[パターンの普通の文字](checks/glob-literal.ja.md)、[設定のフィールド名の式](checks/config-field.ja.md)です。
+Verilator で確かめました。互換モードのビルドは、展開後のソースが字句単位でこれまでと同じです。
 
 **M3 を続けています。** パッチ 0013 から 0017 は、修正モードでさらに5つのグループのテストをビルドできるようにします。規格が抽象と宣言していないクラス、`uvm_unpack_enum` の列挙型、シーケンサーのインターフェースの既定の型、ライブラリの4つのクラスの `type_id`、レジスタの予測器のバスの型です。
 パッチ 0018 から 0028 は、ポリシー、コールバック、記録を直します。最初に印刷するオブジェクトの名前、プリンターの基数の設定と最大の深さ、コピーの名前、コールバックの削除、比較器のメッセージの上限、`UVM_PACK` と大きすぎるフィールドのパック、`` `uvm_record_int `` のレコーダーのメソッド、浅い再帰の方針、解放後のリンクです。
@@ -89,7 +93,7 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 互換モードでは、判定だけでなく、標準出力の全体、乱数の結果、実行順まで公式版と同じであることを確かめます。
 入力だけで出力が決まる関数を速くするときは、公式版の関数と同じ出力になることをフォーマル検証で確かめます。
 修正モードでは、根拠となる条項と利用者への影響を明記し、修正ごとにマクロで有効にできるようにします。
-[0001](patches/0001-field-op-flags.patch) から [0117](patches/0117-event-pool-defaults.patch) は修正パッチです。
+[0001](patches/0001-field-op-flags.patch) から [0117](patches/0117-event-pool-defaults.patch) と、[0128](patches/0128-sequence-library-static.patch) から [0135](patches/0135-config-field-expression.patch) は修正パッチです。
 マクロがなければ公式版のコードがコンパイルされます。[モードの選び方](patches/README.ja.md)と [C0 の検査](checks/compat.ja.md)を見てください。
 [0118](patches/0118-oneway-hash.patch) から [0127](patches/0127-packer-arrays.patch) は高速化パッチで、両モードで働きます。
 

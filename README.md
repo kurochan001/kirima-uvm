@@ -14,7 +14,7 @@ We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
 
-**C4: the compatible build is evaluated.** The build of all 127 patches gave the
+**C4: the compatible build is evaluated.** The build of 0001 to 0127 gave the
 same output as the official release in every comparison on kirimasim and
 Verilator, and no load became slower. [The evaluation](docs/compatible-build.md)
 shows how to build it, what we compared, the times and what is unchecked.
@@ -22,6 +22,16 @@ shows how to build it, what we compared, the times and what is unchecked.
 the simulator.
 
 **The first speedups.** Patches 0118 to 0127 work in both modes and change no result. Compared with the official release, creating a component takes 50 percent fewer instructions of the kirimasim VM, a config database get among 64 settings 82 percent fewer, a set 90 percent fewer, packing a 32-bit value 89 percent fewer, a create with 63 overrides 42 percent fewer and a write to 8 subscribers 41 percent fewer. Passing an item takes 12 to 20 percent fewer. See the measurements, times and checks of [the functions](checks/fast-functions.md) and [the stateful operations](checks/fast-state.md). The gain depends on the testbench: in [a small one that we did not write](docs/load.md#a-testbench-that-we-did-not-write) we could not measure any.
+
+**Eight fixes beyond the index.** Patches 0128 to 0135 correct cases that
+kirimasim cannot run: the static lists, the removal and the index constraints of
+[sequence libraries](checks/seq-lib.md), libraries without a sequencer,
+[two messages about settings](checks/setting-reports.md),
+[the messages about HDL paths](checks/hdl-paths.md),
+[ordinary characters in patterns](checks/glob-literal.md) and
+[expressions as field names of settings](checks/config-field.md). Verilator
+confirmed them. The preprocessed source of the compatible build is the same as
+before, token by token.
 
 **M3 continues.** Patches 0013 to 0017 make five more groups of tests build in the fix mode: classes that the standard does not declare abstract, the enum type of `uvm_unpack_enum`, the default type of the sequencer interface, `type_id` of four library classes and the bus type of the register predictor. Patches 0018 to 0028 correct the policies, callbacks and recording: the name of the first printed object, the radix setting and the maximum depth of printers, the name of a copier, deleting callbacks, the message limit of comparers, packing with `UVM_PACK` and oversized fields, the recorder method of `` `uvm_record_int ``, the shallow recursion policy, and links after freeing. Patches 0029 to 0055 correct core classes: popping an empty queue, the state checks of field operations, resetting report handlers, the list of objectors, heartbeats, the default name of `uvm_time`, the default verbosity of the package report functions, the active state of transactions, factory lookups by name, warnings from uninitialized streams, the type names, connection checks and default index of ports, the lookups and the precedence of the resource pool, freeing a component stream, FIFO peeks, the radix of real fields, the list of domains, the callback iterator after the last callback, creating an abstract component without a parent, the default limit of `ready_to_end` iterations, the error check of the root, `find` on the node of the phase looked up, waits for `UVM_PHASE_UNINITIALIZED`, the totals of intermediate objects in objection propagation mode 0, recording a transaction when it begins, the backward path of nested passthrough initiator sockets and threads spawned in `phase_ready_to_end`. Patches 0056 to 0067 correct sequences and sequencers: the argument checks of `start_item` and `finish_item`, the sequence methods that `finish_item` calls, the post hooks of killed sequences, the response queue settings, the objection of stopped sequences, the push sequencer, user arbitration with one sequence, the depth of items, the reports of items and `try_next_item` after a killed sequence. Patches 0068 to 0079 correct register models: the offset of memory locations, finding fields and maps by name, the value that `set_coverage` returns, access rights in a map without the memory, the names and the walk exclusion of the memory sequences, value indices of register items, the bytes that the TLM adapter converts, the width and regions of virtual registers, and inherited HDL defaults. Patches 0080 to 0088 correct their hooks, backdoors and predictor: the order of register and field hooks, address maps that hooks change, the order of the post hooks of memories and virtual fields, the coverage samples of memories, inherited backdoors, the mirror after a backdoor read, the encoding of user backdoors, and the register that `pre_predict` selects. Patches 0089 to 0093 correct bus operations and memory management: the kind of the operations of a burst, the bits that an operation transfers, the byte enables of wide registers in the predictor, the allocation mode and locality of the memory manager, and fields with their own bytes on the bus. Patches 0094 to 0100 settle seven questions that were waiting for a decision or a closer look: processes that wait on a reset event, `+` in patterns without DPI, the settings that `flush` restores, the columns of tree and line printers, the operations of the automatic configuration, new names for components, and core services with only the methods of the standard. Patches 0101 to 0110 settle ten questions of interpretation in which the text of the standard is clear enough: the number of streams and recorders, two names that the standard prints, disabled callbacks of events, the access of a memory in one address map, the first offset after a memory region, failed words of a wide register, the limit on `wait_for_relevant`, what the register sequences skip, the default design abstractions of ancestor blocks, and the setters of an unpacked payload. Patches 0111 to 0117 correct reports with the verbosity `UVM_NONE`, the root of a sequence without a parent, the number of bits in a packer, removing the frontdoor of a register, the schedule that `find` searches, the order in which locks are granted, and the events of every event pool. With 0001 to 0117 the fix mode matches 2,620 tests, 306 more than the official release, and the compatible-mode build still matches the official release in verdicts, reasons and the whole output ([results](checks/event-pool-defaults.md#full-suite)).
 
@@ -82,8 +92,11 @@ we speed up a function whose output depends only on its inputs, formal checks
 show that it matches the official function. In the fix mode we document the
 clause and the impact on users, and each correction can be enabled by its own
 macro. [0001](patches/0001-field-op-flags.patch) to
-[0117](patches/0117-event-pool-defaults.patch) are fix patches. Without a macro
-they compile the official code; see [how to select the mode](patches/README.md)
+[0117](patches/0117-event-pool-defaults.patch) and
+[0128](patches/0128-sequence-library-static.patch) to
+[0135](patches/0135-config-field-expression.patch) are fix patches.
+Without a macro they compile the official code; see
+[how to select the mode](patches/README.md)
 and [the C0 checks](checks/compat.md). [0118](patches/0118-oneway-hash.patch) to
 [0127](patches/0127-packer-arrays.patch) are performance patches and work in both
 modes.

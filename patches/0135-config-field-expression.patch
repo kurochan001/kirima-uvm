@@ -1,0 +1,209 @@
+Find settings whose field name is an expression.
+
+Kind: fix
+Macro: KIRIMA_UVM_FIX_CONFIG_FIELD, also set by KIRIMA_UVM_FIX_ALL
+Requires: 0013 and 0125, which change the same files, and 0001, which provides
+src/kirima/mode.svh. 0095 and 0134 correct the expressions themselves
+Clauses: IEEE 1800.2-2020 C.4.2.2.1 to C.4.2.2.4
+Tests: uC/test_regex_config_db_scope_and_field_119, on Verilator 5.054 with
+DPI
+Impact: In the fix mode, uvm_config_db::get and exists find a setting whose
+field_name is an expression that matches, and such a setting ends
+wait_modified for the matching fields. A testbench that sets a field name with
+*, + or ?, which had no effect before, can now read other values. Lookups in
+the resource pool and the automatic configuration of components still compare
+names exactly. Without the macro the official code is compiled and the output
+is unchanged.
+Lines: uvm_config_db_implementation.svh and uvm_resource_base.svh keep their
+line counts. The change notices, the includes, the declarations and most
+macros go on blank or comment lines.
+Upstream: No report linked.
+Remove when the official release passes these tests without this patch,
+after checking the full comparison.
+Accellera UVM 2020.3.2 context and removed lines: Apache-2.0.
+Kirima UVM additions, including new files under src/kirima/:
+Apache-2.0 WITH LLVM-exception.
+
+diff --git a/src/base/uvm_config_db_implementation.svh b/src/base/uvm_config_db_implementation.svh
+index 37a29f5..85e0751 100644
+--- a/src/base/uvm_config_db_implementation.svh
++++ b/src/base/uvm_config_db_implementation.svh
+@@ -17,7 +17,7 @@
+ //   the License for the specific language governing
+ //   permissions and limitations under the License.
+ //----------------------------------------------------------------------
+-
++// Modified by Kirima UVM in 2026: CONFIG-FIELD, see src/kirima/fix_config_field.svh.
+ //----------------------------------------------------------------------
+ // Git details (see DEVELOPMENT.md):
+ //
+@@ -26,7 +26,7 @@
+ // $Hash:     6b8f3b5a4142eb222fd01ec0f2faeb1b3f825924 $
+ //
+ //----------------------------------------------------------------------
+-
++`include "kirima/fix_config_field.svh"
+ 
+ typedef class uvm_phase;
+ 
+@@ -209,7 +209,7 @@ class uvm_config_db_default_implementation_t #(type T=int) extends uvm_config_db
+  
+     rq = rp.lookup_name(inst_name, field_name, uvm_resource#(T)::get_type(), 0);
+     r = uvm_resource#(T)::get_highest_precedence(rq);
+-    
++    `KIRIMA_UVM_CONFIG_FIELD_GET
+     if(uvm_config_db_options::is_tracing())
+       begin
+         show_msg("CFGDB/GET", "Configuration","read", inst_name, field_name, cntxt, r);
+@@ -230,7 +230,7 @@ class uvm_config_db_default_implementation_t #(type T=int) extends uvm_config_db
+ 
+   // Internal waiter list for wait_modified
+   static local uvm_queue#(m_uvm_waiter) m_waiters[string];
+-
++  `KIRIMA_UVM_CONFIG_FIELD_DECL
+   // Function: wait_modified
+   //
+   // Provides an implementation of wait_modified
+@@ -390,7 +390,7 @@ class uvm_config_db_default_implementation_t #(type T=int) extends uvm_config_db
+ 
+     if(!pool.exists(lookup)) 
+       begin
+-        r = new(field_name);
++        r = new(field_name); `KIRIMA_UVM_CONFIG_FIELD_NEW
+         rp.set_scope(r, inst_name);
+         pool.add(lookup, r);
+       end
+@@ -412,11 +412,11 @@ class uvm_config_db_default_implementation_t #(type T=int) extends uvm_config_db
+ 
+     rp.set_precedence(r, precedence);
+     r.write(value, cntxt);
+-
++    `KIRIMA_UVM_CONFIG_FIELD_SET
+     rp.set_priority_name(r, uvm_resource_types::PRI_HIGH);
+ 
+     trigger_modified(inst_name, field_name);
+-    
++    `KIRIMA_UVM_CONFIG_FIELD_TRIGGER
+     if (p != null)
+       begin
+         p.set_randstate(rstate);
+@@ -458,7 +458,7 @@ class uvm_config_db_default_implementation_t #(type T=int) extends uvm_config_db
+         inst_name = {cntxt.get_full_name(), ".", inst_name};
+       end
+ 
+-
++    `KIRIMA_UVM_CONFIG_FIELD_EXISTS
+     return (uvm_resource_db#(T)::get_by_name(inst_name,field_name,rpterr) != null);  
+   endfunction : exists
+ 
+diff --git a/src/base/uvm_resource_base.svh b/src/base/uvm_resource_base.svh
+index 607c4e8..5dbe9e6 100644
+--- a/src/base/uvm_resource_base.svh
++++ b/src/base/uvm_resource_base.svh
+@@ -30,8 +30,8 @@
+ //
+ //----------------------------------------------------------------------
+ `include "kirima/fix_abstract.svh"
+-// Modified by Kirima UVM in 2026: resources know whether a pool holds them.
+-//----------------------------------------------------------------------
++// Modified by Kirima UVM in 2026: resources know whether a pool holds them, and CONFIG-FIELD.
++`include "kirima/fix_config_field.svh"
+ // Title -- NODOCS -- Resources
+ //
+ // Topic: Intro
+@@ -371,7 +371,7 @@ virtual class uvm_resource_base extends uvm_object;
+   protected string scope;
+ 
+   //@uvm-compat provided for compatibility with 1.2
+-  int unsigned precedence; bit kirima_placed; // Kirima UVM: a pool has held this resource
++  int unsigned precedence; bit kirima_placed; `KIRIMA_UVM_CONFIG_FIELD_ORDER // Kirima UVM: a pool has held this resource
+   //@uvm-compat provided for compatibility with 1.2
+   static int unsigned default_precedence = 1000;
+ 
+diff --git a/src/kirima/fix_config_field.svh b/src/kirima/fix_config_field.svh
+new file mode 100644
+index 0000000..be7a43e
+--- /dev/null
++++ b/src/kirima/fix_config_field.svh
+@@ -0,0 +1,81 @@
++// Copyright (c) 2026 The kirima-uvm Authors
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++
++// CONFIG-FIELD: expressions as the field name of uvm_config_db::set.
++//
++// IEEE 1800.2-2020 C.4.2.2.1 says that inst_name and field_name of
++// uvm_config_db::set may both be simplified notation or regular expressions.
++// The official implementation finds a setting only by its exact field name,
++// so a setting for "limit*" is never found.
++//
++// In the fix mode each configuration type remembers the expressions among
++// its field names. get also looks up the resources of the expressions that
++// match the field name, exists takes them into account, and a setting with
++// an expression wakes the processes that wait for a matching field. Among
++// the settings that match, the highest precedence wins and then the latest
++// setting, as for settings with the same name; a resource that was not set
++// through the config database keeps its place before an expression of the
++// same precedence. The lookup of the resource pool by name is unchanged. The
++// official code is kept unless KIRIMA_UVM_FIX_CONFIG_FIELD or
++// KIRIMA_UVM_FIX_ALL is set. The macros expand inside
++// uvm_config_db_default_implementation_t and uvm_resource_base.
++
++`ifndef KIRIMA_UVM_FIX_CONFIG_FIELD_SVH
++`define KIRIMA_UVM_FIX_CONFIG_FIELD_SVH
++`include "kirima/mode.svh"
++
++`ifdef KIRIMA_UVM_FIX_ALL
++`ifndef KIRIMA_UVM_FIX_CONFIG_FIELD
++`define KIRIMA_UVM_FIX_CONFIG_FIELD
++`endif
++`endif
++
++`ifdef KIRIMA_UVM_FIX_CONFIG_FIELD
++// In uvm_resource_base: the position among all settings.
++`define KIRIMA_UVM_CONFIG_FIELD_ORDER int unsigned m_kirima_set_order; static int unsigned m_kirima_sets;
++`define KIRIMA_UVM_CONFIG_FIELD_DECL \
++  static local bit m_kirima_expressions[string]; \
++  static function bit m_kirima_is_expression(string name); \
++    if (name.len() > 2 && name[0] == "/" && name[name.len()-1] == "/") return 1; \
++    for (int i = 0; i < name.len(); i++) \
++      if (name[i] inside {"*", "+", "?"}) return 1; \
++    return 0; \
++  endfunction \
++  static function uvm_resource#(T) m_kirima_find(string inst_name, string field_name, uvm_resource#(T) best); \
++    foreach (m_kirima_expressions[name]) \
++      if (name != field_name && uvm_is_match(name, field_name)) begin \
++        uvm_resource_types::rsrc_q_t rq = uvm_resource_pool::get().lookup_name(inst_name, name, uvm_resource#(T)::get_type(), 0); \
++        uvm_resource#(T) r; \
++        for (int i = 0; i < rq.size(); i++) \
++          if ($cast(r, rq.get(i)) && (best == null || r.precedence > best.precedence || (r.precedence == best.precedence && \
++              best.m_kirima_set_order != 0 && r.m_kirima_set_order > best.m_kirima_set_order))) \
++            best = r; \
++      end \
++    return best; \
++  endfunction \
++  function void m_kirima_trigger(string inst_name, string field_name); \
++    if (m_kirima_is_expression(field_name)) \
++      foreach (m_waiters[name]) \
++        if (name != field_name && uvm_is_match(field_name, name)) \
++          for (int i = 0; i < m_waiters[name].size(); i++) begin \
++            m_uvm_waiter w = m_waiters[name].get(i); \
++            if (uvm_is_match(inst_name, w.inst_name)) ->w.trigger; \
++          end \
++  endfunction
++`define KIRIMA_UVM_CONFIG_FIELD_GET if (m_kirima_expressions.num() != 0) r = m_kirima_find(inst_name, field_name, r);
++`define KIRIMA_UVM_CONFIG_FIELD_EXISTS if (m_kirima_expressions.num() != 0 && m_kirima_find(inst_name, field_name, null) != null) return 1;
++`define KIRIMA_UVM_CONFIG_FIELD_NEW if (m_kirima_is_expression(field_name)) m_kirima_expressions[field_name] = 1;
++`define KIRIMA_UVM_CONFIG_FIELD_SET r.m_kirima_set_order = ++uvm_resource_base::m_kirima_sets;
++`define KIRIMA_UVM_CONFIG_FIELD_TRIGGER m_kirima_trigger(inst_name, field_name);
++`else
++// Accellera UVM 2020.3.2.
++`define KIRIMA_UVM_CONFIG_FIELD_ORDER
++`define KIRIMA_UVM_CONFIG_FIELD_DECL
++`define KIRIMA_UVM_CONFIG_FIELD_GET
++`define KIRIMA_UVM_CONFIG_FIELD_EXISTS
++`define KIRIMA_UVM_CONFIG_FIELD_NEW
++`define KIRIMA_UVM_CONFIG_FIELD_SET
++`define KIRIMA_UVM_CONFIG_FIELD_TRIGGER
++`endif
++
++`endif

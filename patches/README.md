@@ -257,12 +257,28 @@ Apply [0126](0126-override-scan.patch) after 0037, which changes the same file, 
 
 Apply [0127](0127-packer-arrays.patch) after 0120, whose macros it uses, to pack arrays, wide fields, strings and whole streams in words of 64 bits. [Checks and results](../checks/fast-functions.md)
 
+Apply [0128](0128-sequence-library-static.patch) after 0009, which changes the same file, to give subtypes of a sequence library their registered sequences and to remove a static type from every instance. [Checks and results](../checks/seq-lib.md)
+
+Apply [0129](0129-sequence-library-index.patch) after 0009 and 0128, which change the same file, to constrain the index variables of a sequence library to the registered sequences. [Checks and results](../checks/seq-lib.md)
+
+Apply [0130](0130-sequence-library-no-sequencer.patch) after 0009, 0128 and 0129, which change the same file, to run a sequence library without a sequencer. [Checks and results](../checks/seq-lib.md)
+
+Apply [0131](0131-default-sequence-error.patch) after 0062, 0064, 0102, 0107, 0116 and 0122, which change the same file, to report an error for a default sequence that is not a sequence. [Checks and results](../checks/setting-reports.md)
+
+Apply [0132](0132-hdl-paths-warning.patch) to warn once about an HDL path that cannot be accessed, without reading the paths. [Checks and results](../checks/hdl-paths.md)
+
+Apply [0133](0133-quit-count-warning.patch) after 0016, which changes the same file, to warn about a change of a fixed quit count. [Checks and results](../checks/setting-reports.md)
+
+Apply [0134](0134-glob-literal.patch) after 0095 and 0119, which change the same files, to take every character except `*`, `+` and `?` literally in the simplified notation. [Checks and results](../checks/glob-literal.md)
+
+Apply [0135](0135-config-field-expression.patch) after 0013 and 0125, which change the same files, to find settings whose field name is an expression. [Checks and results](../checks/config-field.md)
+
 0118 to 0127 are performance patches. They replace official code in both modes
 and have no macro.
 
-0001 to 0117 are fix patches. Without a macro they compile the official
-code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL` for every
-fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
+0001 to 0117 and 0128 to 0135 are fix patches. Without a macro they compile the
+official code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL`
+for every fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
 `KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP`, `KIRIMA_UVM_FIX_ENDIAN`,
 `KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY`,
@@ -317,8 +333,13 @@ fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
 `KIRIMA_UVM_FIX_HDL_ANCESTORS`, `KIRIMA_UVM_FIX_PAYLOAD_SETTERS`,
 `KIRIMA_UVM_FIX_NONE_VERBOSITY`, `KIRIMA_UVM_FIX_ROOT_SEQUENCE`,
 `KIRIMA_UVM_FIX_PACKER_CAPACITY`, `KIRIMA_UVM_FIX_FRONTDOOR_CLEAR`,
-`KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND`, `KIRIMA_UVM_FIX_LOCK_ORDER` and
-`KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS`. Pass `+define+` on the command line, or
+`KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND`, `KIRIMA_UVM_FIX_LOCK_ORDER`,
+`KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS`,
+`KIRIMA_UVM_FIX_SEQ_LIB_STATIC`, `KIRIMA_UVM_FIX_SEQ_LIB_INDEX`,
+`KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER`, `KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR`,
+`KIRIMA_UVM_FIX_HDL_PATHS_WARNING`, `KIRIMA_UVM_FIX_QUIT_COUNT_WARNING`,
+`KIRIMA_UVM_FIX_GLOB_LITERAL` and
+`KIRIMA_UVM_FIX_CONFIG_FIELD`. Pass `+define+` on the command line, or
 let [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:
 

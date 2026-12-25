@@ -11,6 +11,7 @@ the tools that check this and shows that they detect deliberate changes.
 | [`check_lines.py`](../tools/check_lines.py) | Every SystemVerilog file keeps its line count, and each line that expands a macro containing `` `__FILE__ `` or `` `__LINE__ `` (101 macros, found transitively) keeps its number and text. [`prepare_build.py`](../tools/prepare_build.py) runs it on every build |
 | [`full_output_uvm.py`](../tools/full_output_uvm.py) | Captures the whole standard output of the suite's tests with another library through the suite's `full_output.py` and `run_with_uvm.py`, then requires the same status, inputs and output for each test. Only the library directory name is normalized |
 | [`compat_probe.sv`](compat_probe.sv) and [`compat_probe.py`](compat_probe.py) | A small environment prints, at 19 places in its code, the random state of the current process, the number of UVM objects created and the time. Derived classes log calls of 20 user hooks, and three processes print their wake-up order around `#0`, an event and a barrier. The script compares the whole output for several seeds |
+| [`compare_source.py`](../tools/compare_source.py) | Compares two libraries after preprocessing, token by token, with five sets of DPI defines. A fix patch must not change the compatible build here |
 | [`ledger.py`](../tools/ledger.py) | Lists each object creation, fork and random call in `src/` with its class and routine, and whether it lies between `get_randstate` and `set_randstate` |
 
 ## Results on 24 December 2026

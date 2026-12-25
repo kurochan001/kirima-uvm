@@ -2,7 +2,7 @@
 
 [日本語](compatible-build.ja.md) · [C4 plan](development-plan.md#compatible-mode-stages) · [Loads](load.md) · [C0 checks](../checks/compat.md) · [Patches](../patches/README.md)
 
-We compared the compatible build of all 127 patches with Accellera UVM 2020.3.2
+We compared the compatible build of 0001 to 0127 with Accellera UVM 2020.3.2
 on two simulators. **Every output that we compared was the same. The build is
 faster where a testbench looks up many settings or overrides, has many
 subscribers or packs data, and no load became slower.** A testbench that does
@@ -14,6 +14,11 @@ The compatible build is UVM 2020.3.2 with the patches 0001 to 0127. The 117 fix
 patches keep the official code unless a macro is set. The ten performance
 patches, 0118 to 0127, replace code in both modes. They contain nothing for a
 particular simulator and leave the DPI code alone.
+
+Patches 0128 to 0135 are fixes that came later. They leave the preprocessed
+source of the compatible build as it was, token by token, with all five sets of
+DPI defines that [`compare_source.py`](../tools/compare_source.py) checks. So
+the results on this page also hold for a compatible build of 0001 to 0135.
 
 ## Build it yourself
 
