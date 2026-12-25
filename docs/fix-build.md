@@ -179,10 +179,56 @@ kirimasim:
 All 14 cases of the index that kirimasim cannot run match here, and so does
 L158.
 
-The fix build of 0001 to 0127 takes about as much time as the compatible build.
-See [the table](compatible-build.md#time-and-memory). Patches 0128 to 0135 add
-[six instructions](../checks/config-field.md#full-suite) of the kirimasim VM to
-a config database `get`; an item and a whole environment take as many as before.
+## Time
+
+### A testbench that we did not write
+
+We ran
+[the testbench of the VeeR EL2 data memory](load.md#a-testbench-that-we-did-not-write)
+with the released build of 0001 to 0135. The table gives the time of a whole run
+against the official release in the same repetition: the median and the range of
+seven.
+
+| Simulator | Compatible | Fix |
+|---|---:|---:|
+| kirimasim 0.7.2 | 0.99 (0.94–1.06) | 1.05 (0.96–1.19) |
+| Verilator 5.054 | 1.00 (0.93–1.06) | 1.06 (1.02–1.20) |
+
+The fix mode took 5 percent longer on kirimasim and 6 percent on Verilator,
+where it was longer in each repetition. One loop needs 1 percent more
+instructions of the kirimasim VM than with the official release. The output was
+the same.
+
+### Single operations
+
+The table gives times relative to the official release, from
+[the measurement of 0001 to 0127](compatible-build.md#time-and-memory). That
+page has the times themselves and more loads.
+
+| | kirimasim: compatible | Fix | Verilator: compatible | Fix |
+|---|---:|---:|---:|---:|
+| Config database set of a new scope, after 2,000 others | < 0.06 | < 0.05 | 0.02 | 0.02 |
+| Pack, copy and unpack 256 bytes | 0.07 | 0.06 | 0.16 | 0.15 |
+| Create an object, with 64 factory overrides | 0.41 | 0.40 | 0.68 | 0.64 |
+| Config database get among 64 settings | 0.53 | 0.53 | 0.78 | 0.81 |
+| Write to an analysis port with 8 subscribers | 0.69 | 0.68 | 0.16 | 0.16 |
+| Create a component and run its phases | 0.85 | 0.85 | 0.95 | 0.96 |
+| Pass one item to a driver, 16 sequences competing | 0.93 | 1.03 | 0.98 | 1.01 |
+| Raise and drop an objection, 8 levels deep | 0.94 | 1.00 | 0.99 | 1.08 |
+| Write and read one of 64 registers | 1.03 | 1.09 | 0.97 | 1.06 |
+| Drive, observe and compare one random item | 1.02 | 1.09 | 1.05 | 1.13 |
+
+The fix mode keeps the gains of the performance patches. The last four rows are
+operations that the patches hardly speed up. There the fix mode took up to 13
+percent longer than the official release, but all these ranges overlap. An item
+passed among 16 sequences needs 9 percent fewer instructions than with the
+official release, a register access 2 percent more, a random item 1 percent more
+and an objection the same number.
+
+Patches 0128 to 0135 add
+[six instructions](../checks/config-field.md#full-suite) to a config database
+`get`; an item and a whole environment take as many as before. Other work ran on
+the machine during all these measurements.
 
 ## Limits
 

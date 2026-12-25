@@ -113,11 +113,20 @@ On kirimasim the loads needed 243 MiB of memory with the official release, 246
 MiB with the compatible build and 254 MiB with the fix build. On Verilator the
 largest load needed 665, 665 and 683 MiB.
 
-In
-[the testbench of the VeeR EL2 data memory](load.md#a-testbench-that-we-did-not-write)
-the times of all three libraries overlapped on both simulators. One loop took
-2,418 µs with the official release, 2,547 with the compatible and 2,655 with the
-fix build on kirimasim, and 75, 74 and 80 µs on Verilator.
+We also ran
+[the testbench of the VeeR EL2 data memory](load.md#a-testbench-that-we-did-not-write),
+which we did not write, with the released build of 0001 to 0135. The table gives
+the time of a whole run against the official release in the same repetition: the
+median and the range of seven.
+
+| Simulator | Compatible | Fix |
+|---|---:|---:|
+| kirimasim 0.7.2 | 0.99 (0.94–1.06) | 1.05 (0.96–1.19) |
+| Verilator 5.054 | 1.00 (0.93–1.06) | 1.06 (1.02–1.20) |
+
+The compatible mode made no difference there, because the testbench does little
+of what became faster. [The page of the fix build](fix-build.md#time) discusses
+the fix mode.
 
 ## What we did not check
 

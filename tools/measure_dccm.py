@@ -83,17 +83,29 @@ def summarize(samples, loops, clock):
     return result
 
 
+def whole_run_ratio(samples, reference, loops, clock):
+    """The longer runs against those of the reference in the same repetition.
+
+    Other work on the machine changes the times from one repetition to the
+    next. The two runs of a repetition are close in time and share its load.
+    """
+    pairs = zip(samples[loops[1]], reference[loops[1]], strict=True)
+    ratios = [sample[clock] / other[clock] for sample, other in pairs]
+    return [statistics.median(ratios), min(ratios), max(ratios)]
+
+
 def table(rows, loops):
     lines = ["| Library | Build (s) | Start: instructions | Start (s) | One loop: instructions "
-             f"| One loop (µs, range) | {loops[1]:,} loops (s) | Peak memory (MiB) |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+             f"| One loop (µs, range) | {loops[1]:,} loops (s) | Ratio by repetition (range) | Peak memory (MiB) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     def number(value, digits=0):
         return "–" if value is None else f"{value:,.{digits}f}"
     for name, row in rows.items():
         cells = [name, number(row["build_seconds"]), number(row["start_instructions"]),
                  number(row["start_seconds"], 3), number(row["loop_instructions"]),
                  "{:,.1f} ({:,.1f}–{:,.1f})".format(row["loop_microseconds"], *row["loop_range"]),
-                 number(row["total_seconds"], 2), number(row["peak_bytes"] / 2**20)]
+                 number(row["total_seconds"], 2),
+                 "{:.2f} ({:.2f}–{:.2f})".format(*row["total_ratio"]), number(row["peak_bytes"] / 2**20)]
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
@@ -153,7 +165,9 @@ def measure(args, libraries, directory):
                           file=sys.stderr)
                 samples[name][count].append(result)
             print(f"measure_dccm: repetition {repetition + 1} of {args.runs}", file=sys.stderr)
-        rows = {name: {"build_seconds": builds[name], **summarize(samples[name], args.loops, args.clock)}
+        reference = samples[next(iter(libraries))]
+        rows = {name: {"build_seconds": builds[name], **summarize(samples[name], args.loops, args.clock),
+                       "total_ratio": whole_run_ratio(samples[name], reference, args.loops, args.clock)}
                 for name in libraries}
     except (RuntimeError, ValueError) as error:
         print(f"measure_dccm: {error}", file=sys.stderr)

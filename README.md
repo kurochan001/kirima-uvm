@@ -21,16 +21,36 @@ toward the standard.
 | Compatible, without a macro | The same output as the official release in every comparison on kirimasim and Verilator. No load became slower | [Evaluation](docs/compatible-build.md) |
 | Fix, with `KIRIMA_UVM_FIX_ALL` | 2,620 of 2,829 tests match, 306 more than with the official release, and no test that matched before fails. 61 still fail and kirimasim does not support 148. On Verilator, too, every two-state test that matches with the official release still matches | [Evaluation](docs/fix-build.md) |
 
-Both modes contain the performance patches. Creating a component takes 50
-percent fewer instructions of the kirimasim VM, a config database get among 64
-settings 82 percent fewer and packing a 32-bit value 89 percent fewer. The gain
-in time depends on the testbench: in
-[a small one that we did not write](docs/load.md#a-testbench-that-we-did-not-write)
-we could not measure any. [Another page](docs/simulator-costs.md) separates the
-effects of the library and the simulator.
-
 This is a development version and no claim of conformance: nobody has approved
 the expectations of the tests against the standard.
+
+### Run time
+
+The table gives times relative to the official release: 0.5 is half the time.
+Both modes contain the performance patches. The first row is a testbench that we
+did not write; the others repeat a single operation.
+
+| | kirimasim: compatible | Fix | Verilator: compatible | Fix |
+|---|---:|---:|---:|---:|
+| [A small testbench](docs/load.md#a-testbench-that-we-did-not-write), whole run | 0.99 | 1.05 | 1.00 | 1.06 |
+| Config database set of a new scope, after 2,000 others | < 0.06 | < 0.05 | 0.02 | 0.02 |
+| Pack, copy and unpack 256 bytes | 0.07 | 0.06 | 0.16 | 0.15 |
+| Create an object, with 64 factory overrides | 0.41 | 0.40 | 0.68 | 0.64 |
+| Config database get among 64 settings | 0.53 | 0.53 | 0.78 | 0.81 |
+| Write to an analysis port with 8 subscribers | 0.69 | 0.68 | 0.16 | 0.16 |
+| Create a component and run its phases | 0.85 | 0.85 | 0.95 | 0.96 |
+| Write and read one of 64 registers | 1.03 | 1.09 | 0.97 | 1.06 |
+
+So the gain depends on what a testbench does. Many settings, overrides,
+subscribers or packed arrays can make it much faster. The small testbench has
+few of them and gained nothing. The fix mode took 5 to 6 percent longer there.
+Other work ran on the machine, and differences of up to about 10 percent in
+single operations are within the variation. We have not measured a large
+testbench or a commercial simulator.
+
+See the times [of the compatible mode](docs/compatible-build.md#time-and-memory)
+and [of the fix mode](docs/fix-build.md#time), and
+[the share of the simulator](docs/simulator-costs.md).
 
 ### Get the library
 

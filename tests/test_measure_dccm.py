@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.measure_dccm import main, summarize
+from tools.measure_dccm import main, summarize, whole_run_ratio
 
 # Costs 1000 instructions to start and 7 for each loop, or 5 with "fast".
 SIMULATOR = '''#!{python}
@@ -77,6 +77,16 @@ class MeasureDccmTest(unittest.TestCase):
         status, _, errors, _ = self.measure("broken")
         self.assertEqual(status, 2)
         self.assertIn("the test did not pass", errors)
+
+    def test_compares_the_runs_of_one_repetition(self):
+        def runs(*times):
+            return {1: [], 2: [{"seconds": time} for time in times]}
+        # The machine is slower in the second repetition, for both libraries.
+        self.assertEqual(whole_run_ratio(runs(2.0, 6.0, 2.2), runs(1.0, 4.0, 2.0), (1, 2), "seconds"),
+                         [1.5, 1.1, 2.0])
+        status, table, _, data = self.measure("uvm", "uvm-fast")
+        self.assertEqual((status, data["summary"]["uvm"]["total_ratio"]), (0, [1, 1, 1]))
+        self.assertIn("| 1.00 (1.00–1.00) |", table)
 
     def test_rejects_changing_instruction_counts(self):
         def sample(count):

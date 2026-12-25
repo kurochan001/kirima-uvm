@@ -220,25 +220,43 @@ for its data memory, with a driver, a monitor and a scoreboard. Each loop writes
 and reads one random address, prints two transactions as tables and ten
 messages. We used commit `072538a7` unchanged;
 [`veer_dccm.sv`](../bench/veer_dccm.sv) only adds a test with an adjustable
-number of loops. [`measure_dccm.py`](../tools/measure_dccm.py) compares runs of
-100 and 1,100 loops, here five times with `--clock cpu_seconds`. "Whole run" has
-1,100 loops.
+number of loops.
 
-| Simulator | Library | Build (s) | Start: instructions | Start (s) | One loop: instructions | One loop (µs) | Whole run (s) | Peak memory (MiB) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| kirimasim | Official | – | 1,554,471 | 0.67 | 26,732 | 2,827 (1,721–3,394) | 3.78 | 336 |
-| | 0001 to 0127 | – | 857,699 | 0.70 | 26,286 | 2,783 (1,665–3,340) | 3.76 | 340 |
-| Verilator | Official | 34 | – | 0.006 | – | 77 (71–81) | 0.09 | 33 |
-| | 0001 to 0127 | 39 | – | 0.007 | – | 77 (70–80) | 0.09 | 33 |
+We measured the released build, 0001 to 0135, in both modes on 26 December 2026.
+[`measure_dccm.py`](../tools/measure_dccm.py) compares runs of 100 and 1,100
+loops on kirimasim 0.7.2 and of 1,000 and 21,000 loops on Verilator 5.054, seven
+times each with `--clock cpu_seconds`. "Whole run" has the larger number of
+loops. "Ratio" divides it by the run of the official release in the same
+repetition and gives the median and the range. Other work ran on the machine and
+changed the times from one repetition to the next, so the ratio tells more than
+the seconds.
 
-The test passed, and both libraries printed the same output on each simulator.
-The fix mode printed the same as the official release on kirimasim with 50
-loops. **In this testbench we found no gain in time.** The start needs 45
-percent fewer instructions, but most of its time on kirimasim is compilation.
-One loop needs only 1.7 percent fewer instructions. Messages take a third of
-them and printing about 30 percent, which the patches leave as they are. The
-testbench has one subscriber, few settings and no overrides, and it packs
-nothing.
+| Simulator | Library | Build (s) | Start: instructions | Start (s) | One loop: instructions | One loop (µs) | Whole run (s) | Ratio | Peak memory (MiB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| kirimasim | Official | – | 1,551,956 | 0.70 | 26,724 | 2,944 (2,527–3,341) | 3.94 | 1 | 245 |
+| | Compatible | – | 857,013 | 0.72 | 26,278 | 3,085 (2,566–3,228) | 4.11 | 0.99 (0.94–1.06) | 248 |
+| | Fix | – | 862,518 | 0.80 | 26,979 | 3,266 (2,511–3,413) | 4.39 | 1.05 (0.96–1.19) | 257 |
+| Verilator | Official | 72 | – | – | – | 107.8 (60.5–130.9) | 2.28 | 1 | 404 |
+| | Compatible | 119 | – | – | – | 114.3 (60.3–130.1) | 2.40 | 1.00 (0.93–1.06) | 404 |
+| | Fix | 117 | – | – | – | 125.5 (63.6–136.0) | 2.64 | 1.06 (1.02–1.20) | 417 |
+
+The test passed, and all three libraries printed the same output on each
+simulator.
+
+- **Compatible mode: we found no gain in time.** The start needs 45 percent
+  fewer instructions, but most of its time on kirimasim is compilation. One loop
+  needs only 1.7 percent fewer. Messages take a third of the instructions and
+  printing about 30 percent, which the patches leave as they are. The testbench
+  has one subscriber, few settings and no overrides, and it packs nothing.
+- **Fix mode: the run took 5 percent longer on kirimasim and 6 percent on
+  Verilator**, as the median. On Verilator it was longer in each of the seven
+  repetitions, on kirimasim not in all. One loop needs 1 percent more
+  instructions.
+
+Three earlier measurements of 0001 to 0127 on kirimasim gave ratios of 0.97 to
+1.02 for the compatible and 0.99 to 1.06 for the fix mode. On Verilator the
+start is too short to measure. Each library was built once while other work ran,
+so the build times do not compare the libraries.
 
 ```sh
 git clone https://github.com/chipsalliance/Cores-VeeR-EL2.git "$VEER"
@@ -246,11 +264,14 @@ git -C "$VEER" checkout 072538a7c6bec4c424548c73eaadad718146a946
 RV_ROOT="$VEER" BUILD_PATH="$PWD/out/veer" \
   perl "$VEER/configs/veer.config" -snapshot=verilator-uvm -fpga_optimize=0
 python3 tools/measure_dccm.py "$SUITE/third_party/uvm/2020.3.2" \
-  "$SUITE/third_party/uvm/2020.3.2-p127compat" --veer "$VEER" \
-  --snapshot out/veer --clock cpu_seconds --kirimasim "$KIRIMASIM"
+  "$SUITE/third_party/uvm/2020.3.2-p135compat" \
+  "$SUITE/third_party/uvm/2020.3.2-p135fix" --veer "$VEER" \
+  --snapshot out/veer --clock cpu_seconds --runs 7 --kirimasim "$KIRIMASIM"
 ```
 
-Use `--verilator verilator` for the second simulator.
+The [compatible](compatible-build.md#build-it-yourself) and the
+[fix build](fix-build.md#reproduction) come from `prepare_build.py` with every
+patch. For the second simulator use `--verilator verilator --loops 1000 21000`.
 
 ## Limits
 
