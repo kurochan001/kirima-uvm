@@ -2,8 +2,11 @@
 
 [English](TODO.md) · [開発計画](docs/development-plan.ja.md) · [Fail 分析](docs/failures.ja.md) · [テスト別 CSV](docs/failures.csv)
 
-**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めます。両モードの前提となる [C0](checks/compat.ja.md) を終えました。互換モードのビルドは、判定、理由、全出力のすべてで公式版と一致しました。** C1 では[方針](docs/development-plan.ja.md#先に決める方針)を決め、[負荷の測定から高速化の対象を選びました](docs/load.ja.md)。C2 では、[最初の3つの高速化パッチ](checks/fast-functions.ja.md)でハッシュ、照合、パッカーを速くしました。C3 では、[さらに6つ](checks/fast-state.ja.md)でポート、シーケンサ、コールバック、フェーズ、config_db の set、ファクトリのオーバーライドを速くし、もう1つでパッカーの高速化を配列に広げました。[2つ目のシミュレータと、自作ではないテストベンチ](docs/load.ja.md#パッチの結果)でも測りました。次は、シミュレータとの協調が必要な費用です。
-修正モードでは [M1 が完了し](checks/README.ja.md#全件比較)、M2 の [`MASK`](checks/mask.ja.md)、[`ABORT`](checks/abort.ja.md)、[`FIFO`](checks/fifo.ja.md)、[`MAP`](checks/map.ja.md)、[`ENDIAN`](checks/endian.ja.md)、[`EXCLUDE`](checks/exclude.ja.md)、[`VIRTUAL`](checks/virtual.ja.md) を修正しました。これで M2 は完了です。7課題のすべてのテストに結果があり、FIFO の1件は理由を付けて保留しました。M3 は [SEQ-API](checks/seq-api.ja.md)、[HDL-API](checks/hdl-api.ja.md)、[ACTIVE-POLICY](checks/active-policy.ja.md)、[DECLS](checks/decls.ja.md) から始め、[ABSTRACT](checks/abstract.ja.md) から [PREDICTOR-NAME](checks/predictor-name.ja.md) までの5つの BUILD の修正、[ROOT-NAME](checks/root-name.ja.md) から [LINK-FREED](checks/link-freed.ja.md) までの11の RECORD の修正、[QUEUE-EMPTY](checks/queue-empty.ja.md) から [PHASE-RTE-THREADS](checks/phase-rte-threads.ja.md) までの27の CORE の修正、[START-ITEM-ERROR](checks/start-item-error.ja.md) から [TRY-NEXT-RESET](checks/try-next-reset.ja.md) までの12の SEQ の修正、[MEM-LOCATION-OFFSET](checks/mem-location-offset.ja.md) から [FIELD-BYTE-LANES](checks/field-byte-lanes.ja.md) までの26の RAL の修正、[EVENT-WAITERS](checks/event-waiters.ja.md) から [CORE-SERVICE-BASE](checks/core-service-base.ja.md) までの CORE、RECORD、DPI、BUILD の7つの修正、[RECORD-COUNTS](checks/record-counts.ja.md) から [PAYLOAD-SETTERS](checks/payload-setters.ja.md) までの READ と TEXT の10の修正、[NONE-VERBOSITY](checks/none-verbosity.ja.md) から [PHASE-SCHEDULE-FIND](checks/phase-schedule-find.ja.md) までの READ と PACK の5つの修正、SEQ の [LOCK-ORDER](checks/lock-order.ja.md)、CORE の [EVENT-POOL-DEFAULTS](checks/event-pool-defaults.ja.md) を続けました。M0 では、公式版とその未変更のコピーで2,829件すべての結果が一致しました。
+**[互換モードと修正モードの2本立て](docs/development-plan.ja.md#目標と二つのモード)で進めています。どちらも、パッチ 0001 から 0135 までの結果が出ています。[互換モードの評価](docs/compatible-build.ja.md)と[修正モードの評価](docs/fix-build.ja.md)を見てください。**
+残っているのは、安定したマシンでの時間の測定と、公開についての判断の2つです。
+修正モードに残る61件の失敗には、それぞれ理由があります。[項目別の表](#項目別の確認内容)に書いています。
+M0 では、公式版と、変更していないコピーが、全2,829件で同じ結果になりました。
+
 各段階の完了条件は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。下の図は修正モードの段階です。
 
 ![M0 で入力を照合し、M1 から M3 で順に1件、45件、262件を調査。並行調査の73件を含めて M4 で全件を再測定する。](docs/diagrams/roadmap.ja.svg)
