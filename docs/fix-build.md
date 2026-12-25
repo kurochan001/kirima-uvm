@@ -147,6 +147,18 @@ do not declare the error that the standard wants.
   read the command line through DPI, 37 access HDL signals and 29 use the
   regular expressions of C. One test is both in the sample and in the last
   group.
+- **The 381 indexed cases on Verilator**, with the same seeds: 313 match. They
+  are 298 of the 306 that match on kirimasim, the 14 that kirimasim cannot run,
+  and L158. The other 60 failures fail here too: 39 with the same message, 19
+  because the test does not compile on either simulator, and 2 at the fatal of
+  L004 and L055.
+
+Eight tests match on kirimasim only. In six of them, about
+[links between recorders](../checks/link-freed.md), the required error appears,
+but the test then calls `$finish` and expects to stop at once. Verilator still
+runs the rest of that process, so the test prints one more line. The other two
+do not build on Verilator with the official release either: one hits an internal
+error of Verilator, the other a construct that it does not support.
 
 The fix build of 0001 to 0127 takes about as much time as the compatible build.
 See [the table](compatible-build.md#time-and-memory). Patches 0128 to 0135 add
