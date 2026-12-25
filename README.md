@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md) · [Compatible build](docs/compatible-build.md)
+[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md) · [Compatible build](docs/compatible-build.md) · [Fix build](docs/fix-build.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -13,6 +13,11 @@ Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloa
 We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
+
+**M4: the fix build is evaluated.** With all 125 fixes, 306 of the 381 tests
+that failed with the official release match, and no test that matched before
+fails. [The evaluation](docs/fix-build.md) has the results by clause, the
+reasons for the 61 failures that are left, the runs on Verilator and the limits.
 
 **C4: the compatible build is evaluated.** The build of 0001 to 0127 gave the
 same output as the official release in every comparison on kirimasim and
@@ -65,6 +70,7 @@ used a different simulator build. No release or conformance claim yet.
 | What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
 | When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
 | What does the compatible build bring, and what is unchecked? | [Evaluation of the compatible build](docs/compatible-build.md) · [What the simulator contributes](docs/simulator-costs.md) |
+| What does the fix build correct, and what is left open? | [Evaluation of the fix build](docs/fix-build.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
 
 ## Why we started

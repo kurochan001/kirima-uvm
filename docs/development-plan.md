@@ -357,6 +357,12 @@ runners with DPI show: [sequence libraries](../checks/seq-lib.md),
 [`compare_source.py`](../tools/compare_source.py) now checks that a fix patch
 leaves the preprocessed source of the compatible build as it was.
 
+**M4 progress, 25 December 2026.**
+[The evaluation of the fix build](fix-build.md) of 0001 to 0135 gives the
+commands, the results by clause and by task, the reasons for the 61 failures
+that are left, the runs on a second simulator and the limits. The decision on
+publication is left.
+
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
 baseline build and leaves 36 more tests unsupported. Those 36 tests had not

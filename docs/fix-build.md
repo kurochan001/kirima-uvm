@@ -1,0 +1,184 @@
+# M4 — Evaluation of the fix build
+
+[日本語](fix-build.ja.md) · [M4 plan](development-plan.md#fix-mode-stages) · [Work list](../TODO.md#checks-by-task) · [Patches](../patches/README.md) · [Compatible build](compatible-build.md)
+
+We ran the whole suite with all 125 fixes enabled. **Of the 381 tests that
+failed with the official release, 306 now match, and no test that matched before
+fails.** The other 75 are listed below with their reasons. This is a statement
+about 2,829 tests, not about conformance to the whole standard.
+
+## What the build contains
+
+The fix build is the same source tree as the
+[compatible build](compatible-build.md) with the macro `KIRIMA_UVM_FIX_ALL`. A
+macro for each task, such as `KIRIMA_UVM_FIX_FLAGS`, enables only that fix.
+[The patches](../patches/README.md) name their macros, and each fix has a page
+in [`checks`](../checks/README.md) with the clause, the controls and the effect
+on existing testbenches. The lock of the build of 0001 to 0135 has the
+`content_sha256`
+`b99269b11caa2c9dbcb1aa77a37399167d236b8f6711378db3520de24591f564`.
+
+## Results
+
+We ran the 2,829 tests on 25 December 2026 on macOS arm64 with the local build
+of kirimasim 0.7.0, the default seed and `UVM_NO_DPI`.
+
+| | Official release | Fix build |
+|---|---:|---:|
+| Matches | 2,314 | 2,620 |
+| Failures | 381 | 61 |
+| Unsupported by kirimasim | 134 | 148 |
+
+The 14 tests that moved from failures to unsupported use `uvm_sequence_library`.
+They compile now, but kirimasim lacks two constructs of that class. On Verilator
+[all 14 match](../checks/seq-lib.md).
+
+### By clause
+
+A test counts once for each clause of IEEE 1800.2-2020 that it names, so the
+rows overlap. The numbers show where tests exist and fail. They do not measure
+how much of a clause is covered.
+
+| Clause | Subject | Tests | Matches, official | Matches, fix mode | Failures, fix mode | Unsupported |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Overview | 53 | 45 | 51 | 2 | 0 |
+| 5 | Base classes | 584 | 504 | 559 | 24 | 1 |
+| 6 | Reporting | 413 | 327 | 386 | 10 | 17 |
+| 7 | Recording | 111 | 89 | 102 | 9 | 0 |
+| 8 | Factory | 113 | 97 | 106 | 2 | 5 |
+| 9 | Phasing | 106 | 93 | 102 | 4 | 0 |
+| 10 | Synchronization | 364 | 328 | 351 | 9 | 4 |
+| 11 | Containers | 57 | 51 | 55 | 2 | 0 |
+| 12 | TLM interfaces | 276 | 254 | 268 | 8 | 0 |
+| 13 | Components | 244 | 204 | 220 | 7 | 17 |
+| 14 | Sequences | 402 | 294 | 333 | 2 | 67 |
+| 15 | Sequencers | 365 | 286 | 321 | 3 | 41 |
+| 16 | Policy classes | 335 | 282 | 324 | 11 | 0 |
+| 17 | Register layer overview | 131 | 76 | 124 | 0 | 7 |
+| 18 | Register model | 866 | 688 | 826 | 11 | 29 |
+| 19 | Register layer interaction | 544 | 426 | 501 | 5 | 38 |
+| Annex B | Macros and defines | 371 | 286 | 304 | 17 | 50 |
+| Annex C | Configuration and resources | 167 | 129 | 145 | 3 | 19 |
+| Annex D | Convenience classes | 275 | 240 | 267 | 4 | 4 |
+| Annex E | Test sequences | 89 | 77 | 85 | 0 | 4 |
+| Annex F | Package scope | 415 | 350 | 375 | 12 | 28 |
+| Annex G | Command line | 23 | 2 | 2 | 2 | 19 |
+
+### By requirement
+
+The
+[requirement ledger](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/docs/requirements.md)
+of the suite splits 2,062 of its 2,507 clause identifiers into 4,218 draft
+requirements and links each of them to tests. It rates the other 445 identifiers
+as structure or context.
+
+| Tests of the requirement | Official release | Fix build |
+|---|---:|---:|
+| All match | 3,457 | 3,955 |
+| At least one fails | 595 | 84 |
+| None fails, but some are unsupported | 166 | 179 |
+
+AI wrote the requirements, and nobody has approved the list or its completeness.
+So the table gives no percentage of the standard. It leaves out Annex H, the
+deprecated API.
+
+### By task
+
+| Task | Cases | Matches | Failures | Unsupported |
+|---|---:|---:|---:|---:|
+| `FLAGS` | 1 | 1 | 0 | 0 |
+| `MASK` | 1 | 1 | 0 | 0 |
+| `ABORT` | 1 | 1 | 0 | 0 |
+| `FIFO` | 12 | 11 | 1 | 0 |
+| `MAP` | 17 | 17 | 0 | 0 |
+| `ENDIAN` | 12 | 12 | 0 | 0 |
+| `EXCLUDE` | 1 | 1 | 0 | 0 |
+| `VIRTUAL` | 1 | 1 | 0 | 0 |
+| `SEQ-API` | 14 | 0 | 0 | 14 |
+| `HDL-API` | 13 | 13 | 0 | 0 |
+| `BUILD` | 38 | 28 | 10 | 0 |
+| `RAL` | 73 | 70 | 3 | 0 |
+| `SEQ` | 28 | 26 | 2 | 0 |
+| `RECORD` | 32 | 31 | 1 | 0 |
+| `CORE` | 64 | 59 | 5 | 0 |
+| `PACK` | 3 | 3 | 0 | 0 |
+| `DPI` | 3 | 1 | 2 | 0 |
+| `DEVIATION` | 3 | 0 | 3 | 0 |
+| `READ` | 53 | 26 | 27 | 0 |
+| `TEXT` | 11 | 4 | 7 | 0 |
+| Total | 381 | 306 | 61 | 14 |
+
+## What is left open
+
+The [work list](../TODO.md#checks-by-task) explains every group. In short, the
+61 failures have these reasons:
+
+| Reason | Cases | Groups |
+|---|---:|---|
+| The test prints its expected lines. The suite only lacks the declaration of the error that the test expects | 5 | L032, L066, L041 |
+| The test creates a component in the run phase, which the constructor stops | 2 | L004, L055 |
+| The test needs a review: it conflicts with another test or clause, or with its own description | 7 | L073, I007, I012, I021, I037 |
+| The text of the standard on two macros and the ports needs a decision, or cannot be followed as printed | 11 | L007, L145, L088, L021 |
+| A change would alter existing testbenches: address units, automatic configuration, the default map | 5 | L052, L038, L129 |
+| Needs DPI, which these runs turn off | 3 | L067, I040 |
+| Matches on Verilator. kirimasim evaluates one default argument with an earlier value | 1 | L158 |
+| The standard allows more than one reading, and we kept that of the official release | 20 | I001, I009, I010, I011, I013, I016, I018, I024, I026, I027, I033, I034, I041 |
+| A printed declaration that does not fit its own description | 7 | I005, I015, I019, I022, I028 |
+
+## Cases that only Verilator shows
+
+The suite records a library cause for 16 more tests that are not among the 381.
+kirimasim cannot run 15 of them and matches one. On Verilator that one also
+matches with the official release, and the others fail. With the fix build 13 of
+the 15 match: [sequence libraries](../checks/seq-lib.md),
+[the quit count](../checks/setting-reports.md),
+[HDL paths](../checks/hdl-paths.md),
+[ordinary characters in patterns](../checks/glob-literal.md) and
+[expressions as field names](../checks/config-field.md). The other two, about
+[default sequences](../checks/setting-reports.md), print the expected lines but
+do not declare the error that the standard wants.
+
+## Other simulators and DPI
+
+- **kirimasim 0.7.2**, a public release: all 2,217 tests that match with the
+  official release also match with the fix build. In all, 2,522 match.
+- **Verilator 5.054**: 160 tests that match with the official release also match
+  with the fix build, with the seeds 1 and 73. 75 are a sample of the suite, 20
+  read the command line through DPI, 37 access HDL signals and 29 use the
+  regular expressions of C. One test is both in the sample and in the last
+  group.
+
+The fix build of 0001 to 0127 takes about as much time as the compatible build.
+See [the table](compatible-build.md#time-and-memory). Patches 0128 to 0135 add
+[six instructions](../checks/config-field.md#full-suite) of the kirimasim VM to
+a config database `get`; an item and a whole environment take as many as before.
+
+## Limits
+
+- 148 tests do not run on kirimasim, and most of the suite did not run with the
+  fix build on Verilator.
+- The expectations of the suite were derived and reviewed with AI. No person has
+  approved them against the standard.
+- Fixes change behavior on purpose. A testbench that relies on the official
+  behavior can report new errors or run in another order. The pages of the fixes
+  describe this.
+- We have not decided whether to distribute a modified library.
+
+## Reproduction
+
+Get the suite and UVM as described for the
+[compatible build](compatible-build.md#build-it-yourself), then build the fix
+mode and run the suite with its lock. The runner exits 1 because failures
+remain. The comparison names each test whose verdict changed.
+
+```sh
+python3 tools/prepare_build.py --mode fix "$SUITE" p135fix patches/00*.patch patches/01[0-2]*.patch patches/013[0-5]*.patch
+lock="$SUITE/out/2020.3.2-p135fix.lock"
+(cd "$SUITE" && python3 tools/run_with_uvm.py --lock "$lock" tools/run_kirimasim.py --kirimasim "$KIRIMASIM" -j 6 --timeout 900 --json out/p135fix.json)
+python3 tools/compare_runs.py --expect-count 2829 "$SUITE/out/official.json" "$SUITE/out/p135fix.json"
+for tests in runner=cmdline runner=hdl runner=regex every=30; do
+  python3 tools/full_output_uvm.py capture-verilator "$SUITE" --lock "$lock" "--$tests" --seeds 1 73 -j 4 --output "$SUITE/out/vl-p135fix-$tests"
+done
+```
+
+The last command prints how many tests match.

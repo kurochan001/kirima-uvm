@@ -98,6 +98,8 @@ the 12 cases in the `FIFO` task share one note group.
 
 - [x] On a byte-addressed map with a bus wider than one byte, an individual field access adds the number of skipped bus words to the register address in address units, so a field in the second word of a 64-bit register on a 4-byte bus goes to `'h21` instead of `'h24`. Found by the [ENDIAN controls](checks/endian.md#limits); no suite test covers it. Fixed by [FIELD-BYTE-LANES](checks/field-byte-lanes.md).
 - [x] The index holds the failures on kirimasim. The suite records a library cause for 16 more tests, which kirimasim cannot run or, in one case, passes. With Verilator we fixed 15 of them: [sequence libraries](checks/seq-lib.md) (9), [default sequences and the quit count](checks/setting-reports.md) (3), [HDL paths](checks/hdl-paths.md) (1), [the simplified notation](checks/glob-literal.md) (1) and [expressions as field names](checks/config-field.md) (1). The other one, about processes that wait for a resource, passes with the official release on both simulators, so there is nothing to compare a fix with. The two tests of default sequences print the expected lines but still count as failures, because they do not declare the new error.
+- [x] Rerun the full set with all fixes and document the results by clause, the failures that are left and the limits (M4). See [the evaluation of the fix build](docs/fix-build.md).
+- [ ] Decide on publication, separately for each mode.
 
 ### Working through a case
 

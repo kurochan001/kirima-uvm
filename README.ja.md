@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [M2 ENDIAN](checks/endian.ja.md) · [M3 の検査](TODO.ja.md#項目別の確認内容) · [性能評価](docs/performance.ja.md) · [互換モードの評価](docs/compatible-build.ja.md)
+[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [M2 ENDIAN](checks/endian.ja.md) · [M3 の検査](TODO.ja.md#項目別の確認内容) · [性能評価](docs/performance.ja.md) · [互換モードの評価](docs/compatible-build.ja.md) · [修正モードの評価](docs/fix-build.ja.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -10,6 +10,9 @@ Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高�
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) を出発点とし、同じソースから二つのモードを作ります。
 互換モードは公式版と同じ動作のまま速くする版、修正モードは規格に合わせる修正を加えた版です。
+
+**M4：修正モードのビルドを評価しました。** 125件の修正をすべて有効にすると、公式版で失敗していた381件のうち306件が一致し、一致していたテストで失敗に変わったものはありませんでした。
+[評価のページ](docs/fix-build.ja.md)に、章ごとの結果、残る61件の失敗の理由、Verilator での実行、限界をまとめました。
 
 **C4：互換モードのビルドを評価しました。** 0001 から 0127 のパッチを当てたビルドの出力は、kirimasim と Verilator でのどの比較でも公式版と同じで、遅くなった負荷はありませんでした。
 [評価のページ](docs/compatible-build.ja.md)に、ビルドの方法、比べた範囲、時間、確認していないことをまとめました。
@@ -69,6 +72,7 @@ kirimasim はシーケンスライブラリの2つの構文に対応していな
 | 何から着手し、何をもって完了とするか | [作業一覧](TODO.ja.md) · [開発計画と完了条件](docs/development-plan.ja.md#開発の順序) |
 | パッカーの高速化はどんな条件で効いたか | [処理時間の比較と測定条件](docs/performance.ja.md) |
 | 互換モードのビルドで何が変わり、何が未確認か | [互換モードのビルドの評価](docs/compatible-build.ja.md) · [シミュレータ側の費用](docs/simulator-costs.ja.md) |
+| 修正モードで何が直り、何が残っているか | [修正モードのビルドの評価](docs/fix-build.ja.md) |
 | 手元で結果を確認するには | [オフラインの検査](#オフラインの検査) · [シミュレーションの再現方法](docs/failures.ja.md#再現方法) |
 
 ## 開発の動機
