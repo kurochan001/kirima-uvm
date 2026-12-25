@@ -5,6 +5,7 @@
 
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,56 @@ from unittest import mock
 
 from tools.full_output_uvm import compare, main
 
+# A suite with one runner whose tests print their name and the library.
+SUITE = {
+    "suite_results": """
+from pathlib import Path
+ROOT = Path(__file__).parent.parent
+def find_tests(): return [ROOT / "tests" / n for n in ("u01/a.sv", "u01/b.sv", "u01/c.sv")]
+def header(test): return {"should_fail_because": "x"} if test.stem == "c" else {}
+def test_id(test): return str(test.relative_to(ROOT / "tests"))[:-3]
+def fingerprints(tests): return {test_id(t): "a" * 64 for t in tests}
+def runner_digest(simulator): return simulator
+def tool_version(command): return "Verilator 5.054"
+""",
+    "run_with_uvm": """
+import suite_results
+def use_lock(path):
+    suite_results.VERSION = path.stem
+    return {"version": path.stem}
+""",
+    "run_verilator_cmdline": """
+import subprocess, suite_results
+SIMULATOR = "verilator_cmdline"
+def selected(tests): return tests
+def load_declarations(): return {"u01/a": {}}
+def run(test, verilator, seed, build_jobs, *, seeds, declarations):
+    if test.stem == "b": return False, f"seed {seed}: output differs: reason"
+    for each in seeds:
+        subprocess.run(["/tmp/Vt", test.stem, str(each), str(sorted(declarations))])
+    return True, ""
+""",
+    "full_output": """
+import suite_results
+class Recorder:
+    def __init__(self, module, is_run): self.is_run = is_run
+    def __enter__(self):
+        import run_verilator_cmdline as runner, types
+        def run(command):
+            assert self.is_run(command)
+            self.runs.append((" ".join(command[1:]), None))
+        runner.subprocess = types.SimpleNamespace(run=run)
+        return self
+    def __exit__(self, *_): pass
+    def collect(self, call):
+        self.runs = []
+        return call(), self.runs
+def normalize(text, simulator, *, cwd): return f"{simulator}: {text}"
+def captured_inputs(tests, before, outputs): return {n: before[n] for n in outputs}
+CAPTURES = []
+def write_capture(*args): CAPTURES.append(args)
+""",
+}
 OUTPUT = "UVM_INFO <root>/third_party/uvm/{uvm}/src/base/x.svh(12) [ID] text\nUT: ok\n"
 
 
@@ -105,6 +156,29 @@ class FullOutputUvmTest(unittest.TestCase):
         self.assertEqual(capture.call_args_list, [
             mock.call(Path("suite"), Path("b.lock"), ["--simulator", "kirimasim", "--output", "out"]),
             mock.call(Path("suite"), None, ["--lock", "x"])])
+
+    def test_builds_once_for_every_seed_on_verilator(self):
+        tools = self.root / "suite/tools"
+        tools.mkdir(parents=True)
+        for name, text in SUITE.items():
+            (tools / f"{name}.py").write_text(text, encoding="utf-8")
+        def captures(*arguments):
+            with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", list(sys.path)):
+                for name in SUITE:
+                    sys.modules.pop(name, None)
+                self.assertEqual(main(["capture-verilator", str(self.root / "suite"), "--runner",
+                                       "cmdline", "--output", "out", *arguments]), 0)
+                return sys.modules["full_output"].CAPTURES, sys.modules["suite_results"]
+        written, results = captures("--lock", "1.0-c0.lock")
+        self.assertEqual(results.VERSION, "1.0-c0")
+        self.assertEqual(written, [(
+            Path(f"out/seed-{seed}"), "verilator_cmdline", "Verilator 5.054", seed,
+            "verilator_cmdline", {"u01/a": f"verilator: a {seed} ['u01/a']"},
+            {"u01/a": "match", "u01/b": "output differs"}, {"u01/a": "a" * 64})
+            for seed in (1, 73)])
+        written, _ = captures("--every", "2", "--seeds", "5")
+        self.assertEqual([(entry[3], entry[6]) for entry in written],
+                         [(5, {"u01/b": "output differs"})])
 
 
 if __name__ == "__main__":

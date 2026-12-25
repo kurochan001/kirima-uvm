@@ -213,7 +213,8 @@ def main(argv=None):
     parser.add_argument("libraries", nargs="+", type=Path,
                         help="UVM trees with src/, the reference first")
     simulator = parser.add_mutually_exclusive_group(required=True)
-    simulator.add_argument("--kirimasim", type=Path)
+    simulator.add_argument("--kirimasim", action="append", metavar="[NAME=]PATH",
+                           help="simulator; repeat it with names to compare simulators")
     simulator.add_argument("--verilator", type=Path, help="measure with this Verilator instead")
     parser.add_argument("--load", action="append", choices=sorted(LOADS), dest="loads",
                         help="load to run (repeatable; default: all)")
@@ -230,64 +231,79 @@ def main(argv=None):
         parser.error("the libraries need different directory names")
     if args.runs < 1 or args.scale < 1:
         parser.error("--runs and --scale must be at least 1")
+    simulators = {}
+    for text in args.kirimasim or [str(args.verilator)]:
+        name, separator, path = text.partition("=")
+        path = Path(path if separator else text)
+        # Verilator can be a name on the PATH.
+        path = path.resolve() if args.kirimasim or path.parent != Path(".") else path
+        if (name if separator else path.name) in simulators:
+            parser.error("the simulators need different names")
+        simulators[name if separator else path.name] = path
     with tempfile.TemporaryDirectory(prefix="measure_load-") as builds:
-        return measure(args, libraries, Path(builds))
+        return measure(args, libraries, simulators, Path(builds))
 
 
-def measure(args, libraries, builds):
-    simulator = args.kirimasim or args.verilator
-    if args.kirimasim or simulator.parent != Path("."):
-        simulator = simulator.resolve()
+def measure(args, libraries, simulators, builds):
+    # A configuration is a library, or a library on one of several simulators.
+    several = len(simulators) > 1
+    configurations = {f"{library} on {name}" if several else library: (library, name)
+                      for name in simulators for library in libraries}
     try:
-        commands = {name: command(simulator, path) if args.kirimasim
-                    else verilate(simulator, path, builds / name)
-                    for name, path in libraries.items()}
+        commands = {key: command(simulators[name], libraries[library]) if args.kirimasim
+                    else verilate(simulators[name], libraries[library], builds / library)
+                    for key, (library, name) in configurations.items()}
     except RuntimeError as error:
         print(f"measure_load: {error}", file=sys.stderr)
         return 2
     names = [name for name in LOADS if args.loads is None or name in args.loads]
-    plan = [(library, *condition) for condition in conditions(names, args.scale)
-            for library in libraries]
-    samples = {library: {} for library in libraries}
+    plan = [(key, *condition) for condition in conditions(names, args.scale)
+            for key in configurations]
+    samples = {key: {} for key in configurations}
     outputs, different = {}, set()
     for repetition in range(args.runs):
-        for library, *condition in plan if repetition % 2 == 0 else reversed(plan):
-            condition = tuple(condition)
+        for key, *condition in plan if repetition % 2 == 0 else reversed(plan):
+            condition, (library, name) = tuple(condition), configurations[key]
             try:
-                result = run(commands[library] + plusargs(*condition),
+                result = run(commands[key] + plusargs(*condition),
                              libraries[library], args.timeout)
                 problem = check(result, *condition, counted=bool(args.kirimasim))
             except RuntimeError as error:
                 result, problem = {"text": str(error)}, "timeout"
             if problem:
-                print(f"measure_load: {library} {condition}: {problem}\n{result['text'][-2000:]}",
+                print(f"measure_load: {key} {condition}: {problem}\n{result['text'][-2000:]}",
                       file=sys.stderr)
                 return 2
             text = result.pop("text")
-            if outputs.setdefault(condition, text) != text and (library, condition) not in different:
-                different.add((library, condition))
-                print(f"measure_load: the output of {library} {condition} differs", file=sys.stderr)
-            samples[library].setdefault(condition, []).append(result)
+            # Simulators may print different lines about themselves.
+            same = outputs.setdefault((name, condition), text) == text
+            if not same and (key, condition) not in different:
+                different.add((key, condition))
+                print(f"measure_load: the output of {key} {condition} differs", file=sys.stderr)
+            samples[key].setdefault(condition, []).append(result)
         print(f"measure_load: repetition {repetition + 1} of {args.runs}", file=sys.stderr)
     try:
-        rows = summarize(samples, names, list(libraries), args.clock, args.scale)
+        rows = summarize(samples, names, list(configurations), args.clock, args.scale)
     except ValueError as error:
         print(f"measure_load: {error}", file=sys.stderr)
         return 2
-    print(table(rows, list(libraries)))
+    print(table(rows, list(configurations)))
     if args.json:
-        version = subprocess.run([str(simulator), "--version"], capture_output=True, text=True)
-        binary = hashlib.sha256(simulator.read_bytes()).hexdigest() if args.kirimasim else None
-        record = {"kind": "uvm-load", "simulator": version.stdout.strip().splitlines()[:1],
-                  "binary_sha256": binary,
+        versions = {name: subprocess.run([str(path), "--version"], capture_output=True, text=True)
+                    for name, path in simulators.items()}
+        record = {"kind": "uvm-load", "simulators": {
+                      name: {"version": versions[name].stdout.strip().splitlines()[:1],
+                             "binary_sha256": hashlib.sha256(path.read_bytes()).hexdigest()
+                             if args.kirimasim else None}
+                      for name, path in simulators.items()},
                   "bench_sha256": hashlib.sha256(BENCH.read_bytes()).hexdigest(),
                   "host": {"system": platform.platform(), "machine": platform.machine(),
                            "processors": os.cpu_count()},
                   "clock": args.clock, "runs": args.runs, "scale": args.scale, "summary": rows,
-                  "output_differs": sorted(f"{lib} {cond}" for lib, cond in different),
-                  "samples": {library: [{"load": c[0], "n": c[1], "m": c[2], "runs": s}
+                  "output_differs": sorted(f"{key} {cond}" for key, cond in different),
+                  "samples": {key: [{"load": c[0], "n": c[1], "m": c[2], "runs": s}
                                         for c, s in by_condition.items()]
-                              for library, by_condition in samples.items()}}
+                              for key, by_condition in samples.items()}}
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     return 1 if different else 0

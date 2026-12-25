@@ -38,7 +38,8 @@ Compare speedups with the [measurement plan](docs/performance.md#measurement-pla
 - [x] Add a random-stability control. Confirm that it detects a trial build that creates one extra object inside the library. The [probe and the random calls](checks/fast-state.md) each found such a build.
 - [x] Add differential tests that generate random sequences of config database and factory calls and compare return values and output between the builds. Add controls for access records and trace output. See [`api_sequences.sv`](checks/fast-state.md).
 - [x] Compare the portable change on kirimasim and a second simulator. Rerun the full suite in both modes before and after each performance patch. [Verilator](docs/load.md#results-of-the-patches) ran every load, and the full suite ran with 0001 to 0120, 0125 and 0127.
-- [ ] Investigate any remaining simulator costs with kirimasim. Measure library-only, simulator-only and combined changes against the same baseline.
+- [x] Investigate any remaining simulator costs with kirimasim. Measure library-only, simulator-only and combined changes against the same baseline. We compared [two public releases with both libraries](docs/simulator-costs.md) and changed nothing in kirimasim.
+- [x] Evaluate the compatible build of 0001 to 0127 on both simulators and describe how to rebuild it, what we compared and what is unchecked (C4). See [the evaluation](docs/compatible-build.md).
 
 ## Fix-mode work
 
@@ -96,6 +97,7 @@ the 12 cases in the `FIFO` task share one note group.
 ### Findings outside the index
 
 - [x] On a byte-addressed map with a bus wider than one byte, an individual field access adds the number of skipped bus words to the register address in address units, so a field in the second word of a 64-bit register on a 4-byte bus goes to `'h21` instead of `'h24`. Found by the [ENDIAN controls](checks/endian.md#limits); no suite test covers it. Fixed by [FIELD-BYTE-LANES](checks/field-byte-lanes.md).
+- [ ] The index holds the failures on kirimasim. The suite records a library cause for 16 more tests, which kirimasim cannot run or, in one case, passes: the static lists of sequence libraries and their removal (6), their index constraints (2), a library without a sequencer (1), default sequences that are not sequences (2), the messages about HDL paths (1) and a fixed quit count (1), the simplified notation (1), regular expressions as field names of settings (1) and processes that wait for a resource (1). Check them with Verilator.
 
 ### Working through a case
 

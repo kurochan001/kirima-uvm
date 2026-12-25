@@ -88,6 +88,18 @@ code = "\\n".join(line for line in code.splitlines() if "vm.instrs" not in line)
         self.assertEqual(len(data["output_differs"]), 4)
         self.assertIn("the output of uvm-other", errors)
 
+    def test_compares_libraries_on_several_simulators(self):
+        other = self.root / "newer"
+        other.write_text(self.simulator.read_text().replace("1000 +", "500 + n +"), encoding="utf-8")
+        other.chmod(0o755)
+        options = ("--kirimasim", str(self.simulator), "--kirimasim", f"new={other}")
+        status, _, errors, data = self.measure("uvm", "uvm-fast", options=options)
+        self.assertEqual(status, 0, errors)
+        self.assertEqual({k: v["instructions"] for k, v in data["summary"][0]["libraries"].items()},
+                         {"uvm on simulator": 7, "uvm-fast on simulator": 5,
+                          "uvm on new": 8, "uvm-fast on new": 6})
+        self.assertEqual(list(data["simulators"]), ["simulator", "new"])
+
     def test_stops_at_a_uvm_error(self):
         status, _, errors, data = self.measure("broken")
         self.assertEqual((status, data), (2, None))

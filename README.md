@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md)
+[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md) · [Compatible build](docs/compatible-build.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -13,6 +13,13 @@ Our starting point is [Accellera UVM 2020.3.2](https://www.accellera.org/downloa
 We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
+
+**C4: the compatible build is evaluated.** The build of all 127 patches gave the
+same output as the official release in every comparison on kirimasim and
+Verilator, and no load became slower. [The evaluation](docs/compatible-build.md)
+shows how to build it, what we compared, the times and what is unchecked.
+[Another page](docs/simulator-costs.md) separates the effects of the library and
+the simulator.
 
 **The first speedups.** Patches 0118 to 0127 work in both modes and change no result. Compared with the official release, creating a component takes 50 percent fewer instructions of the kirimasim VM, a config database get among 64 settings 82 percent fewer, a set 90 percent fewer, packing a 32-bit value 89 percent fewer, a create with 63 overrides 42 percent fewer and a write to 8 subscribers 41 percent fewer. Passing an item takes 12 to 20 percent fewer. See the measurements, times and checks of [the functions](checks/fast-functions.md) and [the stateful operations](checks/fast-state.md). The gain depends on the testbench: in [a small one that we did not write](docs/load.md#a-testbench-that-we-did-not-write) we could not measure any.
 
@@ -47,6 +54,7 @@ used a different simulator build. No release or conformance claim yet.
 | How do the compatible and fix modes differ? | [The two modes](docs/development-plan.md#goal-and-the-two-modes) · [Patch kinds and mode selection](docs/development-plan.md#patch-kinds-and-mode-selection) |
 | What comes first and how do we know it's done? | [Work list](TODO.md) · [Milestones and completion criteria](docs/development-plan.md#milestones) |
 | When did the packer run faster? | [Timings and test conditions](docs/performance.md) |
+| What does the compatible build bring, and what is unchecked? | [Evaluation of the compatible build](docs/compatible-build.md) · [What the simulator contributes](docs/simulator-costs.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
 
 ## Why we started

@@ -41,7 +41,8 @@ python3 tools/measure_load.py "$SUITE/third_party/uvm/2020.3.2" \
 
 With `--verilator` the tool builds the loads once for each library with
 Verilator and gives only times. One operation is much shorter there, so
-`--scale` multiplies the numbers of operations.
+`--scale` multiplies the numbers of operations. `--kirimasim NAME=PATH` can be
+repeated to measure every library on several builds of kirimasim.
 
 The [Load](../.github/workflows/load.yml) workflow measures the official
 release and the compatible-mode build. It is started by hand and has not
@@ -257,4 +258,5 @@ Use `--verilator verilator` for the second simulator.
 - Instructions describe only the kirimasim VM. The breakdown differs in another simulator, and we have no breakdown for Verilator.
 - The results are for `UVM_NO_DPI`. With DPI, target 2 uses the regular expressions of C.
 - The peak resident memory was about 246 MiB for every load. Compilation uses more than the runs, so differences between loads do not show.
+- The kirimasim build of these tables contains assertions, and [its times are longer](simulator-costs.md#the-local-build-contains-assertions) than those of the public releases. [The evaluation of the compatible build](compatible-build.md#time-and-memory) gives times on a public release.
 - `env` is a small environment of our own, and the testbench of the data memory is small too. The shares in a large testbench are not measured.

@@ -81,7 +81,10 @@ the [random stability](development-plan.md#what-counts-as-identical) condition.
 
 ### Separating library and simulator effects
 
-For future joint changes, run four configurations in the same mode. The packer experiment above used a single simulator build.
+For future joint changes, run four configurations in the same mode. The packer
+experiment above used a single simulator build.
+[Another page](simulator-costs.md) has the first such comparison, with two
+public releases of kirimasim.
 
 | Library | Current kirimasim | Modified kirimasim |
 |---|---|---|

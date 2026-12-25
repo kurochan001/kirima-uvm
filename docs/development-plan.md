@@ -208,6 +208,12 @@ packing of C2 to arrays and strings. All eight targets are done. [The
 results](load.md#results-of-the-patches) include a second simulator and a
 testbench that we did not write.
 
+**C4 progress, 25 December 2026.**
+[The evaluation of the compatible build](compatible-build.md) of 0001 to 0127
+gives the commands, the comparisons, the times on both simulators and what is
+unchecked. [Another page](simulator-costs.md) compares two releases of kirimasim
+with both libraries. Times on a steady host are left.
+
 ### Fix-mode stages
 
 Start reviewing interpretations and execution conditions alongside M0.

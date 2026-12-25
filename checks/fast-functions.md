@@ -187,6 +187,11 @@ default seed, 1 and 73.
 - Instructions describe only the kirimasim VM. On Verilator
   [the gains differ](../docs/load.md#results-of-the-patches).
 - The times come from a machine that was busy with other work.
+- The kirimasim build of these times contains assertions. In three loads it took
+  1.5 to 2 times as long as the public releases 0.7.0 and 0.7.2, with almost the
+  same number of instructions.
+  [The evaluation](../docs/compatible-build.md#time-and-memory) gives times on a
+  public release.
 
 ## Reproduction
 
