@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="506" viewBox="0 0 840 506" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">修正が入っている場所</title>
+  <desc id="desc">テストベンチとライブラリの図。中核のクラスに53件、レジスタモデルに43件、シーケンスとシーケンサに22件、マクロに7件、TLM に6件、パターンの照合に2件、定義済みの部品に1件の修正があります。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="504" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">修正が入っている場所</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">修正 125件</text>
+  <rect x="26" y="70" width="640" height="262" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <text x="44" y="97" font-size="16" fill="#475f73" font-weight="700">テストベンチ</text>
+  <rect x="44" y="112" width="292" height="72" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="62" y="143" font-size="17" fill="#162f48" font-weight="700">シーケンス</text>
+  <text x="62" y="167" font-size="14" fill="#475f73" font-weight="500">とシーケンサ</text>
+  <text x="318" y="150" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">22</text>
+  <rect x="356" y="112" width="292" height="72" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="374" y="143" font-size="17" fill="#162f48" font-weight="700">レジスタモデル</text>
+  <text x="374" y="167" font-size="14" fill="#475f73" font-weight="500">アダプタ、予測器、メモリ</text>
+  <text x="630" y="150" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">43</text>
+  <rect x="44" y="236" width="292" height="78" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="62" y="267" font-size="17" fill="#162f48" font-weight="700">ドライバ、モニタ</text>
+  <text x="62" y="291" font-size="14" fill="#475f73" font-weight="500">などの部品</text>
+  <text x="318" y="274" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">1</text>
+  <rect x="356" y="236" width="292" height="78" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="374" y="267" font-size="17" fill="#162f48" font-weight="700">TLM ポート</text>
+  <text x="374" y="291" font-size="14" fill="#475f73" font-weight="500">ソケット、FIFO、ペイロード</text>
+  <text x="630" y="274" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">6</text>
+  <path d="M190 184V236M336 148H356M336 275H356" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <rect x="694" y="112" width="120" height="202" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="754" y="206" font-size="20" fill="#162f48" font-weight="700" text-anchor="middle">DUT</text>
+  <text x="754" y="230" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">RTL</text>
+  <path d="M336 306H346V324H680V275H694" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <text x="26" y="364" font-size="16" fill="#475f73" font-weight="700">すべての部品が使う基盤</text>
+  <rect x="26" y="376" width="400" height="78" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="44" y="407" font-size="17" fill="#162f48" font-weight="700">中核のクラス</text>
+  <text x="44" y="431" font-size="14" fill="#475f73" font-weight="500">フェーズ、レポート、ファクトリ、設定、印刷</text>
+  <text x="408" y="414" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">53</text>
+  <rect x="440" y="376" width="180" height="78" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="458" y="407" font-size="17" fill="#162f48" font-weight="700">マクロ</text>
+  <text x="458" y="431" font-size="14" fill="#475f73" font-weight="500">フィールドなど</text>
+  <text x="602" y="414" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">7</text>
+  <rect x="634" y="376" width="180" height="78" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="652" y="407" font-size="17" fill="#162f48" font-weight="700">照合</text>
+  <text x="652" y="431" font-size="14" fill="#475f73" font-weight="500">名前のパターン</text>
+  <text x="796" y="414" font-size="27" fill="#162f48" font-weight="700" text-anchor="end">2</text>
+  <text x="26" y="484" font-size="15" fill="#475f73" font-weight="500">125件の修正のうち、その部分を変える件数です。複数の部分を変えるものがあるため、合計は125を超えます。</text>
+</svg>

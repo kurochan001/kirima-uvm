@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="640" viewBox="0 0 840 640" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">公式版と比べた実行時間</title>
+  <desc id="desc">2つのシミュレータでの両モードの棒グラフ。小さなテストベンチ全体の時間は公式版とほぼ同じです。6つの操作は速くなり、最も短いものは約50分の1です。アイテム、objection、レジスタ、乱数アイテムはほぼ変わりません。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="638" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">公式版と比べた実行時間</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">中央値</text>
+  <rect x="26" y="70" width="13" height="13" rx="3" fill="#00846a"/>
+  <text x="46" y="82" font-size="15" fill="#475f73" font-weight="600">互換モード</text>
+  <rect x="134" y="70" width="13" height="13" rx="3" fill="#b8741a"/>
+  <text x="154" y="82" font-size="15" fill="#475f73" font-weight="600">修正モード</text>
+  <text x="292" y="108" font-size="16" fill="#162f48" font-weight="700">kirimasim 0.7.2</text>
+  <path d="M292 122V566" stroke="#8597a9" stroke-width="1.2" fill="none"/>
+  <text x="292" y="587" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">0</text>
+  <path d="M392 122V566" stroke="#ccdae3" stroke-width="1.2" fill="none"/>
+  <text x="392" y="587" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">0.5</text>
+  <text x="564" y="108" font-size="16" fill="#162f48" font-weight="700">Verilator 5.054</text>
+  <path d="M564 122V566" stroke="#8597a9" stroke-width="1.2" fill="none"/>
+  <text x="564" y="587" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">0</text>
+  <path d="M664 122V566" stroke="#ccdae3" stroke-width="1.2" fill="none"/>
+  <text x="664" y="587" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">0.5</text>
+  <text x="26" y="149" font-size="15" fill="#475f73" font-weight="500">小さなテストベンチの全体</text>
+  <path d="M292 132h194.00q4 0 4 4v1q0 4 -4 4h-194.00z" fill="#00846a"/>
+  <path d="M292 143h206.00q4 0 4 4v1q0 4 -4 4h-206.00z" fill="#b8741a"/>
+  <path d="M564 132h196.00q4 0 4 4v1q0 4 -4 4h-196.00z" fill="#00846a"/>
+  <path d="M564 143h208.00q4 0 4 4v1q0 4 -4 4h-208.00z" fill="#b8741a"/>
+  <path d="M26 164H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="186" font-size="15" fill="#162f48" font-weight="700">速くなった操作</text>
+  <text x="26" y="223" font-size="15" fill="#475f73" font-weight="500">config_db の set（2,000件の後）</text>
+  <path d="M292 206h8.00q4 0 4 4v1q0 4 -4 4h-8.00z" fill="#00846a"/>
+  <path d="M292 217h6.00q4 0 4 4v1q0 4 -4 4h-6.00z" fill="#b8741a"/>
+  <path d="M564 206h2.00q2 0 2 2v5q0 2 -2 2h-2.00z" fill="#00846a"/>
+  <path d="M564 217h2.00q2 0 2 2v5q0 2 -2 2h-2.00z" fill="#b8741a"/>
+  <text x="26" y="255" font-size="15" fill="#475f73" font-weight="500">256バイトの格納と復元</text>
+  <path d="M292 238h10.00q4 0 4 4v1q0 4 -4 4h-10.00z" fill="#00846a"/>
+  <path d="M292 249h8.00q4 0 4 4v1q0 4 -4 4h-8.00z" fill="#b8741a"/>
+  <path d="M564 238h28.00q4 0 4 4v1q0 4 -4 4h-28.00z" fill="#00846a"/>
+  <path d="M564 249h26.00q4 0 4 4v1q0 4 -4 4h-26.00z" fill="#b8741a"/>
+  <text x="26" y="287" font-size="15" fill="#475f73" font-weight="500">create（オーバーライド64件）</text>
+  <path d="M292 270h78.00q4 0 4 4v1q0 4 -4 4h-78.00z" fill="#00846a"/>
+  <path d="M292 281h76.00q4 0 4 4v1q0 4 -4 4h-76.00z" fill="#b8741a"/>
+  <path d="M564 270h132.00q4 0 4 4v1q0 4 -4 4h-132.00z" fill="#00846a"/>
+  <path d="M564 281h124.00q4 0 4 4v1q0 4 -4 4h-124.00z" fill="#b8741a"/>
+  <text x="26" y="319" font-size="15" fill="#475f73" font-weight="500">config_db の get（設定64件）</text>
+  <path d="M292 302h102.00q4 0 4 4v1q0 4 -4 4h-102.00z" fill="#00846a"/>
+  <path d="M292 313h102.00q4 0 4 4v1q0 4 -4 4h-102.00z" fill="#b8741a"/>
+  <path d="M564 302h152.00q4 0 4 4v1q0 4 -4 4h-152.00z" fill="#00846a"/>
+  <path d="M564 313h158.00q4 0 4 4v1q0 4 -4 4h-158.00z" fill="#b8741a"/>
+  <text x="26" y="351" font-size="15" fill="#475f73" font-weight="500">analysis の write（接続先8個）</text>
+  <path d="M292 334h134.00q4 0 4 4v1q0 4 -4 4h-134.00z" fill="#00846a"/>
+  <path d="M292 345h132.00q4 0 4 4v1q0 4 -4 4h-132.00z" fill="#b8741a"/>
+  <path d="M564 334h28.00q4 0 4 4v1q0 4 -4 4h-28.00z" fill="#00846a"/>
+  <path d="M564 345h28.00q4 0 4 4v1q0 4 -4 4h-28.00z" fill="#b8741a"/>
+  <text x="26" y="383" font-size="15" fill="#475f73" font-weight="500">部品の生成と全フェーズ</text>
+  <path d="M292 366h166.00q4 0 4 4v1q0 4 -4 4h-166.00z" fill="#00846a"/>
+  <path d="M292 377h166.00q4 0 4 4v1q0 4 -4 4h-166.00z" fill="#b8741a"/>
+  <path d="M564 366h186.00q4 0 4 4v1q0 4 -4 4h-186.00z" fill="#00846a"/>
+  <path d="M564 377h188.00q4 0 4 4v1q0 4 -4 4h-188.00z" fill="#b8741a"/>
+  <path d="M26 398H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="420" font-size="15" fill="#162f48" font-weight="700">ほとんど変わらない操作</text>
+  <text x="26" y="457" font-size="15" fill="#475f73" font-weight="500">アイテムの受け渡し（16競合）</text>
+  <path d="M292 440h182.00q4 0 4 4v1q0 4 -4 4h-182.00z" fill="#00846a"/>
+  <path d="M292 451h202.00q4 0 4 4v1q0 4 -4 4h-202.00z" fill="#b8741a"/>
+  <path d="M564 440h192.00q4 0 4 4v1q0 4 -4 4h-192.00z" fill="#00846a"/>
+  <path d="M564 451h198.00q4 0 4 4v1q0 4 -4 4h-198.00z" fill="#b8741a"/>
+  <text x="26" y="489" font-size="15" fill="#475f73" font-weight="500">objection の raise と drop</text>
+  <path d="M292 472h184.00q4 0 4 4v1q0 4 -4 4h-184.00z" fill="#00846a"/>
+  <path d="M292 483h196.00q4 0 4 4v1q0 4 -4 4h-196.00z" fill="#b8741a"/>
+  <path d="M564 472h194.00q4 0 4 4v1q0 4 -4 4h-194.00z" fill="#00846a"/>
+  <path d="M564 483h212.00q4 0 4 4v1q0 4 -4 4h-212.00z" fill="#b8741a"/>
+  <text x="26" y="521" font-size="15" fill="#475f73" font-weight="500">レジスタの書き込みと読み出し</text>
+  <path d="M292 504h202.00q4 0 4 4v1q0 4 -4 4h-202.00z" fill="#00846a"/>
+  <path d="M292 515h214.00q4 0 4 4v1q0 4 -4 4h-214.00z" fill="#b8741a"/>
+  <path d="M564 504h190.00q4 0 4 4v1q0 4 -4 4h-190.00z" fill="#00846a"/>
+  <path d="M564 515h208.00q4 0 4 4v1q0 4 -4 4h-208.00z" fill="#b8741a"/>
+  <text x="26" y="553" font-size="15" fill="#475f73" font-weight="500">乱数アイテムの駆動と照合</text>
+  <path d="M292 536h200.00q4 0 4 4v1q0 4 -4 4h-200.00z" fill="#00846a"/>
+  <path d="M292 547h214.00q4 0 4 4v1q0 4 -4 4h-214.00z" fill="#b8741a"/>
+  <path d="M564 536h206.00q4 0 4 4v1q0 4 -4 4h-206.00z" fill="#00846a"/>
+  <path d="M564 547h222.00q4 0 4 4v1q0 4 -4 4h-222.00z" fill="#b8741a"/>
+  <path d="M492 122V566" stroke="#335aab" stroke-width="1.5" fill="none" stroke-dasharray="6 4"/>
+  <text x="492" y="587" font-size="15" fill="#475f73" font-weight="600" text-anchor="middle">公式版 = 1</text>
+  <path d="M764 122V566" stroke="#335aab" stroke-width="1.5" fill="none" stroke-dasharray="6 4"/>
+  <text x="764" y="587" font-size="15" fill="#475f73" font-weight="600" text-anchor="middle">公式版 = 1</text>
+  <text x="26" y="618" font-size="15" fill="#475f73" font-weight="500">短いほど速い。同じ機械でほかの処理も動いていたので、0.1 程度までの差はぶれの範囲です。</text>
+</svg>

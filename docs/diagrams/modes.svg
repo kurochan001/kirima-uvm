@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="366" viewBox="0 0 840 366" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">One source, two modes</title>
+  <desc id="desc">The official release and 135 patches give one source. Without a macro it is the compatible mode, in which only the ten speed patches work and the output stays the same. With KIRIMA_UVM_FIX_ALL it is the fix mode with 125 corrections.</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="364" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">One source, two modes</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">Select by macro</text>
+  <!-- One source from the official release and the patches -->
+  <rect x="26" y="118" width="208" height="74" rx="10" fill="#edf3ff" stroke="#bdcfea"/>
+  <text x="130" y="149" font-size="18" fill="#335aab" font-weight="700" text-anchor="middle">Accellera UVM</text>
+  <text x="130" y="174" font-size="16" fill="#162f48" font-weight="500" text-anchor="middle">2020.3.2, official</text>
+  <rect x="26" y="218" width="208" height="104" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="130" y="247" font-size="18" fill="#162f48" font-weight="700" text-anchor="middle">135 patches</text>
+  <text x="130" y="275" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">10 for speed</text>
+  <text x="130" y="301" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle">125 corrections</text>
+  <path d="M234 155H250q5 0 5 5V265q0 5 -5 5H234M255 213H277" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M286 213l-10 -5v10z" fill="#5c7085"/>
+  <rect x="290" y="163" width="136" height="100" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="358" y="205" font-size="18" fill="#162f48" font-weight="700" text-anchor="middle">One source</text>
+  <text x="358" y="232" font-size="16" fill="#475f73" font-weight="500" text-anchor="middle" class="code">src/</text>
+  <path d="M426 213H446M446 120q0 -5 5 -5H471M446 120V271q0 5 5 5H471" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M480 115l-10 -5v10z" fill="#5c7085"/>
+  <path d="M480 276l-10 -5v10z" fill="#5c7085"/>
+  <rect x="484" y="68" width="330" height="94" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <rect x="484" y="68" width="6" height="94" rx="3" fill="#00846a"/>
+  <text x="504" y="97" font-size="19" fill="#162f48" font-weight="700">Compatible mode</text>
+  <text x="800" y="96" font-size="15" fill="#475f73" font-weight="600" text-anchor="end">Define nothing</text>
+  <text x="504" y="124" font-size="16" fill="#162f48" font-weight="500">The speed patches work</text>
+  <text x="504" y="148" font-size="16" fill="#162f48" font-weight="500">Same output as the official release</text>
+  <rect x="484" y="208" width="330" height="136" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <rect x="484" y="208" width="6" height="136" rx="3" fill="#b8741a"/>
+  <text x="504" y="237" font-size="19" fill="#162f48" font-weight="700">Fix mode</text>
+  <text x="800" y="236" font-size="14" fill="#475f73" font-weight="600" text-anchor="end" class="code">KIRIMA_UVM_FIX_ALL</text>
+  <text x="504" y="264" font-size="16" fill="#162f48" font-weight="500">Speed patches and all corrections</text>
+  <text x="504" y="288" font-size="16" fill="#162f48" font-weight="500">Behavior closer to the standard</text>
+  <path d="M504 303H800" stroke="#e8cda4" stroke-width="1" fill="none"/>
+  <text x="504" y="327" font-size="14" fill="#475f73" font-weight="600">One at a time: KIRIMA_UVM_FIX_&lt;task&gt;</text>
+</svg>

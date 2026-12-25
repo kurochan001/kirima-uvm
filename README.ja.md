@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[検証図解](docs/verification-guide.ja.md) · [用語集](docs/glossary.ja.md) · [FAQ](docs/faq.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [公式版の分析](docs/failures.ja.md) · [パッチ](patches/README.ja.md) · [M1 FLAGS](checks/README.ja.md) · [M2 MASK](checks/mask.ja.md) · [M2 ABORT](checks/abort.ja.md) · [M2 FIFO](checks/fifo.ja.md) · [M2 MAP](checks/map.ja.md) · [M2 ENDIAN](checks/endian.ja.md) · [M3 の検査](TODO.ja.md#項目別の確認内容) · [性能評価](docs/performance.ja.md) · [互換モードの評価](docs/compatible-build.ja.md) · [修正モードの評価](docs/fix-build.ja.md)
+[はじめて使う](docs/getting-started.ja.md) · [修正モードで変わること](docs/fix-mode-changes.ja.md) · [なぜ速くなるのか](docs/speedups.ja.md) · [検証図解](docs/verification-guide.ja.md) · [FAQ](docs/faq.ja.md) · [用語集](docs/glossary.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [パッチ](patches/README.ja.md) · [検査](checks/README.ja.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -25,6 +25,27 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 規格の要求が明確な箇所は小さな単位で修正し、公式版と変更版に同じテストを走らせて効果を確かめます。
 複数の読み方ができる箇所は、それぞれの根拠と利用者への影響を残します。
 
+## 互換モードと修正モード
+
+![公式版と135件のパッチから1つのソースを作る。マクロがなければ高速化の10件だけが働き、KIRIMA_UVM_FIX_ALL を定義すると125件の修正も働く。](docs/diagrams/modes.ja.svg)
+
+| モード | 動作 | 使い方 |
+|---|---|---|
+| 互換モード | 公式版と同じ。既知の不具合も再現し、実行時間だけを短くする | 既定（マクロ指定なし） |
+| 修正モード | 互換モードに、規格に合わせる修正を加える | `KIRIMA_UVM_FIX_ALL`、または項目ごとの `KIRIMA_UVM_FIX_<項目>` |
+
+テストベンチから見える違いと、修正ごとのマクロは、[修正モードで変わること](docs/fix-mode-changes.ja.md)にあります。
+互換モードでは、判定だけでなく、標準出力の全体、乱数の結果、実行順まで公式版と同じであることを確かめます。
+入力だけで出力が決まる関数を速くするときは、公式版の関数と同じ出力になることをフォーマル検証で確かめます。
+修正モードでは、根拠となる条項と利用者への影響を明記し、修正ごとにマクロで有効にできるようにします。
+[0001](patches/0001-field-op-flags.patch) から [0117](patches/0117-event-pool-defaults.patch) と、[0128](patches/0128-sequence-library-static.patch) から [0135](patches/0135-config-field-expression.patch) は修正パッチです。
+マクロがなければ公式版のコードがコンパイルされます。[モードの選び方](patches/README.ja.md)と [C0 の検査](checks/compat.ja.md)を見てください。
+[0118](patches/0118-oneway-hash.patch) から [0127](patches/0127-packer-arrays.patch) は高速化パッチで、両モードで働きます。
+
+高速化は、移植可能な SystemVerilog で改善し、複数のシミュレータで効果を確かめます。
+そのうえで [kirimasim](https://github.com/kurochan001/kirimasim) と連携して、さらに短縮できる処理を調べます。
+[パッカーの予備実験](docs/performance.ja.md)では、同じ32ビットの処理でも、繰り返し回数によって効果が変わりました。
+
 ## 現状（2026年12月25日）
 
 | モード | パッチ 0001 から 0135 での結果 | 詳細 |
@@ -32,13 +53,22 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 | 互換モード。マクロなし | kirimasim と Verilator でのどの比較でも、出力が公式版と同じ。遅くなった負荷はない | [評価](docs/compatible-build.ja.md) |
 | 修正モード。`KIRIMA_UVM_FIX_ALL` を定義 | 2,829件のうち2,620件が一致し、公式版より306件多い。一致していたテストで失敗に変わったものはない。61件はまだ失敗し、148件は kirimasim が対応していない。Verilator でも、公式版で一致する2値のテストはすべて一致する | [評価](docs/fix-build.ja.md) |
 
+![2,829件のうち、公式版は2,314件、修正モードは2,620件が一致。公式版で失敗した381件は、306件が一致に変わり、61件は失敗のまま、14件は kirimasim で実行できない。](docs/diagrams/results.ja.svg)
+
 これは開発版で、規格への適合を示すものではありません。テストの期待値を、規格と照らして人が承認したわけではないためです。
 
 ### 実行時間
 
-表は、公式版を1としたときの時間です。0.5 なら半分の時間で終わります。
+図は、公式版を1としたときの時間です。
 高速化のパッチは、両方のモードに入っています。
 最初の行は自作ではないテストベンチ、ほかの行は1つの操作を繰り返す負荷です。
+
+![kirimasim と Verilator での、公式版に対する時間の比。小さなテストベンチ全体はほぼ同じ。6つの操作は両方のモードで速くなり、アイテム、objection、レジスタはほとんど変わらない。](docs/diagrams/run-time.ja.svg)
+
+<details>
+<summary>数値の表</summary>
+
+0.5 なら半分の時間です。`<` は上限を表します。
 
 | | kirimasim：互換 | 修正 | Verilator：互換 | 修正 |
 |---|---:|---:|---:|---:|
@@ -49,7 +79,12 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 | 64件の設定からの config_db の get | 0.53 | 0.53 | 0.78 | 0.81 |
 | 接続先8個の analysis ポートの write | 0.69 | 0.68 | 0.16 | 0.16 |
 | 部品の生成と全フェーズの実行 | 0.85 | 0.85 | 0.95 | 0.96 |
+| ドライバへのアイテムの受け渡し（競合する16シーケンス） | 0.93 | 1.03 | 0.98 | 1.01 |
+| objection の raise と drop（8階層） | 0.94 | 1.00 | 0.99 | 1.08 |
 | 64個のうち1つのレジスタの書き込みと読み出し | 1.03 | 1.09 | 0.97 | 1.06 |
+| 乱数アイテム1個の駆動、観測、照合 | 1.02 | 1.09 | 1.05 | 1.13 |
+
+</details>
 
 どれだけ速くなるかは、テストベンチの内容によります。
 設定、オーバーライド、接続先、配列の格納が多ければ、大幅に速くなる可能性があります。この小さなテストベンチにはどれも少なく、短縮はありませんでした。
@@ -57,11 +92,13 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 同じ機械でほかの処理も動いていたので、1つの操作での10%程度までの差は、ぶれの範囲内です。
 大きなテストベンチと商用シミュレータでは測っていません。
 
+自分のテストベンチで効くかどうかの目安は、[なぜ速くなるのか](docs/speedups.ja.md#自分のテストベンチで効くか)にあります。
 詳しい結果は、[互換モードの時間](docs/compatible-build.ja.md#時間とメモリ)、[修正モードの時間](docs/fix-build.ja.md#時間)、[シミュレータ側の費用](docs/simulator-costs.ja.md)にあります。
 
 ### ライブラリの入手
 
 変更したライブラリは、[リリース](https://github.com/kurochan001/kirima-uvm/releases)から入手できます。1つの配布物で両方のモードを使えます。
+入手から自分のテストベンチで使うまでの手順は、[はじめて使う](docs/getting-started.ja.md)にあります。
 コンパイルの方法、モードの選び方、確かめていないことは、[配布物の説明](release/README.ja.md)にあります。
 公式版とパッチから[自分で作る](release/BUILD.ja.md)こともできます。
 
@@ -82,12 +119,13 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 [パッチの一覧](patches/README.ja.md)に、それぞれの説明と検査へのリンクがあります。
 段階ごとの経過は[開発計画](docs/development-plan.ja.md#開発の順序)にあります。
 
-![比較計画。同じテストを公式版 A と別のコピー B で実行し、判定と診断を照合する。最初は両者を同じ状態にし、次に B の判定を一つだけ変える。](docs/diagrams/comparison.ja.svg)
-
 ## 目的別ガイド
 
 | 知りたいこと | 読むところ |
 |---|---|
+| ライブラリをどう使うか | [はじめて使う](docs/getting-started.ja.md) |
+| 自分のテストベンチは速くなるか | [なぜ速くなるのか](docs/speedups.ja.md#自分のテストベンチで効くか) |
+| 修正モードでテストベンチの何が変わるか | [修正モードで変わること](docs/fix-mode-changes.ja.md) |
 | ミラーは正しいのに DUT の値が壊れるのはなぜか | [図で読む MASK・FLAGS と全件比較](docs/verification-guide.ja.md) |
 | 公式版でどんな差が出たか | [測定結果の内訳](docs/failures.ja.md) · [381件の CSV](docs/failures.csv) |
 | 1件の差をどう調べるか | [CSV の読み方](docs/failures.ja.md#csv-の読み方) → [操作フラグのビット図](docs/development-plan.ja.md#m1-で何を確かめるか) |
@@ -98,24 +136,6 @@ UVM ライブラリを作りたい。そんな思いから Kirima UVM を始め�
 | 互換モードのビルドで何が変わり、何が未確認か | [互換モードのビルドの評価](docs/compatible-build.ja.md) · [シミュレータ側の費用](docs/simulator-costs.ja.md) |
 | 修正モードで何が直り、何が残っているか | [修正モードのビルドの評価](docs/fix-build.ja.md) |
 | 手元で結果を確認するには | [オフラインの検査](#オフラインの検査) · [シミュレーションの再現方法](docs/failures.ja.md#再現方法) |
-
-## 互換モードと修正モード
-
-| モード | 動作 | 使い方 |
-|---|---|---|
-| 互換モード | 公式版と同じ。既知の不具合も再現し、実行時間だけを短くする | 既定（マクロ指定なし） |
-| 修正モード | 互換モードに、規格に合わせる修正を加える | `KIRIMA_UVM_FIX_ALL`、または項目ごとの `KIRIMA_UVM_FIX_<項目>` |
-
-互換モードでは、判定だけでなく、標準出力の全体、乱数の結果、実行順まで公式版と同じであることを確かめます。
-入力だけで出力が決まる関数を速くするときは、公式版の関数と同じ出力になることをフォーマル検証で確かめます。
-修正モードでは、根拠となる条項と利用者への影響を明記し、修正ごとにマクロで有効にできるようにします。
-[0001](patches/0001-field-op-flags.patch) から [0117](patches/0117-event-pool-defaults.patch) と、[0128](patches/0128-sequence-library-static.patch) から [0135](patches/0135-config-field-expression.patch) は修正パッチです。
-マクロがなければ公式版のコードがコンパイルされます。[モードの選び方](patches/README.ja.md)と [C0 の検査](checks/compat.ja.md)を見てください。
-[0118](patches/0118-oneway-hash.patch) から [0127](patches/0127-packer-arrays.patch) は高速化パッチで、両モードで働きます。
-
-高速化は、移植可能な SystemVerilog で改善し、複数のシミュレータで効果を確かめます。
-そのうえで [kirimasim](https://github.com/kurochan001/kirimasim) と連携して、さらに短縮できる処理を調べます。
-[パッカーの予備実験](docs/performance.ja.md)では、同じ32ビットの処理でも、繰り返し回数によって効果が変わりました。
 
 ## オフラインの検査
 
@@ -133,6 +153,8 @@ python3 tools/failure_index.py --help
 CSV を作り直す手順は[再現方法](docs/failures.ja.md#再現方法)を参照してください。
 
 ## 検証方針
+
+![互換モードでは、出力の全行が公式版と同じであることを求める。修正モードでは、規格から導いた期待値と判定を照合し、一致が失敗に変わらないことを求める。](docs/diagrams/verification.ja.svg)
 
 修正モードでは、独立したテストスイートの期待値を規格から導き、複数のシミュレータで照合します。
 互換モードでは、同じテストを公式版と互換モードで実行し、出力全体が同じであることを確かめます。

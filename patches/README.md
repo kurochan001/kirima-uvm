@@ -3,6 +3,21 @@
 [日本語](README.ja.md) · [Development plan](../docs/development-plan.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
 This directory holds patches for [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm).
+
+| Patches | Subject | Kind |
+|---|---|---|
+| [0001 to 0008](#0001-to-0008-first-eight-tasks) | First eight tasks | Fix |
+| [0009 to 0017](#0009-to-0017-accessors-and-declarations) | Accessors and declarations | Fix |
+| [0018 to 0028](#0018-to-0028-printing-copying-comparing-packing-recording) | Printing, copying, comparing, packing, recording | Fix |
+| [0029 to 0055](#0029-to-0055-core-classes) | Core classes | Fix |
+| [0056 to 0067](#0056-to-0067-sequences-and-sequencers) | Sequences and sequencers | Fix |
+| [0068 to 0093](#0068-to-0093-register-model) | Register model | Fix |
+| [0094 to 0117](#0094-to-0117-questions-that-needed-a-decision) | Questions that needed a decision | Fix |
+| [0118 to 0127](#0118-to-0127-performance) | Performance | Performance |
+| [0128 to 0135](#0128-to-0135-fixes-confirmed-on-verilator) | Fixes confirmed on Verilator | Fix |
+
+### 0001 to 0008: First eight tasks
+
 [0001](0001-field-op-flags.patch) makes `uvm_field_op::set` report multiple operations even when COPY is absent. [Checks and results](../checks/README.md)
 
 Apply [0002](0002-field-write-mask.patch) after 0001 to correct the byte enables and data alignment for individual field writes. [Checks and results](../checks/mask.md)
@@ -18,6 +33,8 @@ Apply [0006](0006-access-seq-block-exclusion.patch) after 0005 to make `uvm_reg_
 Apply [0007](0007-map-effective-width.patch) after 0006 to correct the effective bus width and the address translation of `uvm_reg_map`. [Checks and results](../checks/map.md)
 
 Apply [0008](0008-big-endian-data.patch) after 0007 to keep big-endian bus data in value order and assemble reads in address order. An adapter that reversed the official data on a 64-bit big-endian bus receives different data in the fix mode. [Checks and results](../checks/endian.md)
+
+### 0009 to 0017: Accessors and declarations
 
 Apply [0009](0009-sequence-library-accessors.patch) after 0001 to add the standard accessors of `uvm_sequence_library`. kirimasim does not elaborate the class, so the tests were checked with Verilator. [Checks and results](../checks/seq-api.md)
 
@@ -36,6 +53,8 @@ Apply [0015](0015-sequencer-interface-default.patch) after 0001 to default the i
 Apply [0016](0016-abstract-type-ids.patch) after 0001 to declare `type_id` in `uvm_transaction`, `uvm_report_server`, `uvm_subscriber` and `uvm_sequence`. [Checks and results](../checks/type-id.md)
 
 Apply [0017](0017-predictor-bus-type.patch) after 0001 to let `uvm_reg_predictor` take a bus type without a registration of its own. [Checks and results](../checks/predictor-name.md)
+
+### 0018 to 0028: Printing, copying, comparing, packing, recording
 
 Apply [0018](0018-printer-root-name.patch) after 0001 to print the full name of the first object by default. [Checks and results](../checks/root-name.md)
 
@@ -58,6 +77,8 @@ Apply [0026](0026-record-int-field-route.patch) after 0001 to make `` `uvm_recor
 Apply [0027](0027-policy-shallow-recursion.patch) after 0011, 0020, 0022 and 0023, which change the same files, to treat the object fields of an object entered with `UVM_SHALLOW` as references when printing, comparing, recording and copying. [Checks and results](../checks/shallow.md)
 
 Apply [0028](0028-tr-database-link-after-free.patch) after 0001 to report an error instead of establishing a link to a freed recorder or stream. [Checks and results](../checks/link-freed.md)
+
+### 0029 to 0055: Core classes
 
 Apply [0029](0029-queue-pop-empty-warning.patch) after 0001 to make `pop_front` and `pop_back` of an empty `uvm_queue` report a warning and return the default value. [Checks and results](../checks/queue-empty.md)
 
@@ -113,6 +134,8 @@ Apply [0054](0054-tlm2-nested-passthrough-backward.patch) after 0001 to connect 
 
 Apply [0055](0055-phase-ready-to-end-threads.patch) after 0001 to keep the threads spawned in `phase_ready_to_end` running after the phase ends. [Checks and results](../checks/phase-rte-threads.md)
 
+### 0056 to 0067: Sequences and sequencers
+
 Apply [0056](0056-start-item-argument-errors.patch) after 0001 to make `start_item` report a null item, a sequence and a missing sequencer as errors instead of fatal messages. [Checks and results](../checks/start-item-error.md)
 
 Apply [0057](0057-finish-item-argument-checks.patch) after 0056, which changes the same file, to make `finish_item` report a null item, a sequence and a missing sequencer as errors and return before `mid_do`. [Checks and results](../checks/finish-item-check.md)
@@ -136,6 +159,8 @@ Apply [0065](0065-sequence-item-depth.patch) after 0001 to make `get_depth` foll
 Apply [0066](0066-sequence-item-report-filter.patch) after 0065, which changes the same file, to make the report methods of a sequence item check `uvm_report_enabled` for every severity. [Checks and results](../checks/item-report-filter.md)
 
 Apply [0067](0067-try-next-item-reset.patch) after 0001 to make `try_next_item` clear its pending-item flags when the selected sequence ended and no other sequence is waiting. [Checks and results](../checks/try-next-reset.md)
+
+### 0068 to 0093: Register model
 
 Apply [0068](0068-memory-location-offset.patch) after 0012, which changes the same file, to make `uvm_mem::get_offset` add the address units of the given location in the map. [Checks and results](../checks/mem-location-offset.md)
 
@@ -189,6 +214,8 @@ Apply [0092](0092-memory-manager-policy.patch) after 0077, which changes the sam
 
 Apply [0093](0093-field-byte-lanes.patch) after 0002, 0008 and 0090, which change the same file, to access a field alone when it shares no byte with another field. [Checks and results](../checks/field-byte-lanes.md)
 
+### 0094 to 0117: Questions that needed a decision
+
 Apply [0094](0094-event-waiters.patch) to keep the processes that a reset of an event does not activate. [Checks and results](../checks/event-waiters.md)
 
 Apply [0095](0095-glob-plus.patch) to match one or more characters with `+` when UVM runs without DPI. [Checks and results](../checks/glob-plus.md)
@@ -237,6 +264,8 @@ Apply [0116](0116-lock-order.patch) after 0062 to 0064, 0067, 0102 and 0107, whi
 
 Apply [0117](0117-event-pool-defaults.patch) to show the events `begin`, `accept` and `end` in every event pool. [Checks and results](../checks/event-pool-defaults.md)
 
+### 0118 to 0127: Performance
+
 Apply [0118](0118-oneway-hash.patch) to compute `uvm_oneway_hash` from a table. [Checks and results](../checks/fast-functions.md)
 
 Apply [0119](0119-glob-match.patch) after 0095, whose macro it moves, to compare the start of an expression at once in `uvm_re_match` without DPI. [Checks and results](../checks/fast-functions.md)
@@ -257,6 +286,8 @@ Apply [0126](0126-override-scan.patch) after 0037, which changes the same file, 
 
 Apply [0127](0127-packer-arrays.patch) after 0120, whose macros it uses, to pack arrays, wide fields, strings and whole streams in words of 64 bits. [Checks and results](../checks/fast-functions.md)
 
+### 0128 to 0135: Fixes confirmed on Verilator
+
 Apply [0128](0128-sequence-library-static.patch) after 0009, which changes the same file, to give subtypes of a sequence library their registered sequences and to remove a static type from every instance. [Checks and results](../checks/seq-lib.md)
 
 Apply [0129](0129-sequence-library-index.patch) after 0009 and 0128, which change the same file, to constrain the index variables of a sequence library to the registered sequences. [Checks and results](../checks/seq-lib.md)
@@ -273,74 +304,17 @@ Apply [0134](0134-glob-literal.patch) after 0095 and 0119, which change the same
 
 Apply [0135](0135-config-field-expression.patch) after 0013 and 0125, which change the same files, to find settings whose field name is an expression. [Checks and results](../checks/config-field.md)
 
+### How to select the mode
+
 0118 to 0127 are performance patches. They replace official code in both modes
 and have no macro.
 
 0001 to 0117 and 0128 to 0135 are fix patches. Without a macro they compile the
 official code, so a build is in the compatible mode. Define `KIRIMA_UVM_FIX_ALL`
-for every fix, or one of `KIRIMA_UVM_FIX_FLAGS`, `KIRIMA_UVM_FIX_MASK`,
-`KIRIMA_UVM_FIX_ABORT`, `KIRIMA_UVM_FIX_FIFO`, `KIRIMA_UVM_FIX_VIRTUAL`,
-`KIRIMA_UVM_FIX_EXCLUDE`, `KIRIMA_UVM_FIX_MAP`, `KIRIMA_UVM_FIX_ENDIAN`,
-`KIRIMA_UVM_FIX_SEQ_API`, `KIRIMA_UVM_FIX_HDL_API`, `KIRIMA_UVM_FIX_ACTIVE_POLICY`,
-`KIRIMA_UVM_FIX_DECLS`, `KIRIMA_UVM_FIX_ABSTRACT`, `KIRIMA_UVM_FIX_UNPACK_ENUM`,
-`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`, `KIRIMA_UVM_FIX_TYPE_ID`,
-`KIRIMA_UVM_FIX_PREDICTOR_NAME`, `KIRIMA_UVM_FIX_ROOT_NAME`,
-`KIRIMA_UVM_FIX_RADIX_ENABLED`, `KIRIMA_UVM_FIX_COPIER_NAME`,
-`KIRIMA_UVM_FIX_CB_DELETE`, `KIRIMA_UVM_FIX_SHOW_MAX`,
-`KIRIMA_UVM_FIX_MAX_DEPTH`, `KIRIMA_UVM_FIX_PACK_PAIR`,
-`KIRIMA_UVM_FIX_PACK_SIZE`, `KIRIMA_UVM_FIX_RECORD_INT`,
-`KIRIMA_UVM_FIX_SHALLOW`, `KIRIMA_UVM_FIX_LINK_FREED`,
-`KIRIMA_UVM_FIX_QUEUE_EMPTY`, `KIRIMA_UVM_FIX_FIELD_OP`,
-`KIRIMA_UVM_FIX_REPORT_RESET`, `KIRIMA_UVM_FIX_OBJECTORS`,
-`KIRIMA_UVM_FIX_HEARTBEAT`, `KIRIMA_UVM_FIX_TIME_NAME`,
-`KIRIMA_UVM_FIX_REPORT_VERBOSITY`, `KIRIMA_UVM_FIX_TR_STATE`,
-`KIRIMA_UVM_FIX_FACTORY_NAME`, `KIRIMA_UVM_FIX_STREAM_WARN`,
-`KIRIMA_UVM_FIX_PORT_BASE`, `KIRIMA_UVM_FIX_POOL_LOOKUP`,
-`KIRIMA_UVM_FIX_FREE_STREAM`, `KIRIMA_UVM_FIX_FIFO_PEEK`,
-`KIRIMA_UVM_FIX_POOL_PRECEDENCE`, `KIRIMA_UVM_FIX_REAL_RADIX`,
-`KIRIMA_UVM_FIX_DOMAINS_LIST`, `KIRIMA_UVM_FIX_CB_NEXT`,
-`KIRIMA_UVM_FIX_ABSTRACT_PARENT`, `KIRIMA_UVM_FIX_PHASE_READY_LIMIT`,
-`KIRIMA_UVM_FIX_ROOT_GUARD`, `KIRIMA_UVM_FIX_PHASE_FIND`,
-`KIRIMA_UVM_FIX_PHASE_WAIT`, `KIRIMA_UVM_FIX_OBJECTION_TOTALS`,
-`KIRIMA_UVM_FIX_TR_BEGIN_RECORD`, `KIRIMA_UVM_FIX_TLM2_PT_BW`,
-`KIRIMA_UVM_FIX_PHASE_RTE_THREADS`, `KIRIMA_UVM_FIX_START_ITEM_ERROR`,
-`KIRIMA_UVM_FIX_FINISH_ITEM_CHECK`, `KIRIMA_UVM_FIX_FINISH_ITEM_CALLS`,
-`KIRIMA_UVM_FIX_KILL_POST_HOOKS`, `KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT`,
-`KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK`, `KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION`,
-`KIRIMA_UVM_FIX_PUSH_SQR_DONE`, `KIRIMA_UVM_FIX_ARB_USER_ONE`,
-`KIRIMA_UVM_FIX_SEQ_DEPTH`, `KIRIMA_UVM_FIX_ITEM_REPORT_FILTER`,
-`KIRIMA_UVM_FIX_TRY_NEXT_RESET`, `KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET`,
-`KIRIMA_UVM_FIX_REG_FIELD_BY_NAME`, `KIRIMA_UVM_FIX_COVERAGE_PREVIOUS`,
-`KIRIMA_UVM_FIX_RIGHTS_UNMAPPED`, `KIRIMA_UVM_FIX_MEM_SEQ_NAMES`,
-`KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE`, `KIRIMA_UVM_FIX_REG_ITEM_INDEX`,
-`KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES`, `KIRIMA_UVM_FIX_VREG_N_BYTES`,
-`KIRIMA_UVM_FIX_VREG_REGION`, `KIRIMA_UVM_FIX_BLOCK_MAP_BY_NAME`,
-`KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT`, `KIRIMA_UVM_FIX_REG_HOOK_ORDER`,
-`KIRIMA_UVM_FIX_HOOK_MAP`, `KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER`,
-`KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT`, `KIRIMA_UVM_FIX_BACKDOOR_INHERIT`,
-`KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT`, `KIRIMA_UVM_FIX_BACKDOOR_CODEC`,
-`KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER`, `KIRIMA_UVM_FIX_PREDICTOR_TARGET`,
-`KIRIMA_UVM_FIX_MEM_BUS_KIND`, `KIRIMA_UVM_FIX_BUS_PARTIAL_BITS`,
-`KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES`, `KIRIMA_UVM_FIX_MAM_POLICY`,
-`KIRIMA_UVM_FIX_FIELD_BYTE_LANES`, `KIRIMA_UVM_FIX_EVENT_WAITERS`,
-`KIRIMA_UVM_FIX_GLOB_PLUS`, `KIRIMA_UVM_FIX_FLUSH_SETTINGS`,
-`KIRIMA_UVM_FIX_PRINTER_COLUMNS`, `KIRIMA_UVM_FIX_CONFIG_OP`,
-`KIRIMA_UVM_FIX_COMPONENT_RENAME`, `KIRIMA_UVM_FIX_CORE_SERVICE_BASE`,
-`KIRIMA_UVM_FIX_RECORD_COUNTS`, `KIRIMA_UVM_FIX_PRINTED_NAMES`,
-`KIRIMA_UVM_FIX_EVENT_CB_MODE`, `KIRIMA_UVM_FIX_MEM_MAP_ACCESS`,
-`KIRIMA_UVM_FIX_REGION_END`, `KIRIMA_UVM_FIX_PREDICTOR_STATUS`,
-`KIRIMA_UVM_FIX_RELEVANT_LIMIT`, `KIRIMA_UVM_FIX_TEST_SEQ_SKIPS`,
-`KIRIMA_UVM_FIX_HDL_ANCESTORS`, `KIRIMA_UVM_FIX_PAYLOAD_SETTERS`,
-`KIRIMA_UVM_FIX_NONE_VERBOSITY`, `KIRIMA_UVM_FIX_ROOT_SEQUENCE`,
-`KIRIMA_UVM_FIX_PACKER_CAPACITY`, `KIRIMA_UVM_FIX_FRONTDOOR_CLEAR`,
-`KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND`, `KIRIMA_UVM_FIX_LOCK_ORDER`,
-`KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS`,
-`KIRIMA_UVM_FIX_SEQ_LIB_STATIC`, `KIRIMA_UVM_FIX_SEQ_LIB_INDEX`,
-`KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER`, `KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR`,
-`KIRIMA_UVM_FIX_HDL_PATHS_WARNING`, `KIRIMA_UVM_FIX_QUIT_COUNT_WARNING`,
-`KIRIMA_UVM_FIX_GLOB_LITERAL` and
-`KIRIMA_UVM_FIX_CONFIG_FIELD`. Pass `+define+` on the command line, or
-let [`prepare_build.py`](../tools/prepare_build.py) write the definitions into
+for every fix, or the macros of single fixes.
+[This list](../docs/fix-mode-changes.md#all-macros) names all 125. Pass
+`+define+` on the command line, or let
+[`prepare_build.py`](../tools/prepare_build.py) write the definitions into
 `src/kirima/mode.svh` for the suite's runners:
 
 ```sh
@@ -378,10 +352,28 @@ code. `KIRIMA_UVM_FIX_ALL` also sets the task's macro there. The official file
 includes that file on an existing blank or comment line and calls the macros
 in place of the original expressions or statements. Without the macro the
 compiled code is the official code, and every line keeps its number.
+
+[0029](0029-queue-pop-empty-warning.patch), for example, looks like this. The part
+that reports the warning is left out.
+
+```systemverilog
+// src/kirima/fix_queue_empty.svh (excerpt)
+`ifdef KIRIMA_UVM_FIX_QUEUE_EMPTY
+`define KIRIMA_UVM_QUEUE_POP(METHOD) if (queue.size() == 0) begin … end return queue.METHOD();
+`else
+`define KIRIMA_UVM_QUEUE_POP(METHOD) return queue.METHOD();
+`endif
+
+// src/base/uvm_queue.svh
+virtual function T pop_front();
+  `KIRIMA_UVM_QUEUE_POP(pop_front)
+endfunction
+```
+
 [0002](0002-field-write-mask.patch) shows how to add a statement on a blank
 line. A replaced line must not contain a message macro. 0001 also adds
-`src/kirima/mode.svh`, which every fix file includes, so later fix patches
-need 0001.
+`src/kirima/mode.svh`, which every fix file includes, so later fix patches need
+0001.
 
 ## Writing a patch
 

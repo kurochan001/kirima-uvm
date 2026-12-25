@@ -74,6 +74,12 @@ on their own page. Packing 8 bytes was too short to measure on kirimasim. A time
 with `<` is the end of the range of an operation that was too short to tell from
 the start of the simulation.
 
+![Time relative to the official release on kirimasim and Verilator. The whole small testbench takes about as long as before. Six operations are faster in both modes; items, objections and registers change little.](diagrams/run-time.svg)
+
+The diagram shows some of the loads relative to the official release, and the
+table has all of them. [Another page](speedups.md) explains where the gains come
+from.
+
 | Load | Entries | kirimasim: official | Compatible | Fix | Verilator: official | Compatible | Fix |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Create a component and run its phases | 10 | 1,695 | **1,441** | **1,444** | 34.7 | 32.9 | 33.3 |

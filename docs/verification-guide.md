@@ -12,17 +12,7 @@ A 16-bit register starts at `0xAB5D`. The UVM register model describes only
 the high byte. Writing `0x43` to that field should preserve the low byte
 `0x5D`, leaving **`0x435D`** in the register.
 
-```mermaid
-flowchart TD
-    W["Write 0x43 to the high field"] --> M["UVM mirror holds 0x43"]
-    W --> B["Bus write data is 0x4300"]
-    B --> A["Official / before  11 enables both bytes"]
-    B --> C["After  10 enables only the high byte"]
-    A --> D["Low byte becomes 00"]
-    C --> E["Low byte stays 5D"]
-    D --> F["Read back 0x4300"]
-    E --> G["Read back 0x435D"]
-```
+![The register holds AB 5D, the bus carries 43 00. With both bytes enabled the register becomes 43 00 and the low byte is lost. With patch 0002 only the high byte is enabled and it becomes 43 5D.](diagrams/mask-bytes.svg)
 
 In the binary mask the left bit controls the high byte and the right bit
 controls the low byte. A 1 writes that byte and a 0 preserves it. The low

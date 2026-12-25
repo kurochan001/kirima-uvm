@@ -12,12 +12,17 @@
 | Official release or reference implementation | Accellera UVM 2020.3.2, the baseline library called by the testbench. |
 | Kirima UVM | A project investigating conformance and performance improvements to the official release. We maintain changes as [patches](../patches/README.md). |
 | Compatible mode | A mode that keeps the behavior of the official release, including output, random results and execution order, and only runs faster. Known defects are reproduced. It is the default, with no macro. |
-| Fix mode | A mode that adds corrections toward the standard to the compatible mode. Each correction is enabled by `KIRIMA_UVM_FIX_<task>` (proposed). |
+| Fix mode | A mode that adds corrections toward the standard to the compatible mode. `KIRIMA_UVM_FIX_ALL` enables all corrections, `KIRIMA_UVM_FIX_<task>` a [single one](fix-mode-changes.md#all-macros). |
 | Performance patch / fix patch | The first speeds up without changing behavior and applies to both modes. The second aligns behavior with the standard and applies only to the fix mode. |
 | kirimasim / Verilator | Simulators that run the SystemVerilog testbench and UVM library. |
 | kirimasim-uvm-tests | The [separate repository](https://github.com/kurochan001/kirimasim-uvm-tests) containing tests and expectations. Comparisons use the same revision. |
 | DPI (Direct Programming Interface) | Connects SystemVerilog to code in languages such as C. The full comparison used `UVM_NO_DPI`. |
 | Packer | The `uvm_packer` class converts object fields to a bit stream and back. [Performance experiments](performance.md) consider field width and repetition count. |
+| Config database (`uvm_config_db`) | Stores settings by scope and field name. A component reads them with `get`. |
+| Factory override | A rule that makes the factory create another type than the one requested. |
+| Analysis port | Passes a transaction to every connected subscriber with one `write`. |
+| Objection | Keeps a phase running until every component that raised it has dropped it. |
+| Instructions of the kirimasim VM | The number of steps that kirimasim executes. It is the same in every run, unlike time, but [does not translate directly into time](speedups.md#the-ten-patches). |
 
 ## Registers and buses
 
@@ -45,7 +50,7 @@ In the [high-byte write example](../checks/mask.md), the model tracks eight bits
 | Regression | A change makes existing behavior worse. We also investigate changed reasons even when the verdict stays the same. |
 | Seed | Initial setting for random generation. Match it along with the simulator build and inputs when reproducing a run. |
 | Input hash (`inputs_sha256`) | A fingerprint used to detect changed inputs under the same test ID. |
-| M1 / M2 | [Milestones](development-plan.md). M1 covers operation flags. M2 covers seven tasks including writes and execution order. These are fix-mode stages. |
+| M0–M4 | [Milestones](development-plan.md#where-we-are) of the fix mode. M0 prepares the comparison. M1 covers operation flags, M2 seven tasks including writes and execution order, M3 APIs and features, and M4 the evaluation. |
 | C0–C4 | [Compatible-mode stages](development-plan.md#compatible-mode-stages). C0 adds mode selection, and C2 and C3 speed things up. |
 | Whole-output comparison | Comparing the entire standard output with the official release, not only verdicts. Required for the compatible mode. |
 | Random stability | Getting the same random results with the same seed. Changing how many objects or processes the library creates can break it. |

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="366" viewBox="0 0 840 366" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">修正モードのテスト結果</title>
+  <desc id="desc">2,829件のうち、公式版は一致2,314件、失敗381件、未対応134件。修正モードは一致2,620件、失敗61件、未対応148件。公式版で失敗した381件は、306件が一致、61件が失敗、14件が kirimasim では未対応です。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="364" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">修正モードのテスト結果</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">kirimasim 0.7.0</text>
+  <text x="26" y="84" font-size="17" fill="#162f48" font-weight="700">全2,829件</text>
+  <rect x="172" y="72" width="13" height="13" rx="3" fill="#087466"/>
+  <text x="192" y="84" font-size="15" fill="#475f73" font-weight="600">一致</text>
+  <rect x="262" y="72" width="13" height="13" rx="3" fill="#a74612"/>
+  <text x="282" y="84" font-size="15" fill="#475f73" font-weight="600">失敗</text>
+  <rect x="352" y="72" width="13" height="13" rx="3" fill="#5c7085"/>
+  <text x="372" y="84" font-size="15" fill="#475f73" font-weight="600">kirimasim が未対応</text>
+  <rect x="172" y="100" width="521.492" height="28" rx="4" fill="#087466"/>
+  <text x="182" y="120" font-size="16" fill="#ffffff" font-weight="700">2,314</text>
+  <rect x="695.492" y="100" width="84.193" height="28" rx="4" fill="#a74612"/>
+  <text x="705.492" y="120" font-size="16" fill="#ffffff" font-weight="700">381</text>
+  <rect x="781.685" y="100" width="28.3146" height="28" rx="4" fill="#5c7085"/>
+  <rect x="172" y="142" width="590.718" height="28" rx="4" fill="#087466"/>
+  <text x="182" y="162" font-size="16" fill="#ffffff" font-weight="700">2,620</text>
+  <rect x="764.718" y="142" width="11.7999" height="28" rx="4" fill="#a74612"/>
+  <rect x="778.518" y="142" width="31.4818" height="28" rx="4" fill="#5c7085"/>
+  <text x="26" y="120" font-size="16" fill="#162f48" font-weight="600">公式版</text>
+  <text x="26" y="162" font-size="16" fill="#162f48" font-weight="600">修正モード</text>
+  <text x="771.505" y="188" font-size="14" fill="#475f73" font-weight="600" text-anchor="middle">失敗 61件</text>
+  <path d="M26 212H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="242" font-size="17" fill="#162f48" font-weight="700">公式版で失敗した381件は、修正モードでどうなったか</text>
+  <rect x="172" y="260" width="512.016" height="28" rx="4" fill="#087466"/>
+  <text x="182" y="280" font-size="16" fill="#ffffff" font-weight="700">306</text>
+  <rect x="686.016" y="260" width="100.467" height="28" rx="4" fill="#a74612"/>
+  <text x="696.016" y="280" font-size="16" fill="#ffffff" font-weight="700">61</text>
+  <rect x="788.483" y="260" width="21.5171" height="28" rx="4" fill="#5c7085"/>
+  <text x="26" y="280" font-size="16" fill="#162f48" font-weight="600">381件</text>
+  <text x="172" y="312" font-size="15" fill="#475f73" font-weight="600">306件は一致に変わった</text>
+  <text x="726.331" y="312" font-size="15" fill="#475f73" font-weight="600" text-anchor="middle">61件は失敗のまま</text>
+  <text x="26" y="344" font-size="15" fill="#475f73" font-weight="500">未対応の14件は、Verilator では一致します。一致していたテストで、失敗に変わったものはありません。</text>
+</svg>

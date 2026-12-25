@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="506" viewBox="0 0 840 506" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">Three ways to make the same work faster</title>
+  <desc id="desc">First, copy a whole word instead of 32 single bits. Second, keep the list of subscribers: 8 direct accesses instead of 36 steps. Third, look at the last entry instead of searching a list of 2,000 settings three times.</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="504" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">Three ways to make the same work faster</text>
+  <text x="812" y="42" font-size="16" fill="#475f73" font-weight="600" text-anchor="end">Patches 0118 to 0127</text>
+  <text x="300" y="82" font-size="16" fill="#335aab" font-weight="700">Official release</text>
+  <text x="570" y="82" font-size="16" fill="#00846a" font-weight="700">Kirima UVM</text>
+  <text x="26" y="126" font-size="19" fill="#162f48" font-weight="700">1  Many at once</text>
+  <text x="26" y="154" font-size="16" fill="#475f73" font-weight="500">Copy a 32-bit value</text>
+  <text x="26" y="176" font-size="16" fill="#475f73" font-weight="500">into the packer</text>
+  <text x="26" y="202" font-size="14" fill="#475f73" font-weight="600">0118 · 0119 · 0120 · 0127</text>
+  <text x="300" y="198" font-size="15" fill="#162f48" font-weight="600">32 copies of one bit</text>
+  <text x="570" y="198" font-size="15" fill="#162f48" font-weight="600">1 copy of a word</text>
+  <path d="M26 222H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="258" font-size="19" fill="#162f48" font-weight="700">2  Keep a result</text>
+  <text x="26" y="286" font-size="16" fill="#475f73" font-weight="500">One write to</text>
+  <text x="26" y="308" font-size="16" fill="#475f73" font-weight="500">8 subscribers</text>
+  <text x="26" y="334" font-size="14" fill="#475f73" font-weight="600">0119 · 0121 · 0124</text>
+  <text x="300" y="351" font-size="15" fill="#162f48" font-weight="600">36 steps through the list</text>
+  <text x="570" y="351" font-size="15" fill="#162f48" font-weight="600">8 direct accesses</text>
+  <path d="M26 374H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="410" font-size="19" fill="#162f48" font-weight="700">3  Skip a search</text>
+  <text x="26" y="438" font-size="16" fill="#475f73" font-weight="500">A new setting after</text>
+  <text x="26" y="460" font-size="16" fill="#475f73" font-weight="500">2,000 others</text>
+  <text x="26" y="486" font-size="14" fill="#475f73" font-weight="600">0122 · 0123 · 0125 · 0126</text>
+  <text x="300" y="482" font-size="15" fill="#162f48" font-weight="600">3 searches of the whole list</text>
+  <text x="570" y="482" font-size="15" fill="#162f48" font-weight="600">A look at the last entry</text>
+  <!-- 1: 32 single bits, and one word -->
+  <rect x="300" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="314" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="328" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="342" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="356" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="370" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="384" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="398" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="412" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="426" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="440" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="454" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="468" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="482" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="496" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="510" y="116" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="300" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="314" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="328" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="342" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="356" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="370" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="384" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="398" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="412" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="426" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="440" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="454" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="468" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="482" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="496" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="510" y="142" width="11" height="18" rx="2" fill="#335aab"/>
+  <rect x="570" y="116" width="222" height="44" rx="4" fill="#00846a"/>
+  <!-- 2: subscriber i costs i steps in the official walk -->
+  <circle cx="306" cy="324" r="4" fill="#335aab"/>
+  <circle cx="576" cy="324" r="4" fill="#00846a"/>
+  <circle cx="334" cy="324" r="4" fill="#335aab"/>
+  <circle cx="334" cy="313" r="4" fill="#335aab"/>
+  <circle cx="604" cy="324" r="4" fill="#00846a"/>
+  <circle cx="362" cy="324" r="4" fill="#335aab"/>
+  <circle cx="362" cy="313" r="4" fill="#335aab"/>
+  <circle cx="362" cy="302" r="4" fill="#335aab"/>
+  <circle cx="632" cy="324" r="4" fill="#00846a"/>
+  <circle cx="390" cy="324" r="4" fill="#335aab"/>
+  <circle cx="390" cy="313" r="4" fill="#335aab"/>
+  <circle cx="390" cy="302" r="4" fill="#335aab"/>
+  <circle cx="390" cy="291" r="4" fill="#335aab"/>
+  <circle cx="660" cy="324" r="4" fill="#00846a"/>
+  <circle cx="418" cy="324" r="4" fill="#335aab"/>
+  <circle cx="418" cy="313" r="4" fill="#335aab"/>
+  <circle cx="418" cy="302" r="4" fill="#335aab"/>
+  <circle cx="418" cy="291" r="4" fill="#335aab"/>
+  <circle cx="418" cy="280" r="4" fill="#335aab"/>
+  <circle cx="688" cy="324" r="4" fill="#00846a"/>
+  <circle cx="446" cy="324" r="4" fill="#335aab"/>
+  <circle cx="446" cy="313" r="4" fill="#335aab"/>
+  <circle cx="446" cy="302" r="4" fill="#335aab"/>
+  <circle cx="446" cy="291" r="4" fill="#335aab"/>
+  <circle cx="446" cy="280" r="4" fill="#335aab"/>
+  <circle cx="446" cy="269" r="4" fill="#335aab"/>
+  <circle cx="716" cy="324" r="4" fill="#00846a"/>
+  <circle cx="474" cy="324" r="4" fill="#335aab"/>
+  <circle cx="474" cy="313" r="4" fill="#335aab"/>
+  <circle cx="474" cy="302" r="4" fill="#335aab"/>
+  <circle cx="474" cy="291" r="4" fill="#335aab"/>
+  <circle cx="474" cy="280" r="4" fill="#335aab"/>
+  <circle cx="474" cy="269" r="4" fill="#335aab"/>
+  <circle cx="474" cy="258" r="4" fill="#335aab"/>
+  <circle cx="744" cy="324" r="4" fill="#00846a"/>
+  <circle cx="502" cy="324" r="4" fill="#335aab"/>
+  <circle cx="502" cy="313" r="4" fill="#335aab"/>
+  <circle cx="502" cy="302" r="4" fill="#335aab"/>
+  <circle cx="502" cy="291" r="4" fill="#335aab"/>
+  <circle cx="502" cy="280" r="4" fill="#335aab"/>
+  <circle cx="502" cy="269" r="4" fill="#335aab"/>
+  <circle cx="502" cy="258" r="4" fill="#335aab"/>
+  <circle cx="502" cy="247" r="4" fill="#335aab"/>
+  <circle cx="772" cy="324" r="4" fill="#00846a"/>
+  <!-- 3: three walks through the list, and the last entry -->
+  <rect x="300" y="398" width="224" height="12" rx="3" fill="#dbe5f3"/>
+  <path d="M304 404H512" stroke="#335aab" stroke-width="2.5" fill="none"/>
+  <path d="M520 404l-10 -5v10z" fill="#335aab"/>
+  <rect x="300" y="420" width="224" height="12" rx="3" fill="#dbe5f3"/>
+  <path d="M304 426H512" stroke="#335aab" stroke-width="2.5" fill="none"/>
+  <path d="M520 426l-10 -5v10z" fill="#335aab"/>
+  <rect x="300" y="442" width="224" height="12" rx="3" fill="#dbe5f3"/>
+  <path d="M304 448H512" stroke="#335aab" stroke-width="2.5" fill="none"/>
+  <path d="M520 448l-10 -5v10z" fill="#335aab"/>
+  <rect x="570" y="420" width="206" height="12" rx="3" fill="#d5ebe5"/>
+  <rect x="779" y="416" width="16" height="20" rx="3" fill="#00846a"/>
+</svg>

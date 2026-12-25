@@ -12,9 +12,9 @@ about 2,829 tests, not about conformance to the whole standard.
 The fix build is the same source tree as the
 [compatible build](compatible-build.md) with the macro `KIRIMA_UVM_FIX_ALL`. A
 macro for each task, such as `KIRIMA_UVM_FIX_FLAGS`, enables only that fix.
-[The patches](../patches/README.md) name their macros, and each fix has a page
-in [`checks`](../checks/README.md) with the clause, the controls and the effect
-on existing testbenches. The lock of the build of 0001 to 0135 has the
+[This list](fix-mode-changes.md#all-macros) names the macros, and each fix has a
+page in [`checks`](../checks/README.md) with the clause, the controls and the
+effect on existing testbenches. The lock of the build of 0001 to 0135 has the
 `content_sha256`
 `b99269b11caa2c9dbcb1aa77a37399167d236b8f6711378db3520de24591f564`.
 
@@ -29,6 +29,8 @@ of kirimasim 0.7.0, the default seed and `UVM_NO_DPI`.
 | Failures | 381 | 61 |
 | Unsupported by kirimasim | 134 | 148 |
 
+![The fix mode matches 2,620 of 2,829 tests, the official release 2,314. Of the 381 failures of the official release 306 match now, 61 still fail and 14 cannot run on kirimasim.](diagrams/results.svg)
+
 The 14 tests that moved from failures to unsupported use `uvm_sequence_library`.
 They compile now, but kirimasim lacks two constructs of that class. On Verilator
 [all 14 match](../checks/seq-lib.md).
@@ -39,30 +41,32 @@ A test counts once for each clause of IEEE 1800.2-2020 that it names, so the
 rows overlap. The numbers show where tests exist and fail. They do not measure
 how much of a clause is covered.
 
-| Clause | Subject | Tests | Matches, official | Matches, fix mode | Failures, fix mode | Unsupported |
-|---|---|---:|---:|---:|---:|---:|
-| 1 | Overview | 53 | 45 | 51 | 2 | 0 |
-| 5 | Base classes | 584 | 504 | 559 | 24 | 1 |
-| 6 | Reporting | 413 | 327 | 386 | 10 | 17 |
-| 7 | Recording | 111 | 89 | 102 | 9 | 0 |
-| 8 | Factory | 113 | 97 | 106 | 2 | 5 |
-| 9 | Phasing | 106 | 93 | 102 | 4 | 0 |
-| 10 | Synchronization | 364 | 328 | 351 | 9 | 4 |
-| 11 | Containers | 57 | 51 | 55 | 2 | 0 |
-| 12 | TLM interfaces | 276 | 254 | 268 | 8 | 0 |
-| 13 | Components | 244 | 204 | 220 | 7 | 17 |
-| 14 | Sequences | 402 | 294 | 333 | 2 | 67 |
-| 15 | Sequencers | 365 | 286 | 321 | 3 | 41 |
-| 16 | Policy classes | 335 | 282 | 324 | 11 | 0 |
-| 17 | Register layer overview | 131 | 76 | 124 | 0 | 7 |
-| 18 | Register model | 866 | 688 | 826 | 11 | 29 |
-| 19 | Register layer interaction | 544 | 426 | 501 | 5 | 38 |
-| Annex B | Macros and defines | 371 | 286 | 304 | 17 | 50 |
-| Annex C | Configuration and resources | 167 | 129 | 145 | 3 | 19 |
-| Annex D | Convenience classes | 275 | 240 | 267 | 4 | 4 |
-| Annex E | Test sequences | 89 | 77 | 85 | 0 | 4 |
-| Annex F | Package scope | 415 | 350 | 375 | 12 | 28 |
-| Annex G | Command line | 23 | 2 | 2 | 2 | 19 |
+![Failures by clause, official release and fix mode. The register model drops from 149 to 11, clause 19 from 80 to 5, base classes from 79 to 24, reporting from 69 to 10.](diagrams/clauses.svg)
+
+| Clause | Subject | Tests | Matches, official | Matches, fix mode | Failures, official | Failures, fix mode | Unsupported, fix mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | Overview | 53 | 45 | 51 | 8 | 2 | 0 |
+| 5 | Base classes | 584 | 504 | 559 | 79 | 24 | 1 |
+| 6 | Reporting | 413 | 327 | 386 | 69 | 10 | 17 |
+| 7 | Recording | 111 | 89 | 102 | 22 | 9 | 0 |
+| 8 | Factory | 113 | 97 | 106 | 11 | 2 | 5 |
+| 9 | Phasing | 106 | 93 | 102 | 13 | 4 | 0 |
+| 10 | Synchronization | 364 | 328 | 351 | 32 | 9 | 4 |
+| 11 | Containers | 57 | 51 | 55 | 6 | 2 | 0 |
+| 12 | TLM interfaces | 276 | 254 | 268 | 22 | 8 | 0 |
+| 13 | Components | 244 | 204 | 220 | 31 | 7 | 17 |
+| 14 | Sequences | 402 | 294 | 333 | 55 | 2 | 67 |
+| 15 | Sequencers | 365 | 286 | 321 | 46 | 3 | 41 |
+| 16 | Policy classes | 335 | 282 | 324 | 53 | 11 | 0 |
+| 17 | Register layer overview | 131 | 76 | 124 | 48 | 0 | 7 |
+| 18 | Register model | 866 | 688 | 826 | 149 | 11 | 29 |
+| 19 | Register layer interaction | 544 | 426 | 501 | 80 | 5 | 38 |
+| Annex B | Macros and defines | 371 | 286 | 304 | 43 | 17 | 50 |
+| Annex C | Configuration and resources | 167 | 129 | 145 | 19 | 3 | 19 |
+| Annex D | Convenience classes | 275 | 240 | 267 | 31 | 4 | 4 |
+| Annex E | Test sequences | 89 | 77 | 85 | 8 | 0 | 4 |
+| Annex F | Package scope | 415 | 350 | 375 | 45 | 12 | 28 |
+| Annex G | Command line | 23 | 2 | 2 | 2 | 2 | 19 |
 
 ### By requirement
 

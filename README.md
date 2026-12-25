@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Visual guide](docs/verification-guide.md) · [Glossary](docs/glossary.md) · [FAQ](docs/faq.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Baseline](docs/failures.md) · [Patches](patches/README.md) · [M1 FLAGS](checks/README.md) · [M2 MASK](checks/mask.md) · [M2 ABORT](checks/abort.md) · [M2 FIFO](checks/fifo.md) · [M2 MAP](checks/map.md) · [M2 ENDIAN](checks/endian.md) · [M3 checks](TODO.md#checks-by-task) · [Performance](docs/performance.md) · [Compatible build](docs/compatible-build.md) · [Fix build](docs/fix-build.md)
+[Getting started](docs/getting-started.md) · [What the fix mode changes](docs/fix-mode-changes.md) · [Why it is faster](docs/speedups.md) · [Visual guide](docs/verification-guide.md) · [FAQ](docs/faq.md) · [Glossary](docs/glossary.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Patches](patches/README.md) · [Checks](checks/README.md)
 
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -30,6 +30,37 @@ Where a requirement is clear, we make a small change and run the same tests on
 the official release and on the changed library. Where the standard admits more
 than one reading, we document the case for each and its impact on users.
 
+## Compatible mode and fix mode
+
+![The official release and 135 patches give one source. Without a macro only the ten performance patches work. KIRIMA_UVM_FIX_ALL adds 125 corrections.](docs/diagrams/modes.svg)
+
+| Mode | Behavior | How to use |
+|---|---|---|
+| Compatible mode | Same as the official release, including known defects. Only the run time drops | Default (no macro) |
+| Fix mode | Adds corrections toward the standard to the compatible mode | `KIRIMA_UVM_FIX_ALL`, or `KIRIMA_UVM_FIX_<task>` per task |
+
+See [what the fix mode changes](docs/fix-mode-changes.md) for a testbench, and
+the macro of each fix.
+In the compatible mode we check that not only verdicts but the whole standard
+output, random results and execution order match the official release. When
+we speed up a function whose output depends only on its inputs, formal checks
+show that it matches the official function. In the fix mode we document the
+clause and the impact on users, and each correction can be enabled by its own
+macro. [0001](patches/0001-field-op-flags.patch) to
+[0117](patches/0117-event-pool-defaults.patch) and
+[0128](patches/0128-sequence-library-static.patch) to
+[0135](patches/0135-config-field-expression.patch) are fix patches.
+Without a macro they compile the official code; see
+[how to select the mode](patches/README.md)
+and [the C0 checks](checks/compat.md). [0118](patches/0118-oneway-hash.patch) to
+[0127](patches/0127-packer-arrays.patch) are performance patches and work in both
+modes.
+
+We'll test portable SystemVerilog changes on multiple simulators.
+Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)
+can accelerate further. Our [32-bit packer experiment](docs/performance.md)
+shows why we measure both short tests and sustained workloads.
+
 ## Status on 25 December 2026
 
 | Mode | Result with the patches 0001 to 0135 | Details |
@@ -37,14 +68,23 @@ than one reading, we document the case for each and its impact on users.
 | Compatible, without a macro | The same output as the official release in every comparison on kirimasim and Verilator. No load became slower | [Evaluation](docs/compatible-build.md) |
 | Fix, with `KIRIMA_UVM_FIX_ALL` | 2,620 of 2,829 tests match, 306 more than with the official release, and no test that matched before fails. 61 still fail and kirimasim does not support 148. On Verilator, too, every two-state test that matches with the official release still matches | [Evaluation](docs/fix-build.md) |
 
+![The fix mode matches 2,620 of 2,829 tests, the official release 2,314. Of the 381 failures of the official release 306 match now, 61 still fail and 14 cannot run on kirimasim.](docs/diagrams/results.svg)
+
 This is a development version and no claim of conformance: nobody has approved
 the expectations of the tests against the standard.
 
 ### Run time
 
-The table gives times relative to the official release: 0.5 is half the time.
-Both modes contain the performance patches. The first row is a testbench that we
-did not write; the others repeat a single operation.
+The diagram gives times relative to the official release. Both modes contain the
+performance patches. The first row is a testbench that we did not write; the
+others repeat a single operation.
+
+![Time relative to the official release on kirimasim and Verilator. The whole small testbench takes about as long as before. Six operations are faster in both modes; items, objections and registers change little.](docs/diagrams/run-time.svg)
+
+<details>
+<summary>The numbers</summary>
+
+0.5 is half the time. `<` marks an upper limit.
 
 | | kirimasim: compatible | Fix | Verilator: compatible | Fix |
 |---|---:|---:|---:|---:|
@@ -55,7 +95,12 @@ did not write; the others repeat a single operation.
 | Config database get among 64 settings | 0.53 | 0.53 | 0.78 | 0.81 |
 | Write to an analysis port with 8 subscribers | 0.69 | 0.68 | 0.16 | 0.16 |
 | Create a component and run its phases | 0.85 | 0.85 | 0.95 | 0.96 |
+| Pass one item to a driver, 16 sequences competing | 0.93 | 1.03 | 0.98 | 1.01 |
+| Raise and drop an objection, 8 levels deep | 0.94 | 1.00 | 0.99 | 1.08 |
 | Write and read one of 64 registers | 1.03 | 1.09 | 0.97 | 1.06 |
+| Drive, observe and compare one random item | 1.02 | 1.09 | 1.05 | 1.13 |
+
+</details>
 
 So the gain depends on what a testbench does. Many settings, overrides,
 subscribers or packed arrays can make it much faster. The small testbench has
@@ -64,14 +109,16 @@ Other work ran on the machine, and differences of up to about 10 percent in
 single operations are within the variation. We have not measured a large
 testbench or a commercial simulator.
 
-See the times [of the compatible mode](docs/compatible-build.md#time-and-memory)
+[Why the library is faster](docs/speedups.md) shows how to tell whether it helps
+your testbench. See the times [of the compatible mode](docs/compatible-build.md#time-and-memory)
 and [of the fix mode](docs/fix-build.md#time), and
 [the share of the simulator](docs/simulator-costs.md).
 
 ### Get the library
 
 The [releases](https://github.com/kurochan001/kirima-uvm/releases) hold the modified
-library as one archive for both modes. [Its README](release/README.md) shows how
+library as one archive for both modes. [Getting started](docs/getting-started.md)
+leads from the download to your own testbench. [Its README](release/README.md) shows how
 to compile it and select a mode, and what we have not checked.
 [Build the archive](release/BUILD.md) yourself from the official release and the
 patches.
@@ -94,12 +141,13 @@ patches.
 checks. [The development plan](docs/development-plan.md#milestones) has the
 history of the stages.
 
-![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](docs/diagrams/comparison.svg)
-
 ## Reading guide
 
 | Question | Start here |
 |---|---|
+| How do I use the library? | [Getting started](docs/getting-started.md) |
+| Will my testbench run faster? | [Why Kirima UVM is faster](docs/speedups.md#will-it-help-my-testbench) |
+| What changes for my testbench in the fix mode? | [What the fix mode changes](docs/fix-mode-changes.md) |
 | How can a correct mirror hide a corrupted register? | [Visual guide to MASK, FLAGS and the full comparison](docs/verification-guide.md) |
 | What differed on the official release? | [Results breakdown](docs/failures.md) · [381-case CSV](docs/failures.csv) |
 | How do we investigate one difference? | [Read the CSV](docs/failures.md#reading-the-csv) → [Inspect the operation bits](docs/development-plan.md#what-m1-should-show) |
@@ -110,33 +158,6 @@ history of the stages.
 | What does the compatible build bring, and what is unchecked? | [Evaluation of the compatible build](docs/compatible-build.md) · [What the simulator contributes](docs/simulator-costs.md) |
 | What does the fix build correct, and what is left open? | [Evaluation of the fix build](docs/fix-build.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
-
-## Compatible mode and fix mode
-
-| Mode | Behavior | How to use |
-|---|---|---|
-| Compatible mode | Same as the official release, including known defects. Only the run time drops | Default (no macro) |
-| Fix mode | Adds corrections toward the standard to the compatible mode | `KIRIMA_UVM_FIX_ALL`, or `KIRIMA_UVM_FIX_<task>` per task |
-
-In the compatible mode we check that not only verdicts but the whole standard
-output, random results and execution order match the official release. When
-we speed up a function whose output depends only on its inputs, formal checks
-show that it matches the official function. In the fix mode we document the
-clause and the impact on users, and each correction can be enabled by its own
-macro. [0001](patches/0001-field-op-flags.patch) to
-[0117](patches/0117-event-pool-defaults.patch) and
-[0128](patches/0128-sequence-library-static.patch) to
-[0135](patches/0135-config-field-expression.patch) are fix patches.
-Without a macro they compile the official code; see
-[how to select the mode](patches/README.md)
-and [the C0 checks](checks/compat.md). [0118](patches/0118-oneway-hash.patch) to
-[0127](patches/0127-packer-arrays.patch) are performance patches and work in both
-modes.
-
-We'll test portable SystemVerilog changes on multiple simulators.
-Then we'll measure what [kirimasim](https://github.com/kurochan001/kirimasim)
-can accelerate further. Our [32-bit packer experiment](docs/performance.md)
-shows why we measure both short tests and sustained workloads.
 
 ## Offline checks
 
@@ -155,6 +176,8 @@ the generator expects. To repeat the simulation and rebuild the CSV, follow the
 [reproduction instructions](docs/failures.md#reproduction).
 
 ## Verification approach
+
+![In the compatible mode every line of the output must equal that of the official release. In the fix mode the verdicts are compared with expectations from the standard, and no match may turn into a failure.](docs/diagrams/verification.svg)
 
 In the fix mode we use an independent test suite with expectations derived
 from the standard and compare results across simulators. In the compatible

@@ -164,6 +164,23 @@ by both modes. C0 comes first. After it, compatible-mode stages C1–C4 and
 fix-mode stages M2–M4 proceed in parallel. Fix-mode investigations may continue
 during C0, but new fix patches are written after C0 in the `` `ifdef `` form.
 
+### Where we are
+
+As of 26 December 2026 one task is open: times on a machine without other work.
+
+| Stage | State | Result |
+|---|---|---|
+| M0 Comparison setup | Done | The unpatched copy equals the official release in all 2,829 tests |
+| C0 Two modes | Done | [Tools that find deliberate differences](../checks/compat.md) |
+| C1 Baselines and targets | Done, except for times on a quiet machine | [Loads and eight targets](load.md) |
+| C2 Faster functions | Done | [0118 to 0120 and 0127](../checks/fast-functions.md) |
+| C3 Faster operations with state | Done | [0121 to 0126](../checks/fast-state.md) |
+| C4 Evaluation of the compatible build | Done, except for times on a quiet machine | [Same output in every comparison](compatible-build.md) |
+| M1 First fix | Done | [0001](../checks/README.md) |
+| M2 Wrong behavior | Done | 0002 to 0008, 44 of 45 tests match |
+| M3 API and features | Done | 0009 to 0117 and 0128 to 0135 |
+| M4 Evaluation of the fix build | Done | [2,620 of 2,829 tests match](fix-build.md) |
+
 ### Compatible-mode stages
 
 | Stage | Work | Completion criteria |
@@ -225,6 +242,8 @@ Start reviewing interpretations and execution conditions alongside M0.
 | M2 Behavior | Investigate 45 P1 cases. Start with `MASK` and `ABORT`, then separate `FIFO`, `MAP`, `ENDIAN`, `EXCLUDE` and `VIRTUAL`. | Each test across the seven tasks has a change result or reason for deferral. Controls verify observable outcomes such as DUT state, bus activity, mirrors and callback order. |
 | M3 APIs and features | Investigate 262 P2 cases, starting with 27 API cases, then 38 remaining build cases and 197 functional cases. | Track runtime differences exposed after compilation. Record compatibility with existing calls and examples following the standard. Give each ID a conclusion or next discriminating experiment. |
 | M4 Development build evaluation | Rerun the full set, including the 73 parallel review cases (R). Document clause coverage, gaps and known limitations. | Another developer can reproduce the patch sequence and comparison. Each change has a rationale and controls. Unsupported cases, open questions and regressions are individually visible. Decide on publication separately. |
+
+![Comparison plan. Run the same tests on the official release A and a separate copy B. Check verdicts and diagnostics before and after a single change to B.](diagrams/comparison.svg)
 
 Fix patches written after C0 (from M2 on) use the `` `ifdef `` form from the
 start. At every stage, confirm that the compatible-mode build stays identical

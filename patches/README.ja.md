@@ -3,6 +3,21 @@
 [English](README.md) · [開発計画](../docs/development-plan.ja.md) · [第三者のライセンスと出典](../THIRD_PARTY_NOTICES.ja.md)
 
 [Accellera UVM 2020.3.2](https://www.accellera.org/downloads/standards/uvm) に適用するパッチの置き場所です。
+
+| パッチ | 対象 | 種類 |
+|---|---|---|
+| [0001 から 0008](#0001-から-0008最初の8件) | 最初の8件 | 修正 |
+| [0009 から 0017](#0009-から-0017規格のアクセサと宣言) | 規格のアクセサと宣言 | 修正 |
+| [0018 から 0028](#0018-から-0028印刷コピー比較格納記録) | 印刷、コピー、比較、格納、記録 | 修正 |
+| [0029 から 0055](#0029-から-0055中核のクラス) | 中核のクラス | 修正 |
+| [0056 から 0067](#0056-から-0067シーケンスとシーケンサ) | シーケンスとシーケンサ | 修正 |
+| [0068 から 0093](#0068-から-0093レジスタモデル) | レジスタモデル | 修正 |
+| [0094 から 0117](#0094-から-0117判断や読み直しが必要だった問題) | 判断や読み直しが必要だった問題 | 修正 |
+| [0118 から 0127](#0118-から-0127高速化) | 高速化 | 高速化 |
+| [0128 から 0135](#0128-から-0135verilator-で確かめた修正) | Verilator で確かめた修正 | 修正 |
+
+### 0001 から 0008：最初の8件
+
 [0001](0001-field-op-flags.patch) は `uvm_field_op::set` で COPY を含まない複数操作の見逃しを修正します。[検査手順と結果](../checks/README.ja.md)
 
 [0002](0002-field-write-mask.patch) は 0001 の後に適用します。個別フィールド書き込みのバイトイネーブルと書き込みデータの位置を修正します。[検査手順と結果](../checks/mask.ja.md)
@@ -18,6 +33,8 @@
 [0007](0007-map-effective-width.patch) は 0006 の後に適用します。`uvm_reg_map` の実効バス幅とアドレス変換を修正します。[検査手順と結果](../checks/map.ja.md)
 
 [0008](0008-big-endian-data.patch) は 0007 の後に適用します。ビッグエンディアンのバスのデータを値の順のまま渡し、読み出しをアドレスの順で組み立てます。64ビットのビッグエンディアンのバスで公式版のデータを反転していたアダプタは、修正モードでは異なるデータを受け取ります。[検査手順と結果](../checks/endian.ja.md)
+
+### 0009 から 0017：規格のアクセサと宣言
 
 [0009](0009-sequence-library-accessors.patch) は 0001 の後に適用します。`uvm_sequence_library` に規格のアクセサを加えます。kirimasim はこのクラスを展開できないので、テストは Verilator で確かめました。[検査手順と結果](../checks/seq-api.ja.md)
 
@@ -36,6 +53,8 @@
 [0016](0016-abstract-type-ids.patch) は 0001 の後に適用します。`uvm_transaction`、`uvm_report_server`、`uvm_subscriber`、`uvm_sequence` に `type_id` を宣言します。[検査手順と結果](../checks/type-id.ja.md)
 
 [0017](0017-predictor-bus-type.patch) は 0001 の後に適用します。自分の登録を持たないバス型でも `uvm_reg_predictor` を使えるようにします。[検査手順と結果](../checks/predictor-name.ja.md)
+
+### 0018 から 0028：印刷、コピー、比較、格納、記録
 
 [0018](0018-printer-root-name.patch) は 0001 の後に適用します。既定で最初のオブジェクトを完全な名前で印刷します。[検査手順と結果](../checks/root-name.ja.md)
 
@@ -58,6 +77,8 @@
 [0027](0027-policy-shallow-recursion.patch) は、同じファイルを変える 0011、0020、0022、0023 の後に適用します。印刷、比較、記録、コピーで、`UVM_SHALLOW` で入ったオブジェクトのオブジェクト型のフィールドを参照として扱います。[検査手順と結果](../checks/shallow.ja.md)
 
 [0028](0028-tr-database-link-after-free.patch) は 0001 の後に適用します。解放したレコーダーやストリームへのリンクを張らずにエラーを出します。[検査手順と結果](../checks/link-freed.ja.md)
+
+### 0029 から 0055：中核のクラス
 
 [0029](0029-queue-pop-empty-warning.patch) は 0001 の後に適用します。空の `uvm_queue` の `pop_front` と `pop_back` が警告を出して既定値を返すようにします。[検査手順と結果](../checks/queue-empty.ja.md)
 
@@ -113,6 +134,8 @@
 
 [0055](0055-phase-ready-to-end-threads.patch) は 0001 の後に適用します。`phase_ready_to_end` で作ったスレッドが、フェーズが終わった後も動き続けるようにします。[検査手順と結果](../checks/phase-rte-threads.ja.md)
 
+### 0056 から 0067：シーケンスとシーケンサ
+
 [0056](0056-start-item-argument-errors.patch) は 0001 の後に適用します。`start_item` は、null の item、シーケンス、シーケンサーがないことを、fatal ではなくエラーとして報告します。[検査手順と結果](../checks/start-item-error.ja.md)
 
 [0057](0057-finish-item-argument-checks.patch) は、同じファイルを変える 0056 の後に適用します。`finish_item` は、null の item、シーケンス、シーケンサーがないことをエラーとして報告し、`mid_do` の前に戻ります。[検査手順と結果](../checks/finish-item-check.ja.md)
@@ -136,6 +159,8 @@
 [0066](0066-sequence-item-report-filter.patch) は、同じファイルを変える 0065 の後に適用します。sequence item の報告のメソッドは、どの重大度でも `uvm_report_enabled` を確かめます。[検査手順と結果](../checks/item-report-filter.ja.md)
 
 [0067](0067-try-next-item-reset.patch) は 0001 の後に適用します。選んだシーケンスが終わり、ほかに待つシーケンスがないとき、`try_next_item` は未処理の item の印を消します。[検査手順と結果](../checks/try-next-reset.ja.md)
+
+### 0068 から 0093：レジスタモデル
 
 [0068](0068-memory-location-offset.patch) は、同じファイルを変える 0012 の後に適用します。`uvm_mem::get_offset` は、マップでの指定した位置のアドレス単位を足します。[検査手順と結果](../checks/mem-location-offset.ja.md)
 
@@ -189,6 +214,8 @@
 
 [0093](0093-field-byte-lanes.patch) は、同じファイルを変える 0002、0008、0090 の後に適用します。ほかのフィールドとバイトを共有しないフィールドを、単独でアクセスします。[検査手順と結果](../checks/field-byte-lanes.ja.md)
 
+### 0094 から 0117：判断や読み直しが必要だった問題
+
 [0094](0094-event-waiters.patch) を適用すると、イベントのリセットで動かさなかったプロセスが、次のトリガーで進みます。[検査手順と結果](../checks/event-waiters.ja.md)
 
 [0095](0095-glob-plus.patch) を適用すると、DPI なしでも、パターンの `+` が1文字以上に一致します。[検査手順と結果](../checks/glob-plus.ja.md)
@@ -237,6 +264,8 @@
 
 [0117](0117-event-pool-defaults.patch) を適用すると、どのイベントプールにも `begin`、`accept`、`end` のイベントが見えます。[検査手順と結果](../checks/event-pool-defaults.ja.md)
 
+### 0118 から 0127：高速化
+
 [0118](0118-oneway-hash.patch) を適用すると、`uvm_oneway_hash` を表で計算します。[検査手順と結果](../checks/fast-functions.ja.md)
 
 [0119](0119-glob-match.patch) は、マクロを移す元の 0095 の後に適用します。DPI なしの `uvm_re_match` で、式の先頭をまとめて比べます。[検査手順と結果](../checks/fast-functions.ja.md)
@@ -257,6 +286,8 @@
 
 [0127](0127-packer-arrays.patch) は、マクロを使う 0120 の後に適用します。配列、幅の広いフィールド、文字列、列全体を64ビットの語の単位で写します。[検査手順と結果](../checks/fast-functions.ja.md)
 
+### 0128 から 0135：Verilator で確かめた修正
+
 [0128](0128-sequence-library-static.patch) は、同じファイルを変える 0009 の後に適用します。シーケンスライブラリのサブタイプに登録したシーケンスが入り、静的に登録した型の削除がすべてのインスタンスに及びます。[検査手順と結果](../checks/seq-lib.ja.md)
 
 [0129](0129-sequence-library-index.patch) は、同じファイルを変える 0009、0128 の後に適用します。シーケンスライブラリの添字の変数を、登録したシーケンスの範囲に制約します。[検査手順と結果](../checks/seq-lib.ja.md)
@@ -273,10 +304,13 @@
 
 [0135](0135-config-field-expression.patch) は、同じファイルを変える 0013、0125 の後に適用します。フィールド名が式の設定を見つけます。[検査手順と結果](../checks/config-field.ja.md)
 
+### モードの選び方
+
 0118 から 0127 は高速化パッチです。両モードで公式版のコードを置き換え、マクロはありません。
 
 0001 から 0117 と 0128 から 0135 は修正パッチです。マクロがなければ公式版のコードがコンパイルされ、互換モードのビルドになります。
-すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一つだけなら `KIRIMA_UVM_FIX_FLAGS`、`KIRIMA_UVM_FIX_MASK`、`KIRIMA_UVM_FIX_ABORT`、`KIRIMA_UVM_FIX_FIFO`、`KIRIMA_UVM_FIX_VIRTUAL`、`KIRIMA_UVM_FIX_EXCLUDE`、`KIRIMA_UVM_FIX_MAP`、`KIRIMA_UVM_FIX_ENDIAN`、`KIRIMA_UVM_FIX_SEQ_API`、`KIRIMA_UVM_FIX_HDL_API`、`KIRIMA_UVM_FIX_ACTIVE_POLICY`、`KIRIMA_UVM_FIX_DECLS`、`KIRIMA_UVM_FIX_ABSTRACT`、`KIRIMA_UVM_FIX_UNPACK_ENUM`、`KIRIMA_UVM_FIX_SQR_IF_DEFAULT`、`KIRIMA_UVM_FIX_TYPE_ID`、`KIRIMA_UVM_FIX_PREDICTOR_NAME`、`KIRIMA_UVM_FIX_ROOT_NAME`、`KIRIMA_UVM_FIX_RADIX_ENABLED`、`KIRIMA_UVM_FIX_COPIER_NAME`、`KIRIMA_UVM_FIX_CB_DELETE`、`KIRIMA_UVM_FIX_SHOW_MAX`、`KIRIMA_UVM_FIX_MAX_DEPTH`、`KIRIMA_UVM_FIX_PACK_PAIR`、`KIRIMA_UVM_FIX_PACK_SIZE`、`KIRIMA_UVM_FIX_RECORD_INT`、`KIRIMA_UVM_FIX_SHALLOW`、`KIRIMA_UVM_FIX_LINK_FREED`、`KIRIMA_UVM_FIX_QUEUE_EMPTY`、`KIRIMA_UVM_FIX_FIELD_OP`、`KIRIMA_UVM_FIX_REPORT_RESET`、`KIRIMA_UVM_FIX_OBJECTORS`、`KIRIMA_UVM_FIX_HEARTBEAT`、`KIRIMA_UVM_FIX_TIME_NAME`、`KIRIMA_UVM_FIX_REPORT_VERBOSITY`、`KIRIMA_UVM_FIX_TR_STATE`、`KIRIMA_UVM_FIX_FACTORY_NAME`、`KIRIMA_UVM_FIX_STREAM_WARN`、`KIRIMA_UVM_FIX_PORT_BASE`、`KIRIMA_UVM_FIX_POOL_LOOKUP`、`KIRIMA_UVM_FIX_FREE_STREAM`、`KIRIMA_UVM_FIX_FIFO_PEEK`、`KIRIMA_UVM_FIX_POOL_PRECEDENCE`、`KIRIMA_UVM_FIX_REAL_RADIX`、`KIRIMA_UVM_FIX_DOMAINS_LIST`、`KIRIMA_UVM_FIX_CB_NEXT`、`KIRIMA_UVM_FIX_ABSTRACT_PARENT`、`KIRIMA_UVM_FIX_PHASE_READY_LIMIT`、`KIRIMA_UVM_FIX_ROOT_GUARD`、`KIRIMA_UVM_FIX_PHASE_FIND`、`KIRIMA_UVM_FIX_PHASE_WAIT`、`KIRIMA_UVM_FIX_OBJECTION_TOTALS`、`KIRIMA_UVM_FIX_TR_BEGIN_RECORD`、`KIRIMA_UVM_FIX_TLM2_PT_BW`、`KIRIMA_UVM_FIX_PHASE_RTE_THREADS`、`KIRIMA_UVM_FIX_START_ITEM_ERROR`、`KIRIMA_UVM_FIX_FINISH_ITEM_CHECK`、`KIRIMA_UVM_FIX_FINISH_ITEM_CALLS`、`KIRIMA_UVM_FIX_KILL_POST_HOOKS`、`KIRIMA_UVM_FIX_RESPONSE_REPORT_DEFAULT`、`KIRIMA_UVM_FIX_RESPONSE_DEPTH_CHECK`、`KIRIMA_UVM_FIX_STOP_SEQ_OBJECTION`、`KIRIMA_UVM_FIX_PUSH_SQR_DONE`、`KIRIMA_UVM_FIX_ARB_USER_ONE`、`KIRIMA_UVM_FIX_SEQ_DEPTH`、`KIRIMA_UVM_FIX_ITEM_REPORT_FILTER`、`KIRIMA_UVM_FIX_TRY_NEXT_RESET`、`KIRIMA_UVM_FIX_MEM_LOCATION_OFFSET`、`KIRIMA_UVM_FIX_REG_FIELD_BY_NAME`、`KIRIMA_UVM_FIX_COVERAGE_PREVIOUS`、`KIRIMA_UVM_FIX_RIGHTS_UNMAPPED`、`KIRIMA_UVM_FIX_MEM_SEQ_NAMES`、`KIRIMA_UVM_FIX_MEM_WALK_EXCLUDE`、`KIRIMA_UVM_FIX_REG_ITEM_INDEX`、`KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES`、`KIRIMA_UVM_FIX_VREG_N_BYTES`、`KIRIMA_UVM_FIX_VREG_REGION`、`KIRIMA_UVM_FIX_BLOCK_MAP_BY_NAME`、`KIRIMA_UVM_FIX_HDL_DEFAULT_INHERIT`、`KIRIMA_UVM_FIX_REG_HOOK_ORDER`、`KIRIMA_UVM_FIX_HOOK_MAP`、`KIRIMA_UVM_FIX_MEM_POST_WRITE_ORDER`、`KIRIMA_UVM_FIX_MEM_SAMPLE_COUNT`、`KIRIMA_UVM_FIX_BACKDOOR_INHERIT`、`KIRIMA_UVM_FIX_BACKDOOR_READ_PREDICT`、`KIRIMA_UVM_FIX_BACKDOOR_CODEC`、`KIRIMA_UVM_FIX_VREG_FIELD_POST_ORDER`、`KIRIMA_UVM_FIX_PREDICTOR_TARGET`、`KIRIMA_UVM_FIX_MEM_BUS_KIND`、`KIRIMA_UVM_FIX_BUS_PARTIAL_BITS`、`KIRIMA_UVM_FIX_PREDICTOR_BYTE_ENABLES`、`KIRIMA_UVM_FIX_MAM_POLICY`、`KIRIMA_UVM_FIX_FIELD_BYTE_LANES`、`KIRIMA_UVM_FIX_EVENT_WAITERS`、`KIRIMA_UVM_FIX_GLOB_PLUS`、`KIRIMA_UVM_FIX_FLUSH_SETTINGS`、`KIRIMA_UVM_FIX_PRINTER_COLUMNS`、`KIRIMA_UVM_FIX_CONFIG_OP`、`KIRIMA_UVM_FIX_COMPONENT_RENAME`、`KIRIMA_UVM_FIX_CORE_SERVICE_BASE`、`KIRIMA_UVM_FIX_RECORD_COUNTS`、`KIRIMA_UVM_FIX_PRINTED_NAMES`、`KIRIMA_UVM_FIX_EVENT_CB_MODE`、`KIRIMA_UVM_FIX_MEM_MAP_ACCESS`、`KIRIMA_UVM_FIX_REGION_END`、`KIRIMA_UVM_FIX_PREDICTOR_STATUS`、`KIRIMA_UVM_FIX_RELEVANT_LIMIT`、`KIRIMA_UVM_FIX_TEST_SEQ_SKIPS`、`KIRIMA_UVM_FIX_HDL_ANCESTORS`、`KIRIMA_UVM_FIX_PAYLOAD_SETTERS`、`KIRIMA_UVM_FIX_NONE_VERBOSITY`、`KIRIMA_UVM_FIX_ROOT_SEQUENCE`、`KIRIMA_UVM_FIX_PACKER_CAPACITY`、`KIRIMA_UVM_FIX_FRONTDOOR_CLEAR`、`KIRIMA_UVM_FIX_PHASE_SCHEDULE_FIND`、`KIRIMA_UVM_FIX_LOCK_ORDER`、`KIRIMA_UVM_FIX_EVENT_POOL_DEFAULTS`、`KIRIMA_UVM_FIX_SEQ_LIB_STATIC`、`KIRIMA_UVM_FIX_SEQ_LIB_INDEX`、`KIRIMA_UVM_FIX_SEQ_LIB_NO_SEQUENCER`、`KIRIMA_UVM_FIX_DEFAULT_SEQ_ERROR`、`KIRIMA_UVM_FIX_HDL_PATHS_WARNING`、`KIRIMA_UVM_FIX_QUIT_COUNT_WARNING`、`KIRIMA_UVM_FIX_GLOB_LITERAL`、`KIRIMA_UVM_FIX_CONFIG_FIELD` のいずれかを定義します。
+すべての修正を有効にするには `KIRIMA_UVM_FIX_ALL` を、一部だけなら修正ごとのマクロを定義します。
+マクロの名前は、[125件の一覧](../docs/fix-mode-changes.ja.md#マクロの一覧)にあります。
 コマンドラインで `+define+` を渡すか、スイートのランナーで使うときは [`prepare_build.py`](../tools/prepare_build.py) に定義を `src/kirima/mode.svh` へ書き込ませます。
 
 ```sh
@@ -312,6 +346,23 @@ lock にはモードとマクロが記録されます。どのビルドもメッ
 `KIRIMA_UVM_FIX_ALL` を定義したときに項目のマクロも定義されるのもこのファイルです。
 公式版のファイルは、既存の空行かコメント行でこのファイルを読み込み、元の式や文の代わりにマクロを呼びます。
 マクロがなければコンパイルされるのは公式版のコードで、どの行の番号も変わりません。
+
+例えば [0029](0029-queue-pop-empty-warning.patch) は次のようになっています。警告を出す部分は省いています。
+
+```systemverilog
+// src/kirima/fix_queue_empty.svh（抜粋）
+`ifdef KIRIMA_UVM_FIX_QUEUE_EMPTY
+`define KIRIMA_UVM_QUEUE_POP(METHOD) if (queue.size() == 0) begin … end return queue.METHOD();
+`else
+`define KIRIMA_UVM_QUEUE_POP(METHOD) return queue.METHOD();
+`endif
+
+// src/base/uvm_queue.svh
+virtual function T pop_front();
+  `KIRIMA_UVM_QUEUE_POP(pop_front)
+endfunction
+```
+
 空行に文を足す方法は [0002](0002-field-write-mask.patch) を見てください。置き換える行にメッセージマクロがあってはなりません。
 0001 は、すべての修正ファイルが読み込む `src/kirima/mode.svh` も追加するので、以降の修正パッチは 0001 を前提にします。
 

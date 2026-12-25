@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="440" viewBox="0 0 840 440" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-uvm Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">モードごとの確かめ方</title>
+  <desc id="desc">互換モードでは、同じテストを公式版と互換モードで実行し、出力の全行が同じであることを求めます。修正モードでは、規格から導いた期待値と照合し、一致していたテストが失敗に変わらないことを求めます。</desc>
+  <style>
+    text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+    .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    path { stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="838" height="438" rx="12" fill="#ffffff" stroke="#ccdae3"/>
+  <rect x="26" y="22" width="5" height="25" rx="2" fill="#087466"/>
+  <text x="44" y="43" font-size="25" fill="#162f48" font-weight="700">モードごとの確かめ方</text>
+  <text x="26" y="90" font-size="18" fill="#162f48" font-weight="700">互換モード：何も変わらないこと</text>
+  <rect x="26" y="124" width="184" height="74" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="118" y="156" font-size="17" fill="#162f48" font-weight="700" text-anchor="middle">同じテスト</text>
+  <text x="118" y="179" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">同じシード</text>
+  <path d="M210 161H230M230 134q0 -5 5 -5H257M230 134V188q0 5 5 5H257" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M266 129l-10 -5v10z" fill="#5c7085"/>
+  <path d="M266 193l-10 -5v10z" fill="#5c7085"/>
+  <rect x="270" y="106" width="236" height="46" rx="10" fill="#edf3ff" stroke="#bdcfea"/>
+  <text x="388" y="135" font-size="17" fill="#335aab" font-weight="700" text-anchor="middle">公式版</text>
+  <rect x="270" y="170" width="236" height="46" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
+  <text x="388" y="199" font-size="17" fill="#00664f" font-weight="700" text-anchor="middle">互換モード</text>
+  <path d="M506 129H524q5 0 5 5V188q0 5 -5 5H506M529 161H557" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M566 161l-10 -5v10z" fill="#5c7085"/>
+  <rect x="570" y="116" width="244" height="90" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="692" y="156" font-size="17" fill="#162f48" font-weight="700" text-anchor="middle">出力の全行を比べる</text>
+  <text x="692" y="179" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">差が0件なら採用</text>
+  <path d="M26 238H814" stroke="#ccdae3" stroke-width="1" fill="none"/>
+  <text x="26" y="270" font-size="18" fill="#162f48" font-weight="700">修正モード：規格に近づき、後退がないこと</text>
+  <rect x="26" y="304" width="184" height="74" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="118" y="336" font-size="17" fill="#162f48" font-weight="700" text-anchor="middle">IEEE 1800.2-2020</text>
+  <text x="118" y="359" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">規格の条項</text>
+  <path d="M210 341H257" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M266 341l-10 -5v10z" fill="#5c7085"/>
+  <rect x="270" y="304" width="236" height="74" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
+  <text x="388" y="336" font-size="17" fill="#162f48" font-weight="700" text-anchor="middle">テストの期待値</text>
+  <text x="388" y="359" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">kirimasim-uvm-tests</text>
+  <path d="M506 341H557" stroke="#5c7085" stroke-width="2" fill="none"/>
+  <path d="M566 341l-10 -5v10z" fill="#5c7085"/>
+  <rect x="570" y="296" width="244" height="90" rx="10" fill="#fdf3e4" stroke="#e8cda4"/>
+  <text x="692" y="336" font-size="17" fill="#162f48" font-weight="700" text-anchor="middle">修正モードの判定と照合</text>
+  <text x="692" y="359" font-size="15" fill="#475f73" font-weight="500" text-anchor="middle">一致が失敗に変われば不採用</text>
+  <text x="26" y="416" font-size="15" fill="#475f73" font-weight="500">小さなモデルに切り出せる式は、フォーマル検証で、取り得るすべての入力についても確かめます。</text>
+</svg>

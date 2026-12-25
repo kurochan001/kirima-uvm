@@ -17,7 +17,7 @@ The kirimasim simulator runs the library and testbench.
 The compatible mode behaves like the official release, including its known defects, and only reduces run time.
 The fix mode adds corrections toward the standard to the compatible mode, each enabled by its own macro.
 Use the compatible mode to speed up an existing testbench and the fix mode to check behavior that follows the standard.
-Mode selection arrives with [stage C0 of the plan](development-plan.md#compatible-mode-stages).
+You select the mode with a macro when you compile; see [Getting started](getting-started.md).
 
 ### Why would we want behavior to differ from the official release?
 
@@ -28,10 +28,50 @@ The [development plan](development-plan.md) explains when to defer a decision if
 
 ### Can I use UVM immediately after cloning this repository?
 
-This repository supplies patches and verification instructions.
-Follow the [setup](failures.md#reproduction) to obtain the suite and official library, then prepare a separate copy while keeping the original intact.
-The [MASK instructions](../checks/mask.md#reproduction) apply 0001 to `flags` and both 0001 and 0002 in order to `aligned`.
+No. This repository holds the patches, the checks and the documents. The
+modified library is a separate download on the
+[release page](https://github.com/kurochan001/kirima-uvm/releases), and
+[Getting started](getting-started.md) shows how to use it. To make it yourself,
+follow [the build instructions](../release/BUILD.md).
 Check compatibility with your own testbench before adopting the changes.
+
+### How much faster is it?
+
+That depends on the testbench. In the small testbench that we measured the
+compatible mode made no difference and the fix mode took 5 to 6 percent longer.
+Single operations take between a fiftieth of the time and the same time.
+[This table](speedups.md#will-it-help-my-testbench) helps you to estimate your
+own case.
+
+### Which simulators work?
+
+| Simulator | What ran | DPI |
+|---|---|---|
+| Verilator 5.054 | [All 2,821 two-state tests](fix-build.md#the-suite-on-verilator) in the fix mode, a sample in the compatible mode | Yes, for the tests that need it |
+| kirimasim 0.7.0 and 0.7.2 | [All 2,829 tests](compatible-build.md#what-we-compared) in both modes; 0.7.0 does not support about 150 of them | No |
+| Commercial simulators | Nothing yet | – |
+
+The patches contain no code for a particular simulator. Reports from others are
+[welcome](../CONTRIBUTING.md).
+
+### How can I see which mode is active?
+
+The library does not print its mode, because the output of the compatible mode
+has to equal that of the official release. Look at the compile command: without
+a macro that starts with `KIRIMA_UVM_FIX_` it is the compatible mode.
+[The small test](getting-started.md#3-run-a-small-test) shows the difference in
+a run.
+
+### My test fails in the fix mode. What now?
+
+Follow [these steps](getting-started.md#5-if-the-fix-mode-shows-a-new-error).
+They find the fix behind a new message and show how to leave one out.
+
+### Do seeds give the same random values as with the official release?
+
+In the compatible mode yes, in every comparison that we ran. Some fixes change
+random values, for example [0092](../checks/mam-policy.md) the places of memory
+regions and [0129](../checks/seq-lib.md) the choices of a sequence library.
 
 ## Reading results
 
@@ -43,6 +83,7 @@ Check compatibility with your own testbench before adopting the changes.
 | Official release, Linux x86-64 | 2,279 | 380 | 170 |
 | Linux with 0001 | 2,280 | 379 | 170 |
 | Linux with 0001 and 0002 | 2,281 | 378 | 170 |
+| macOS arm64 with 0001 to 0135, fix mode | 2,620 | 61 | 148 |
 
 Each row covers 2,829 cases. The first two rows differ in OS and simulator build.
 One EXCLUDE failure in the original run was unsupported on Linux.
@@ -74,7 +115,9 @@ The checks so far cover the operation flag and byte enable predicates.
 Both tools compared the models against the behavior the standard expects and found counterexamples for the old rules.
 [Real UVM simulations](../checks/mask.md) exercise class execution, data packing and bus transfers.
 
-For compatible-mode speedups we plan to show that each faster function whose output depends only on its inputs is equivalent to the official one.
+For the compatible mode both tools show that the faster hash and packer
+functions
+[give the same results as the official ones](../checks/fast-functions.md#how-we-know-that-the-results-are-the-same).
 The whole library is out of scope. Operations involving classes or execution order are checked by [whole-output comparison and differential tests](development-plan.md#how-to-speed-things-up).
 
 ### Does a green GitHub Actions Check mean all 2,829 cases passed?
