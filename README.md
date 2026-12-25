@@ -14,6 +14,22 @@ We build two modes from the same source: a compatible mode that behaves like
 the official release but runs faster, and a fix mode that adds corrections
 toward the standard.
 
+## Why we started
+
+Writing [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests)
+clause by clause raised questions. Why do some pairs of operation flags
+trigger an error while others pass silently? Does the packer's minimum
+capacity include its internal bookkeeping?
+
+We started Kirima UVM to explore these questions in working code and to build a
+library that follows the standard more closely, based on the official release.
+We would also be glad to finish verification sooner. So the second goal is to
+make the library faster while it stays just as faithful to the standard.
+
+Where a requirement is clear, we make a small change and run the same tests on
+the official release and on the changed library. Where the standard admits more
+than one reading, we document the case for each and its impact on users.
+
 ## Status on 25 December 2026
 
 | Mode | Result with the patches 0001 to 0135 | Details |
@@ -94,18 +110,6 @@ history of the stages.
 | What does the compatible build bring, and what is unchecked? | [Evaluation of the compatible build](docs/compatible-build.md) · [What the simulator contributes](docs/simulator-costs.md) |
 | What does the fix build correct, and what is left open? | [Evaluation of the fix build](docs/fix-build.md) |
 | How can I check the results? | [Offline checks](#offline-checks) · [Repeat the simulation](docs/failures.md#reproduction) |
-
-## Why we started
-
-Writing [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests)
-clause by clause raised questions. Why do some pairs of operation flags
-trigger an error while others pass silently? Does the packer's minimum
-capacity include its internal bookkeeping?
-
-We started Kirima UVM to explore these questions in working code. We'll run
-the same tests against the official release and each small change that
-brings behavior closer to a clear requirement. Where the standard admits
-more than one reading, we'll document the case for each and its impact on users.
 
 ## Compatible mode and fix mode
 
