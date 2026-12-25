@@ -29,9 +29,16 @@ in time depends on the testbench: in
 we could not measure any. [Another page](docs/simulator-costs.md) separates the
 effects of the library and the simulator.
 
-This is neither a release nor a claim of conformance. We have not decided
-whether to distribute a modified library, and nobody has approved the
-expectations of the tests against the standard.
+This is a development version and no claim of conformance: nobody has approved
+the expectations of the tests against the standard.
+
+### Get the library
+
+The [releases](https://github.com/kurochan001/kirima-uvm/releases) hold the modified
+library as one archive for both modes. [Its README](release/README.md) shows how
+to compile it and select a mode, and what we have not checked.
+[Build the archive](release/BUILD.md) yourself from the official release and the
+patches.
 
 ### What the patches change
 
@@ -144,6 +151,7 @@ Kirima UVM uses the Apache License 2.0 with LLVM Exceptions
 [reading copies](LICENSE.md). “The kirima-uvm Authors” refers to the
 contributors in the Git history.
 
-The Accellera library is obtained separately under its own license.
+The modified library in the releases contains files of Accellera UVM. They stay
+under the license of the official release, Apache-2.0 without the exception.
 See [third-party notices](THIRD_PARTY_NOTICES.md) for the sources of the
 index and the materials used for verification.

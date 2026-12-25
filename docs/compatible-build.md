@@ -134,8 +134,7 @@ fix build on kirimasim, and 75, 74 and 80 µs on Verilator.
 - Times on a machine without other work.
 
 Equal output in these tests does not show that every testbench behaves the same.
-We have not decided whether to distribute a modified library; for now the
-repository holds only the patches.
+The [archive that we distribute](../release/README.md) holds this build.
 
 ## Reproduction
 

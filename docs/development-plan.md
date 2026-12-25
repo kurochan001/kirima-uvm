@@ -360,8 +360,9 @@ leaves the preprocessed source of the compatible build as it was.
 **M4 progress, 25 December 2026.**
 [The evaluation of the fix build](fix-build.md) of 0001 to 0135 gives the
 commands, the results by clause and by task, the reasons for the 61 failures
-that are left, the runs on a second simulator and the limits. The decision on
-publication is left.
+that are left, the runs on a second simulator and the limits. On 26 December
+2026 the owner approved publication of both modes. [One archive](../release/README.md)
+holds both.
 
 **Recheck on the baseline build, 24 December 2026.** M1 and M2 compared the
 full suite on the Linux release, which is 123 commits older than the M0
@@ -449,9 +450,10 @@ The [project license](../LICENSE) covers our contributions. Patches live in
 [`patches/`](../patches/README.md). The lines they contain from the official
 release stay under its license, `Apache-2.0` without the LLVM exception. This
 repository is public, so before pushing each patch, check that the official
-license files are included and that modified files are identified. Decide
-separately for each mode whether to distribute a modified library and to what
-extent.
+license files are included and that modified files are identified. The archive
+of the modified library keeps the official license files and notices.
+[Its tool](../release/BUILD.md) checks the notice in each changed file and that
+the patches are those of this repository.
 
 Report the tested edition, clauses and gaps. A pass rate alone cannot establish
 conformance to the whole standard. Likewise, compatible-mode results show that

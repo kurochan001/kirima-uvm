@@ -20,6 +20,14 @@ Lines from the official release in [patches](patches/README.md) and in the
 exception. See the original [LICENSE.txt](patches/LICENSE.txt)
 and [NOTICE.txt](patches/NOTICE.txt).
 
+## Materials in the releases
+
+The [archive of the modified library](release/README.md) contains `src/`,
+`compat/`, `LICENSE.txt`, `NOTICE.txt`, `DEVIATIONS.md` and the README of
+Accellera UVM 2020.3.2. These files stay under `Apache-2.0` without the LLVM
+exception, including the ones that we changed; each of those carries a notice.
+The files in `src/kirima/` are ours, under the [project license](LICENSE).
+
 ## External materials
 
 The [test suite](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4)
@@ -28,5 +36,6 @@ using its [version and hash lock](https://github.com/kurochan001/kirimasim-uvm-t
 The upstream archive carries Apache-2.0 (`LICENSE.txt`) and its own
 `NOTICE.txt`. The LLVM exception here does not apply to that archive.
 
-The library, simulator, test suite, IEEE 1800.2-2020 text and raw logs are
-outside this repository. Clause numbers refer to that edition of the standard.
+The official archive, simulator, test suite, IEEE 1800.2-2020 text and raw logs
+are outside this repository. Clause numbers refer to that edition of the
+standard.

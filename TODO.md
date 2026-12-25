@@ -2,7 +2,7 @@
 
 [日本語](TODO.ja.md) · [Development plan](docs/development-plan.md) · [Failure analysis](docs/failures.md) · [Case index](docs/failures.csv)
 
-**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Both have results for the patches 0001 to 0135: see the evaluations of the [compatible build](docs/compatible-build.md) and the [fix build](docs/fix-build.md).** Two items are left: times on a steady host and the decision on publication. The 61 failures that are left in the fix mode have a reason each, in the [table by task](#checks-by-task). In M0 the official release and an unmodified copy gave the same result on all 2,829 tests.
+**We work in [two modes, compatible and fix](docs/development-plan.md#goal-and-the-two-modes). Both have results for the patches 0001 to 0135: see the evaluations of the [compatible build](docs/compatible-build.md) and the [fix build](docs/fix-build.md).** We [distribute](release/README.md) the modified library with both modes. One item is left: times on a steady host. The 61 failures that are left in the fix mode have a reason each, in the [table by task](#checks-by-task). In M0 the official release and an unmodified copy gave the same result on all 2,829 tests.
 
 The [development plan](docs/development-plan.md#milestones) gives the completion criteria. The figure shows the fix-mode stages.
 
@@ -98,7 +98,7 @@ the 12 cases in the `FIFO` task share one note group.
 - [x] On a byte-addressed map with a bus wider than one byte, an individual field access adds the number of skipped bus words to the register address in address units, so a field in the second word of a 64-bit register on a 4-byte bus goes to `'h21` instead of `'h24`. Found by the [ENDIAN controls](checks/endian.md#limits); no suite test covers it. Fixed by [FIELD-BYTE-LANES](checks/field-byte-lanes.md).
 - [x] The index holds the failures on kirimasim. The suite records a library cause for 16 more tests, which kirimasim cannot run or, in one case, passes. With Verilator we fixed 15 of them: [sequence libraries](checks/seq-lib.md) (9), [default sequences and the quit count](checks/setting-reports.md) (3), [HDL paths](checks/hdl-paths.md) (1), [the simplified notation](checks/glob-literal.md) (1) and [expressions as field names](checks/config-field.md) (1). The other one, about processes that wait for a resource, passes with the official release on both simulators, so there is nothing to compare a fix with. The two tests of default sequences print the expected lines but still count as failures, because they do not declare the new error.
 - [x] Rerun the full set with all fixes and document the results by clause, the failures that are left and the limits (M4). See [the evaluation of the fix build](docs/fix-build.md).
-- [ ] Decide on publication, separately for each mode.
+- [x] Decide on publication, separately for each mode. The owner approved it on 26 December 2026. Both modes share one source tree, so [one archive](release/README.md) holds both.
 
 ### Working through a case
 

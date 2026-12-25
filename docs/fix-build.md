@@ -195,7 +195,9 @@ a config database `get`; an item and a whole environment take as many as before.
 - Fixes change behavior on purpose. A testbench that relies on the official
   behavior can report new errors or run in another order. The pages of the fixes
   describe this.
-- We have not decided whether to distribute a modified library.
+- The [archive that we distribute](../release/README.md) holds the same source.
+  It selects the fix mode with a macro on the command line, where these runs set
+  the macro in `src/kirima/mode.svh`. After preprocessing both are identical.
 
 ## Reproduction
 
