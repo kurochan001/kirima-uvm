@@ -19,7 +19,7 @@ toward the standard.
 | Mode | Result with the patches 0001 to 0135 | Details |
 |---|---|---|
 | Compatible, without a macro | The same output as the official release in every comparison on kirimasim and Verilator. No load became slower | [Evaluation](docs/compatible-build.md) |
-| Fix, with `KIRIMA_UVM_FIX_ALL` | 2,620 of 2,829 tests match, 306 more than with the official release, and no test that matched before fails. 61 still fail and kirimasim does not support 148. On Verilator 2,800 of the 2,821 two-state tests ran so far, and all that match with the official release still match | [Evaluation](docs/fix-build.md) |
+| Fix, with `KIRIMA_UVM_FIX_ALL` | 2,620 of 2,829 tests match, 306 more than with the official release, and no test that matched before fails. 61 still fail and kirimasim does not support 148. On Verilator, too, every two-state test that matches with the official release still matches | [Evaluation](docs/fix-build.md) |
 
 Both modes contain the performance patches. Creating a component takes 50
 percent fewer instructions of the kirimasim VM, a config database get among 64
