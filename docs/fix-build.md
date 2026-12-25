@@ -142,23 +142,43 @@ do not declare the error that the standard wants.
 
 - **kirimasim 0.7.2**, a public release: all 2,217 tests that match with the
   official release also match with the fix build. In all, 2,522 match.
-- **Verilator 5.054**: 160 tests that match with the official release also match
-  with the fix build, with the seeds 1 and 73. 75 are a sample of the suite, 20
-  read the command line through DPI, 37 access HDL signals and 29 use the
-  regular expressions of C. One test is both in the sample and in the last
-  group.
-- **The 381 indexed cases on Verilator**, with the same seeds: 313 match. They
-  are 298 of the 306 that match on kirimasim, the 14 that kirimasim cannot run,
-  and L158. The other 60 failures fail here too: 39 with the same message, 19
-  because the test does not compile on either simulator, and 2 at the fatal of
-  L004 and L055.
 
-Eight tests match on kirimasim only. In six of them, about
-[links between recorders](../checks/link-freed.md), the required error appears,
-but the test then calls `$finish` and expects to stop at once. Verilator still
-runs the rest of that process, so the test prints one more line. The other two
-do not build on Verilator with the official release either: one hits an internal
-error of Verilator, the other a construct that it does not support.
+### The suite on Verilator
+
+Verilator 5.054 ran 2,530 of the 2,821 two-state tests with the fix build, each
+with the seeds 1 and 73. The other 291, taken at random from the tests that
+kirimasim can run, have not finished yet. Every test that matches with the
+official release also matches with the fix build:
+
+| Official release on Verilator | Tests | Matches, fix mode | Failures, fix mode |
+|---|---:|---:|---:|
+| Matches | 2,115 | 2,115 | 0 |
+| Fails because of the library | 328 | 293 | 35 |
+| Fails, and the standard allows another reading | 67 | 33 | 34 |
+| Fails because of Verilator | 20 | 1 | 19 |
+| Total | 2,530 | 2,442 | 88 |
+
+The first column follows the suite's
+[record of causes](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/coverage/known_causes.json).
+We ran 222 of the tests with the official release ourselves. One matched
+although the record names a library cause, and the table counts it as a match.
+The others agree with the record. The 61 tests that need DPI ran with the
+suite's DPI runners. 29 tests ran a second time with the regular expressions of
+C and matched.
+
+Of the 35 library cases that still fail, 26 are among the failures in the table
+of reasons above and 2 are the default sequences. The other 7 match on
+kirimasim:
+
+- Six are about [links between recorders](../checks/link-freed.md). The required
+  error appears, but the test then calls `$finish` and expects to stop at once.
+  Verilator still runs the rest of that process, so the test prints one more
+  line.
+- One does not build, with the official release either, because of an internal
+  error of Verilator.
+
+All 14 cases of the index that kirimasim cannot run match here, and so does
+L158.
 
 The fix build of 0001 to 0127 takes about as much time as the compatible build.
 See [the table](compatible-build.md#time-and-memory). Patches 0128 to 0135 add
@@ -167,8 +187,10 @@ a config database `get`; an item and a whole environment take as many as before.
 
 ## Limits
 
-- 148 tests do not run on kirimasim, and most of the suite did not run with the
-  fix build on Verilator.
+- 148 tests do not run on kirimasim. All of them ran on Verilator, where 144
+  match. Two are the default sequences above, and two fail because of Verilator,
+  with the official release too. The eight four-state tests match on kirimasim,
+  and Verilator cannot check them.
 - The expectations of the suite were derived and reviewed with AI. No person has
   approved them against the standard.
 - Fixes change behavior on purpose. A testbench that relies on the official
@@ -191,6 +213,11 @@ python3 tools/compare_runs.py --expect-count 2829 "$SUITE/out/official.json" "$S
 for tests in runner=cmdline runner=hdl runner=regex every=30; do
   python3 tools/full_output_uvm.py capture-verilator "$SUITE" --lock "$lock" "--$tests" --seeds 1 73 -j 4 --output "$SUITE/out/vl-p135fix-$tests"
 done
+(cd "$SUITE" && python3 tools/run_with_uvm.py --lock "$lock" tools/run_verilator.py --all --seeds 1 73 -j 4 --json out/vl-p135fix.json)
 ```
 
-The last command prints how many tests match.
+The commands in the loop print how many tests match. The last command runs every
+two-state test on Verilator, takes hours and writes the verdicts to the JSON
+file. It does not link DPI, so 61 tests do not build there. The loop runs 58 of
+these. The other three fail with the official release, and the loop leaves them
+out. We ran them with the suite's `run_verilator_cmdline.py` and the same lock.
