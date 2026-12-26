@@ -77,10 +77,11 @@ own case.
 |---|---|---|
 | Verilator 5.054 | [All 2,821 two-state tests](fix-build.md#the-suite-on-verilator) in the fix mode, a sample in the compatible mode | Yes, for the tests that need it |
 | kirimasim 0.7.0 and 0.7.2 | [All 2,829 tests](compatible-build.md#what-we-compared) in both modes; 0.7.0 does not support about 150 of them | No |
-| Commercial simulators | Nothing yet | – |
+| Commercial simulators | [Out of scope](development-plan.md#commercial-simulators-are-out-of-scope); whether it works is not known | – |
 
-The patches contain no code for a particular simulator. Reports from others are
-[welcome](../CONTRIBUTING.md).
+The patches contain no code for a particular simulator. Reports on other
+open-source simulators are [welcome](../CONTRIBUTING.md). We do not accept
+results from commercial simulators.
 
 ### How can I see which mode is active?
 

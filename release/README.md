@@ -52,7 +52,8 @@ macOS the official C code does not compile as it is, because it includes
 
 ## Before you use it
 
-- We have not run it on other simulators.
+- We have not run it on other simulators. Commercial simulators are out of scope,
+  so whether it works on them is not known.
 - Equal output in our tests does not show that every testbench behaves the same.
 - The fix mode changes behavior on purpose. A testbench that relies on the
   official behavior can report new errors or run in another order.

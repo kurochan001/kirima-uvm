@@ -20,7 +20,9 @@ The reasons, the steps and the criteria are in [the plan](docs/development-plan.
 - [ ] **N3** Record a decision and its clause for the 38 failures that depend on a reading. Correct the 14 tests that need it in the suite.
 - [ ] **N4** Search the upstream trackers for reports on the remaining fixes. Add their links and [those already found](docs/development-plan.md#n4-report-upstream) under `Upstream:` in the patches.
 - [ ] **N4** Report problems that stop the simulation or write wrong values first, with small examples.
-- [ ] **N5** On a commercial simulator run the small test, the output comparison of the compatible mode and then the suite.
+- [ ] **N5** Run the small test in both modes on iverilog-uvm and Xezim.
+- [ ] **N5** Prepare a way to choose the library on Xezim, and ways to compare the verdicts and the output of both simulators.
+- [ ] **N5** Run the suite with the official release and both modes. Compare the verdicts, and the output in the compatible mode.
 - [ ] **N6** Measure the times on a machine without other work. This is also [the open item of C1](#c1c3-speedups).
 
 ## Compatible-mode work

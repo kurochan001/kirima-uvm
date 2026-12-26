@@ -7,8 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please omit standard text, commercial simulator output and private information. Report security issues privately.
-        規格本文、商用シミュレータの出力、非公開情報は投稿しないでください。セキュリティ上の問題は非公開で報告してください。
+        Please omit standard text, results or output of commercial simulators, and private information. Report security issues privately.
+        規格本文、商用シミュレータの結果や出力、非公開情報は投稿しないでください。セキュリティ上の問題は非公開で報告してください。
 
         [Contributing](https://github.com/kurochan001/kirima-uvm/blob/main/CONTRIBUTING.md) · [貢献ガイド](https://github.com/kurochan001/kirima-uvm/blob/main/CONTRIBUTING.ja.md)
   - type: textarea

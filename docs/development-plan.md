@@ -163,7 +163,7 @@ C0 to C4 of the compatible mode and M0 to M4 of the fix mode have delivered the
 patches that we planned. The next step is to find out how well the library
 serves real use. There are six stages. N stands for next, and no dates are set.
 
-![Six stages without dates. N1 real testbenches leads to N2 more speed, N3 review by people leads to N4 reports upstream, N5 commercial simulators, N6 steady times. After N1, N3 and N5 we decide whether to drop the label development version.](diagrams/next-steps.svg)
+![Six stages without dates. N1 real testbenches leads to N2 more speed, N3 review by people leads to N4 reports upstream, N5 other simulators, N6 steady times. After N1 and N3 we decide whether to drop the label development version.](diagrams/next-steps.svg)
 
 | Stage | What we do | Done when | Needs |
 |---|---|---|---|
@@ -171,7 +171,7 @@ serves real use. There are six stages. N stands for next, and no dates are set.
 | [N2](#n2-speed-up-what-takes-time-in-practice) | Speed up what took time in N1, and find out why the fix mode is slower | The gain of each accepted change exceeds the variation, and the cause of the slower fix mode is known and either reduced or explained | The results of N1. The slower fix mode can be studied now |
 | [N3](#n3-let-people-review-the-readings) | People compare the expectations of the tests, and clauses with several readings, with the standard | The fixes that users notice most and the 38 remaining failures that depend on a reading each have a decision and its clause | People who can read and judge the standard |
 | [N4](#n4-report-upstream) | Report the fixes to Accellera with small examples | Each of the 125 fixes has a link to a report or a reason for not reporting it | The decisions of N3 |
-| [N5](#n5-run-commercial-simulators) | Run both modes on commercial simulators | At least one has results for the small test, the output comparison in the compatible mode and the suite | Help from somebody with a license |
+| [N5](#n5-run-other-open-source-simulators) | Run both modes on iverilog-uvm and Xezim | At least one has results for the small test, the suite and the output comparison in the compatible mode, and the reason is recorded for one that does not work | Builds of the simulators, and comparison tools that support them |
 | [N6](#n6-measure-on-a-machine-without-other-work) | Measure the times again | New medians and ranges replace those of the loads and the testbench | A machine without other work |
 
 We start with N1. N3, N5 and N6 can run in parallel as soon as they have what
@@ -275,23 +275,32 @@ the impact on it.
 If a new official release solves the problem, remove the fix after
 [the controls and the full comparison](#comparison-and-acceptance-criteria).
 
-### N5 Run commercial simulators
+### N5 Run other open-source simulators
 
-The patches contain no code for a particular simulator, but no commercial
-simulator has run them yet. The developers have no license, so this needs the
-help of somebody who has one.
+So far both modes have run only on Verilator and kirimasim. Next we try
+[iverilog-uvm](https://github.com/dsellerbrock/iverilog-uvm), a fork of Icarus
+Verilog that supports UVM, and [Xezim](https://github.com/aionhw/xezim). In
+[the record of the suite](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/README.md#current-results)
+of December 17, 2026, the official release matched 2,249 of 2,826 tests on
+iverilog-uvm and 2,244 on Xezim, counting the tests that match with both seeds,
+1 and 73. Whether Kirima UVM works on them is not known.
 
 1. Run [the small test](getting-started.md#3-run-a-small-test) in both modes.
-2. Compare the output of a testbench between the official release and the
-   compatible mode.
-3. Run the suite. It has no runner for commercial simulators, so one has to be
-   written.
+2. Run the suite with the official release and both modes, with the same seeds.
+   Check that the tests that match with the official release also match in both
+   modes. In the compatible mode compare the whole output as well.
+3. For each difference find out whether the library or the simulator causes it.
 
-We publish only the verdicts and whether the output was the same. As the
-[contribution guide](../CONTRIBUTING.md) says, output and diagnostics of
-commercial simulators stay private. We give times only if the license of the
-simulator allows it. A [report](../CONTRIBUTING.md) on the first step alone
-already helps.
+The suite has a runner for each of the two, but the comparison needs some
+preparation:
+
+- **Choosing the library.** The suite's
+  [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/tools/run_with_uvm.py)
+  supports iverilog-uvm but not Xezim.
+- **Comparing the results.** [`compare_runs.py`](../tools/compare_runs.py)
+  compares verdicts of kirimasim only, and
+  [`full_output_uvm.py`](../tools/full_output_uvm.py) captures the whole output
+  of kirimasim and Verilator only.
 
 ### N6 Measure on a machine without other work
 
@@ -300,6 +309,22 @@ measurements so far, so differences of up to about 10 percent cannot be told
 from the variation. We will measure the [loads](load.md) and the small testbench
 again with the same commands and replace the tables.
 
+### Commercial simulators are out of scope
+
+This project does not run commercial simulators or compare with them. We do not
+ask others to run them, and we do not accept results from them. That includes
+results of third parties, bare verdicts and anonymized summaries. We do not use
+such results for the expectations of tests or for decisions on patches.
+
+This is an operating policy in line with
+[kirimasim](https://github.com/kurochan001/kirimasim/blob/main/docs/FAQ.md#do-you-check-against-commercial-simulators)
+and [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests/blob/main/docs/faq.md#commercial-simulator-and-issue-reporting-policy).
+It is no statement about what the license of any product permits.
+
+You are free to try the library in your own environment. The patches contain no
+code for a particular simulator, but whether it works on commercial simulators
+is not known.
+
 ### When to drop the label "development version"
 
 We decide this when all of the following hold:
@@ -307,8 +332,9 @@ We decide this when all of the following hold:
 - N1 is done, and every difference that it found in the compatible mode is
   fixed.
 - The part of N3 on the fixes that users notice most is done.
-- N5 has results from at least one commercial simulator. Otherwise the archive
-  says at its start that this has not been checked.
+- The pages in the archive say that
+  [commercial simulators](#commercial-simulators-are-out-of-scope) have not been
+  checked.
 
 Dropping the label would not claim conformance to the whole standard. We will
 keep stating what we checked together with the results.

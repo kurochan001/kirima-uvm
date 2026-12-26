@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-uvm Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">What comes next</title>
-  <desc id="desc">Six stages. N1 runs real testbenches and leads to N2, more speed. N3 is a review of the expectations by people and leads to N4, reports to Accellera. N5 runs commercial simulators and N6 measures times on a machine without other work. After N1, N3 and N5 we decide whether to drop the label development version.</desc>
+  <desc id="desc">Six stages. N1 runs real testbenches and leads to N2, more speed. N3 is a review of the expectations by people and leads to N4, reports to Accellera. N5 runs two other open-source simulators, iverilog-uvm and Xezim, and N6 measures times on a machine without other work. After N1 and N3 we decide whether to drop the label development version.</desc>
   <style>
     text { font-family: Arial, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif; font-variant-numeric: tabular-nums; }
     .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
@@ -27,9 +27,9 @@
   <text x="312" y="190" font-size="15" fill="#475f73" font-weight="500">Clauses with several readings</text>
   <rect x="566" y="104" width="248" height="106" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
   <text x="582" y="134" font-size="17" fill="#00664f" font-weight="700">N5</text>
-  <text x="614" y="134" font-size="17" fill="#162f48" font-weight="700">Commercial tools</text>
+  <text x="614" y="134" font-size="17" fill="#162f48" font-weight="700">Other simulators</text>
   <text x="582" y="165" font-size="15" fill="#162f48" font-weight="500">Both modes</text>
-  <text x="582" y="190" font-size="15" fill="#475f73" font-weight="500">Needs somebody with a license</text>
+  <text x="582" y="190" font-size="15" fill="#475f73" font-weight="500">iverilog-uvm and Xezim</text>
   <rect x="26" y="254" width="248" height="106" rx="10" fill="#f2f6f9" stroke="#ccdae3"/>
   <text x="42" y="284" font-size="17" fill="#475f73" font-weight="700">N2</text>
   <text x="74" y="284" font-size="17" fill="#162f48" font-weight="700">More speed</text>
@@ -51,5 +51,5 @@
   <path d="M420 254l-5 -10h10z" fill="#5c7085"/>
   <rect x="26" y="388" width="788" height="54" rx="10" fill="#e7f6f2" stroke="#a2d9cd"/>
   <rect x="26" y="388" width="6" height="54" rx="3" fill="#00846a"/>
-  <text x="48" y="421" font-size="17" fill="#162f48" font-weight="700">After N1, N3 and N5: decide whether to drop the label “development version”</text>
+  <text x="48" y="421" font-size="17" fill="#162f48" font-weight="700">After N1 and N3: decide whether to drop the label “development version”</text>
 </svg>

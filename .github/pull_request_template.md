@@ -8,4 +8,4 @@
 
 - [ ] I ran `python3 -m unittest discover -s tests`. / ローカルの検査を実行しました。
 - [ ] I checked both languages where applicable. / 関連する日英の文書を確認しました。
-- [ ] I excluded private data, standard text and commercial simulator output. / 非公開情報、規格本文、商用シミュレータの出力を含めていません。
+- [ ] I excluded private data, standard text, and results or output of commercial simulators. / 非公開情報、規格本文、商用シミュレータの結果や出力を含めていません。

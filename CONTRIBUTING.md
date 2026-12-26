@@ -14,8 +14,13 @@ two readings of a clause is useful even if the cause is still open.
 3. Give the library and simulator versions, suite revision, command, seed,
    DPI setting and timeout. Replace machine-specific paths with placeholders.
 
-Keep standard text, figures, commercial simulator output and diagnostics,
-private designs and credentials out of issues, attachments and commits.
+Keep standard text, figures, results, output and diagnostics of commercial
+simulators, private designs and credentials out of issues, attachments and
+commits. We do not accept results from commercial simulators, not even bare
+verdicts, anonymized summaries or results of third parties. Please do not run a
+commercial simulator for a report. Use results from open-source simulators such
+as Verilator or kirimasim. The [development plan](docs/development-plan.md#commercial-simulators-are-out-of-scope)
+gives the reason.
 Use the [private reporting instructions](SECURITY.md) for security concerns.
 
 ## Proposing a change

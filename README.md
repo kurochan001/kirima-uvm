@@ -73,8 +73,8 @@ shows why we measure both short tests and sustained workloads.
 This is a development version and no claim of conformance: nobody has approved
 the expectations of the tests against the standard. The planned patches are
 done. [Next](docs/development-plan.md#what-comes-next) come real testbenches,
-commercial simulators, a review of the expectations by people and reports to
-Accellera.
+other open-source simulators, a review of the expectations by people and reports
+to Accellera.
 
 ### Run time
 
@@ -110,7 +110,8 @@ subscribers or packed arrays can make it much faster. The small testbench has
 few of them and gained nothing. The fix mode took 5 to 6 percent longer there.
 Other work ran on the machine, and differences of up to about 10 percent in
 single operations are within the variation. We have not measured a large
-testbench or a commercial simulator.
+testbench. Commercial simulators are
+[out of scope](docs/development-plan.md#commercial-simulators-are-out-of-scope).
 
 [Why the library is faster](docs/speedups.md) shows how to tell whether it helps
 your testbench. See the times [of the compatible mode](docs/compatible-build.md#time-and-memory)
