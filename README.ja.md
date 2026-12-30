@@ -1,5 +1,9 @@
 # Kirima UVM
 
+本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
+
+商用シミュレータや比較・検証用の商用プログラムは実行・比較・リバースエンジニアリング・内部調査をせず、他者にも依頼しません。出力や診断は、第三者の結果、匿名化した要約、添付やリンクを含め、利用も投稿もしません。
+
 [English](README.md)
 
 [はじめて使う](docs/getting-started.ja.md) · [修正モードで変わること](docs/fix-mode-changes.ja.md) · [なぜ速くなるのか](docs/speedups.ja.md) · [検証図解](docs/verification-guide.ja.md) · [FAQ](docs/faq.ja.md) · [用語集](docs/glossary.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [パッチ](patches/README.ja.md) · [検査](checks/README.ja.md)

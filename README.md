@@ -1,5 +1,9 @@
 # Kirima UVM
 
+We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
+
+Do not run, compare, reverse engineer or inspect commercial simulators or other commercial programs for comparison or verification, or ask others to do so. Do not use or post their output or diagnostics, including third-party results, anonymized summaries, attachments or links.
+
 [日本語](README.ja.md)
 
 [Getting started](docs/getting-started.md) · [What the fix mode changes](docs/fix-mode-changes.md) · [Why it is faster](docs/speedups.md) · [Visual guide](docs/verification-guide.md) · [FAQ](docs/faq.md) · [Glossary](docs/glossary.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Patches](patches/README.md) · [Checks](checks/README.md)

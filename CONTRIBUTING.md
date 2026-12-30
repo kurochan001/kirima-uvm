@@ -42,3 +42,9 @@ Identify the source and license of any reused material in the
 [third-party notices](THIRD_PARTY_NOTICES.md).
 Changes to the official release follow the [patch conventions](patches/README.md).
 The lines that a patch contains from that release stay under `Apache-2.0`.
+
+## AI assistance and verification evidence
+
+Follow the [AI policy](AI_POLICY.md). Record AI assistance with `Assisted-by: <tool>:<model and version>`. Do not credit AI as a co-author. Separate changes to existing test expectations from implementation.
+
+Do not run, compare, reverse engineer or inspect commercial simulators or other commercial programs for comparison or verification, or ask others to do so. Do not use or post their output or diagnostics, including third-party results, anonymized summaries, attachments or links. Cite the relevant clause and provide your own minimal example.
