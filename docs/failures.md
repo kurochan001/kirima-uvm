@@ -111,7 +111,7 @@ and then remaining functional areas, in that order.
 Use the [suite revision](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4), [UVM lock](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)
 and [kirimasim 0.7.0 build revision](https://github.com/kurochan001/kirimasim/commit/1e4bf8f73a0c08eca301e146588d5ddc4b082501). The local run used macOS arm64,
 AppleClang 21.0.0.21000401, `UVM_NO_DPI`, the default seed and a 900-second
-timeout. Use Python 3.10 or later. Follow the [build instructions at the measured revision](https://github.com/kurochan001/kirimasim/blob/1e4bf8f73a0c08eca301e146588d5ddc4b082501/README.md#building)
+timeout. Use Python 3.12 or later. Follow the [build instructions at the measured revision](https://github.com/kurochan001/kirimasim/blob/1e4bf8f73a0c08eca301e146588d5ddc4b082501/README.md#building)
 and set `KIRIMASIM` to the absolute path of that executable.
 
 Start in the Kirima UVM root. Use a fresh checkout under `out/` so that

@@ -30,7 +30,7 @@ Use the [private reporting instructions](SECURITY.md) for security concerns.
 - Keep the [original comparison](docs/failures.md) intact. Put new results
   in `out/` and summarize differences by test ID. Keep downloaded UVM sources,
   raw results and waveforms local.
-- Run the offline checks from the repository root with Python 3.10 or later.
+- Run the offline checks from the repository root with Python 3.12 or later.
 
 ```sh
 python3 -m unittest discover -s tests

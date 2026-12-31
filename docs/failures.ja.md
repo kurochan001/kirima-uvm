@@ -87,7 +87,7 @@ API の違いで止まる場合は、ビルドが通った段階でもう一度�
 
 [スイートの固定版](https://github.com/kurochan001/kirimasim-uvm-tests/tree/c033dfd97fdb4ce859d51c1c594e62e55d55aff4)で、[UVM の固定情報](https://github.com/kurochan001/kirimasim-uvm-tests/blob/c033dfd97fdb4ce859d51c1c594e62e55d55aff4/third_party/uvm.lock)と
 [kirimasim 0.7.0 の検証版](https://github.com/kurochan001/kirimasim/commit/1e4bf8f73a0c08eca301e146588d5ddc4b082501)を使います。測定環境は macOS arm64、AppleClang 21.0.0.21000401、`UVM_NO_DPI`、既定シード、制限900秒です。
-Python 3.10 以降を使います。[測定時の版のビルド手順](https://github.com/kurochan001/kirimasim/blob/1e4bf8f73a0c08eca301e146588d5ddc4b082501/README.ja.md#ビルド)に従い、
+Python 3.12 以降を使います。[測定時の版のビルド手順](https://github.com/kurochan001/kirimasim/blob/1e4bf8f73a0c08eca301e146588d5ddc4b082501/README.ja.md#ビルド)に従い、
 `KIRIMASIM` に実行ファイルの絶対パスを設定してください。
 
 Kirima UVM 直下から始めます。手元のスイートの作業状態を保つため、`out/` に別のコピーを取得します。

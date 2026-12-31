@@ -85,6 +85,8 @@ def check(official, patched):
 
 
 def main():
+    if sys.version_info < (3, 12):
+        raise SystemExit("Python 3.12 or later is required")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("official", type=Path, help="extracted official release")
     parser.add_argument("patched", type=Path, help="patched copy of the same release")

@@ -185,7 +185,7 @@ history of the stages.
 
 ## Offline checks
 
-From the repository root, check the index and the [tools](tools) with Git, Python 3.10+
+From the repository root, check the index and the [tools](tools) with Git, Python 3.12+
 and the standard library. These checks run offline without a simulator.
 
 ```sh
