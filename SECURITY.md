@@ -1,6 +1,6 @@
 # Security reporting
 
-[日本語](SECURITY.ja.md) · [Contributing](CONTRIBUTING.md)
+[Contributing](CONTRIBUTING.md) · [日本語](SECURITY.ja.md)
 
 Kirima UVM has no releases yet. For a security concern about the tools or
 workflows on `main`, use **Security → Report a vulnerability** on GitHub

@@ -1,6 +1,6 @@
 # Kirima UVM FAQ
 
-[日本語](faq.ja.md) · [README](../README.md) · [Glossary](glossary.md) · [Visual guide](verification-guide.md)
+[README](../README.md) · [Glossary](glossary.md) · [Visual guide](verification-guide.md) · [日本語](faq.ja.md)
 
 [Getting started](#getting-started) · [Reading results](#reading-results) · [Verification and reproduction](#verification-and-reproduction)
 

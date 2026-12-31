@@ -1,6 +1,6 @@
 # Contributing to Kirima UVM
 
-[日本語](CONTRIBUTING.ja.md) · [Work list](TODO.md) · [Development plan](docs/development-plan.md)
+[Work list](TODO.md) · [Development plan](docs/development-plan.md) · [日本語](CONTRIBUTING.ja.md)
 
 Reports in English or Japanese are welcome. A small example that distinguishes
 two readings of a clause is useful even if the cause is still open.
