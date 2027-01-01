@@ -2,6 +2,12 @@
 
 本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
 
+[English](README.md)
+
+[はじめて使う](docs/getting-started.ja.md) · [修正モードで変わること](docs/fix-mode-changes.ja.md) · [なぜ速くなるのか](docs/speedups.ja.md) · [検証図解](docs/verification-guide.ja.md) · [FAQ](docs/faq.ja.md) · [用語集](docs/glossary.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [パッチ](patches/README.ja.md) · [検査](checks/README.ja.md)
+
+[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 ### 商用シミュレータおよびその他の商用EDAツールの取り扱い
 
 商用製品のライセンス契約では、リバースエンジニアリング、競合製品の開発を目的とした利用、比較・評価結果の公開などが制限されている場合があります。
@@ -18,11 +24,7 @@
 
 実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、プロジェクトが認めたオープンソースツールを使用してください。
 
-[English](README.md)
-
-[はじめて使う](docs/getting-started.ja.md) · [修正モードで変わること](docs/fix-mode-changes.ja.md) · [なぜ速くなるのか](docs/speedups.ja.md) · [検証図解](docs/verification-guide.ja.md) · [FAQ](docs/faq.ja.md) · [用語集](docs/glossary.ja.md) · [開発計画](docs/development-plan.ja.md) · [作業一覧](TODO.ja.md) · [パッチ](patches/README.ja.md) · [検査](checks/README.ja.md)
-
-[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+## プロジェクトの概要
 
 Kirima UVM は、IEEE 1800.2-2020 への準拠とシミュレーションの高速化を目指す SystemVerilog の
 UVM（Universal Verification Methodology）ライブラリの独立開発プロジェクトです。

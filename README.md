@@ -2,6 +2,12 @@
 
 We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
 
+[日本語](README.ja.md)
+
+[Getting started](docs/getting-started.md) · [What the fix mode changes](docs/fix-mode-changes.md) · [Why it is faster](docs/speedups.md) · [Visual guide](docs/verification-guide.md) · [FAQ](docs/faq.md) · [Glossary](docs/glossary.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Patches](patches/README.md) · [Checks](checks/README.md)
+
+[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 ### Use of commercial simulators and other commercial EDA tools
 
 Commercial software licenses may restrict reverse engineering, use of a product to develop competing products, and publication of comparisons and evaluation results.
@@ -18,11 +24,7 @@ This prohibition also covers third-party results, anonymized excerpts and summar
 
 Base implementation and verification on published standards and specifications, minimal examples you create to reproduce the behavior, analytical solutions, independent reference models and open-source tools approved by the project.
 
-[日本語](README.ja.md)
-
-[Getting started](docs/getting-started.md) · [What the fix mode changes](docs/fix-mode-changes.md) · [Why it is faster](docs/speedups.md) · [Visual guide](docs/verification-guide.md) · [FAQ](docs/faq.md) · [Glossary](docs/glossary.md) · [Development plan](docs/development-plan.md) · [Work list](TODO.md) · [Patches](patches/README.md) · [Checks](checks/README.md)
-
-[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+## Project overview
 
 Kirima UVM is an independent project to improve both IEEE 1800.2-2020
 conformance and simulation speed for SystemVerilog testbenches that use
