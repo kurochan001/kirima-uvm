@@ -27,11 +27,11 @@ published one and has to print `OK`. On Linux use `sha256sum` instead of
 `shasum -a 256`.
 
 ```sh
-curl -LO https://github.com/kurochan001/kirima-uvm/releases/download/v2020.3.2-1/kirima-uvm-2020.3.2-1.tar.gz
-curl -LO https://github.com/kurochan001/kirima-uvm/releases/download/v2020.3.2-1/kirima-uvm-2020.3.2-1.tar.gz.sha256
-shasum -a 256 -c kirima-uvm-2020.3.2-1.tar.gz.sha256
-tar -xzf kirima-uvm-2020.3.2-1.tar.gz
-export UVM_HOME="$PWD/kirima-uvm-2020.3.2-1"
+curl -LO https://github.com/kurochan001/kirima-uvm/releases/download/v2020.3.2-2/kirima-uvm-2020.3.2-2.tar.gz
+curl -LO https://github.com/kurochan001/kirima-uvm/releases/download/v2020.3.2-2/kirima-uvm-2020.3.2-2.tar.gz.sha256
+shasum -a 256 -c kirima-uvm-2020.3.2-2.tar.gz.sha256
+tar -xzf kirima-uvm-2020.3.2-2.tar.gz
+export UVM_HOME="$PWD/kirima-uvm-2020.3.2-2"
 ```
 
 All versions are on the

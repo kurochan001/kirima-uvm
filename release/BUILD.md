@@ -8,7 +8,7 @@ every patch without a macro and pack the result:
 
 ```sh
 python3 tools/prepare_build.py "$SUITE" release patches/0*.patch
-python3 tools/make_release.py "$SUITE" "$SUITE/out/2020.3.2-release.lock" 2020.3.2-1 --output out/dist
+python3 tools/make_release.py "$SUITE" "$SUITE/out/2020.3.2-release.lock" 2020.3.2-2 --output out/dist
 ```
 
 [`make_release.py`](../tools/make_release.py) stops in these cases:
@@ -27,5 +27,5 @@ files.
    [README.ja.md](README.ja.md). The number after the hyphen counts our versions
    of one official release.
 2. Build the archive, unpack it, and run a testbench in both modes.
-3. Commit, push, and wait for the checks. Tag that commit `v2020.3.2-1`.
+3. Commit, push, and wait for the checks. Tag that commit `v2020.3.2-2`.
 4. Create a GitHub release from the tag with the archive and its `.sha256` file.

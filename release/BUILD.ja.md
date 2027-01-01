@@ -7,7 +7,7 @@
 
 ```sh
 python3 tools/prepare_build.py "$SUITE" release patches/0*.patch
-python3 tools/make_release.py "$SUITE" "$SUITE/out/2020.3.2-release.lock" 2020.3.2-1 --output out/dist
+python3 tools/make_release.py "$SUITE" "$SUITE/out/2020.3.2-release.lock" 2020.3.2-2 --output out/dist
 ```
 
 [`make_release.py`](../tools/make_release.py) は、次の場合に止まります。
@@ -23,5 +23,5 @@ python3 tools/make_release.py "$SUITE" "$SUITE/out/2020.3.2-release.lock" 2020.3
 
 1. [README.md](README.md) と [README.ja.md](README.ja.md) の版、数字、リンクを更新します。ハイフンの後の番号は、同じ公式版に対する何番目の版かを示します。
 2. 配布物を作って展開し、両方のモードでテストベンチを実行します。
-3. コミットしてプッシュし、検査の成功を待ちます。そのコミットに `v2020.3.2-1` のタグを付けます。
+3. コミットしてプッシュし、検査の成功を待ちます。そのコミットに `v2020.3.2-2` のタグを付けます。
 4. そのタグから、配布物と `.sha256` ファイルを付けて GitHub のリリースを作ります。

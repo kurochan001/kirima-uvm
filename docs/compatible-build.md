@@ -149,7 +149,8 @@ the fix mode.
 - Times on a machine without other work.
 
 Equal output in these tests does not show that every testbench behaves the same.
-The [archive that we distribute](../release/README.md) holds this build.
+After preprocessing, the compatible mode of the
+[archive that we distribute](../release/README.md) is the same code as this build.
 
 ## Reproduction
 

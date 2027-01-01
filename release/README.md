@@ -1,4 +1,4 @@
-# Kirima UVM 2020.3.2-1
+# Kirima UVM 2020.3.2-2
 
 [日本語](README.ja.md)
 
@@ -43,17 +43,31 @@ macOS the official C code does not compile as it is, because it includes
 
 - **Compatible mode:** the same output as the official release in every
   comparison on kirimasim 0.7.0 and 0.7.2 and on Verilator 5.054.
-  [Evaluation](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-1/docs/compatible-build.md)
+  [Evaluation](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-2/docs/compatible-build.md)
 - **Fix mode:** 2,620 of the 2,829 tests of
   [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests)
   match on kirimasim, 306 more than with the official release. No test that
   matched before fails.
-  [Evaluation](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-1/docs/fix-build.md)
+  [Evaluation](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-2/docs/fix-build.md)
+- **iverilog-uvm and Xezim:** a small test runs in both modes. In the fix mode
+  2,576 of the 2,829 tests match on iverilog-uvm. On Xezim we ran only 194
+  related tests, of which 178 match. A full comparison with the official release
+  is still open.
+  [Record](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-2/checks/n5.md)
+
+## Changes since 2020.3.2-1
+
+- The fix mode now loads on iverilog-uvm (0075 and 0077). 2020.3.2-1 stops there
+  with a syntax error.
+- The TLM register adapter and the cyclic selection of the sequence library,
+  which failed in the fix mode on Xezim, now work (0075 and 0129).
+- After preprocessing, the code of the compatible mode is the same as in
+  2020.3.2-1.
 
 ## Before you use it
 
-- We have not run it on other simulators. Commercial simulators are out of scope,
-  so whether it works on them is not known.
+- We have not run it on simulators other than those above. Commercial simulators
+  are out of scope, so whether it works on them is not known.
 - Equal output in our tests does not show that every testbench behaves the same.
 - The fix mode changes behavior on purpose. A testbench that relies on the
   official behavior can report new errors or run in another order.
@@ -71,7 +85,7 @@ macOS the official C code does not compile as it is, because it includes
 - `DEVIATIONS.md` and `README.accellera.md` describe the official release. The
   HTML pages of the official release are not included.
 - `KIRIMA.json` names the official archive, every patch and their hashes. The
-  [build steps](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-1/release/BUILD.md)
+  [build steps](https://github.com/kurochan001/kirima-uvm/blob/v2020.3.2-2/release/BUILD.md)
   create this archive from them.
 
 Please report problems in the

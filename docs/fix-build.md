@@ -245,9 +245,27 @@ the machine during all these measurements.
 - Fixes change behavior on purpose. A testbench that relies on the official
   behavior can report new errors or run in another order. The pages of the fixes
   describe this.
-- The [archive that we distribute](../release/README.md) holds the same source.
-  It selects the fix mode with a macro on the command line, where these runs set
-  the macro in `src/kirima/mode.svh`. After preprocessing both are identical.
+- The archive selects the fix mode with a macro on the command line, where these
+  runs set the macro in `src/kirima/mode.svh`. After preprocessing both are
+  identical.
+- The [archive that we distribute](../release/README.md), 2020.3.2-2, has
+  [changes](../checks/n5.md) to 0075, 0077 and 0129 from after this evaluation.
+  The [next section](#checks-of-202032-2) shows what we ran again.
+
+## Checks of 2020.3.2-2
+
+The changes to 0075, 0077 and 0129 make the fix mode work on iverilog-uvm and
+Xezim. We also ran these checks again on kirimasim 0.7.0 and Verilator 5.054:
+
+| Check | Result |
+|---|---|
+| kirimasim, 2,829 tests in the fix mode | The same verdicts and reasons as before the change: 2,620 match, 61 fail, 148 unsupported |
+| kirimasim, 2,829 tests in the compatible mode | The same verdicts and reasons as with the official release |
+| The C++ code that Verilator creates from the fix mode | It differs only where `uvm_sequence_library` builds the constraint of `select_randc`. The condition "at least 0" is gone, which makes no difference for an unsigned variable |
+| Verilator, the 56 tests that use this class, in the fix mode with seeds 1 and 73 | All match |
+
+The fix build has the `content_sha256`
+`ac13d682faf05d513be7b908df38bebe2390bf9adb0485c52283c825d4d43380`.
 
 ## Reproduction
 

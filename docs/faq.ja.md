@@ -75,6 +75,7 @@ kirimasim はそのライブラリとテストベンチを実行するシミュ�
 |---|---|---|
 | Verilator 5.054 | 修正モードで[2値のテスト2,821件すべて](fix-build.ja.md#verilator-での結果)、互換モードで標本 | 必要なテストで使用 |
 | kirimasim 0.7.0 と 0.7.2 | 両モードで[2,829件すべて](compatible-build.ja.md#比べた範囲)。0.7.0 では約150件が未対応 | 使っていない |
+| iverilog-uvm と Xezim 0.11.8 | 修正モードで、iverilog-uvm は2,829件、Xezim は194件。互換モードは[小さなテスト](getting-started.ja.md#3-小さなテストを動かす)が中心。[記録](../checks/n5.ja.md) | 使っていない |
 | 商用シミュレータ | [対象外](development-plan.ja.md#商用シミュレータは対象外)。動くかどうかは未確認 | – |
 
 パッチに、特定のシミュレータ向けのコードはありません。

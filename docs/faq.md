@@ -79,6 +79,7 @@ own case.
 |---|---|---|
 | Verilator 5.054 | [All 2,821 two-state tests](fix-build.md#the-suite-on-verilator) in the fix mode, a sample in the compatible mode | Yes, for the tests that need it |
 | kirimasim 0.7.0 and 0.7.2 | [All 2,829 tests](compatible-build.md#what-we-compared) in both modes; 0.7.0 does not support about 150 of them | No |
+| iverilog-uvm and Xezim 0.11.8 | In the fix mode 2,829 tests on iverilog-uvm and 194 on Xezim; in the compatible mode little more than the [small test](getting-started.md#3-run-a-small-test). [Record](../checks/n5.md) | No |
 | Commercial simulators | [Out of scope](development-plan.md#commercial-simulators-are-out-of-scope); whether it works is not known | – |
 
 The patches contain no code for a particular simulator. Reports on other
