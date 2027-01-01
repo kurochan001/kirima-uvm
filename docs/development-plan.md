@@ -277,13 +277,11 @@ If a new official release solves the problem, remove the fix after
 
 ### N5 Run other open-source simulators
 
-So far both modes have run only on Verilator and kirimasim. Next we try
-[iverilog-uvm](https://github.com/dsellerbrock/iverilog-uvm), a fork of Icarus
-Verilog that supports UVM, and [Xezim](https://github.com/aionhw/xezim). In
-[the record of the suite](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/README.md#current-results)
-of December 17, 2026, the official release matched 2,249 of 2,826 tests on
-iverilog-uvm and 2,244 on Xezim, counting the tests that match with both seeds,
-1 and 73. Whether Kirima UVM works on them is not known.
+We are checking both modes on [iverilog-uvm](https://github.com/dsellerbrock/iverilog-uvm)
+and [Xezim](https://github.com/aionhw/xezim).
+[The suite's `run_with_uvm.py` at `2bcfdebf`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/2bcfdebf84a8f8a8ab89328f9851b5f6dfb84c6b/tools/run_with_uvm.py)
+can select the library for either simulator. The [N5 checks](../checks/n5.md)
+cover package import, register conversions and `randc`, with steps to reproduce each result.
 
 1. Run [the small test](getting-started.md#3-run-a-small-test) in both modes.
 2. Run the suite with the official release and both modes, with the same seeds.
@@ -291,16 +289,9 @@ iverilog-uvm and 2,244 on Xezim, counting the tests that match with both seeds,
    modes. In the compatible mode compare the whole output as well.
 3. For each difference find out whether the library or the simulator causes it.
 
-The suite has a runner for each of the two, but the comparison needs some
-preparation:
-
-- **Choosing the library.** The suite's
-  [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/tools/run_with_uvm.py)
-  supports iverilog-uvm but not Xezim.
-- **Comparing the results.** [`compare_runs.py`](../tools/compare_runs.py)
-  compares verdicts of kirimasim only, and
-  [`full_output_uvm.py`](../tools/full_output_uvm.py) captures the whole output
-  of kirimasim and Verilator only.
+[`compare_runs.py`](../tools/compare_runs.py) compares verdicts of kirimasim only.
+[`full_output_uvm.py`](../tools/full_output_uvm.py) captures the whole output
+of kirimasim and Verilator only.
 
 ### N6 Measure on a machine without other work
 

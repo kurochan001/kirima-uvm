@@ -1,6 +1,6 @@
 # M3 RAL VREG-REGION — 動的な仮想レジスター配列のメモリー領域
 
-[English](vreg-region.md) · [パッチ 0077](../patches/0077-vreg-region.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階)
+[English](vreg-region.md) · [パッチ 0077](../patches/0077-vreg-region.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階) · [N5 の検証](n5.ja.md)
 
 ## 変更内容
 

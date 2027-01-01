@@ -1,6 +1,6 @@
 # M3 RAL TLM-BUS2REG-BYTES — the bytes that bus2reg of the TLM adapter converts
 
-[日本語](tlm-bus2reg-bytes.ja.md) · [Patch 0075](../patches/0075-tlm-bus2reg-bytes.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages)
+[日本語](tlm-bus2reg-bytes.ja.md) · [Patch 0075](../patches/0075-tlm-bus2reg-bytes.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages) · [N5 checks](n5.md)
 
 ## What changed
 

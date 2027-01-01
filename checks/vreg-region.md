@@ -1,6 +1,6 @@
 # M3 RAL VREG-REGION — the memory region of a dynamic virtual register array
 
-[日本語](vreg-region.ja.md) · [Patch 0077](../patches/0077-vreg-region.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages)
+[日本語](vreg-region.ja.md) · [Patch 0077](../patches/0077-vreg-region.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages) · [N5 checks](n5.md)
 
 ## What changed
 

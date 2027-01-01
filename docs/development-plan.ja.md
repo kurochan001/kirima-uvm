@@ -222,19 +222,15 @@ N1 から始めます。N3、N5、N6 は、必要なものがそろえば並行�
 
 ### N5 ほかのオープンソースのシミュレータで動かす
 
-両方のモードは、まだ Verilator と kirimasim でしか動かしていません。
-次は、Icarus Verilog の UVM 対応フォーク [iverilog-uvm](https://github.com/dsellerbrock/iverilog-uvm) と、[Xezim](https://github.com/aionhw/xezim) で試します。
-2026年12月17日の[スイートの記録](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/README.ja.md#現在の実行結果)では、公式版で一致したのは2,826件のうち iverilog-uvm が2,249件、Xezim が2,244件でした。
-どちらも、シード1と73の両方で一致したテストの数です。Kirima UVM が動くかどうかは未確認です。
+[iverilog-uvm](https://github.com/dsellerbrock/iverilog-uvm) と [Xezim](https://github.com/aionhw/xezim) で両モードを検証します。
+[スイート `2bcfdebf` の `run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/2bcfdebf84a8f8a8ab89328f9851b5f6dfb84c6b/tools/run_with_uvm.py) で、どちらもライブラリを切り替えられます。
+[検証記録](../checks/n5.ja.md)に、パッケージの読み込み、レジスター変換、`randc` の切り分けと再現手順をまとめました。
 
 1. [小さなテスト](getting-started.ja.md#3-小さなテストを動かす)を、両方のモードで動かします。
 2. スイートを、公式版と両方のモードで、同じシードで動かします。公式版で一致するテストが、どちらのモードでも一致するかを確かめます。互換モードでは、出力の全体も公式版と比べます。
 3. 違いがあれば、原因がライブラリとシミュレータのどちらにあるかを調べます。
 
-スイートには両方のランナーがありますが、比べるには次の準備が必要です。
-
-- **ライブラリの切り替え。** スイートの [`run_with_uvm.py`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/8af47fc776af383b0223c50a863c46a0d72d7f95/tools/run_with_uvm.py) は iverilog-uvm に対応していますが、Xezim には対応していません。
-- **結果の比較。** 判定を比べる [`compare_runs.py`](../tools/compare_runs.py) が扱うのは kirimasim の結果だけです。出力の全体を取る [`full_output_uvm.py`](../tools/full_output_uvm.py) が扱うのは kirimasim と Verilator だけです。
+判定を比べる [`compare_runs.py`](../tools/compare_runs.py) が扱うのは kirimasim の結果だけです。出力の全体を取る [`full_output_uvm.py`](../tools/full_output_uvm.py) が扱うのは kirimasim と Verilator だけです。
 
 ### N6 ほかの処理がない機械で測る
 

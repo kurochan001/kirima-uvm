@@ -1,6 +1,6 @@
 # M3 RAL TLM-BUS2REG-BYTES — TLM アダプターの bus2reg が変換するバイト
 
-[English](tlm-bus2reg-bytes.md) · [パッチ 0075](../patches/0075-tlm-bus2reg-bytes.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階)
+[English](tlm-bus2reg-bytes.md) · [パッチ 0075](../patches/0075-tlm-bus2reg-bytes.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階) · [N5 の検証](n5.ja.md)
 
 ## 変更内容
 

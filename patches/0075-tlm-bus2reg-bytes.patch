@@ -25,10 +25,10 @@ Apache-2.0 WITH LLVM-exception.
 
 diff --git a/src/kirima/fix_tlm_bus2reg_bytes.svh b/src/kirima/fix_tlm_bus2reg_bytes.svh
 new file mode 100644
-index 0000000..247c79d
+index 0000000..221d786
 --- /dev/null
 +++ b/src/kirima/fix_tlm_bus2reg_bytes.svh
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,52 @@
 +// Copyright (c) 2026 The kirima-uvm Authors
 +// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 +
@@ -61,17 +61,18 @@ index 0000000..247c79d
 +`endif
 +
 +`ifdef KIRIMA_UVM_FIX_TLM_BUS2REG_BYTES
++// The GP argument is a handle name (gp). Select its members directly.
 +// The entries of the byte enable array that are in use.
 +`define KIRIMA_UVM_TLM_BE_LENGTH(GP) \
-+  (((GP).m_byte_enable_length < (GP).m_byte_enable.size()) ? \
-+   (GP).m_byte_enable_length : (GP).m_byte_enable.size())
++  ((GP.m_byte_enable_length < GP.m_byte_enable.size()) ? \
++   GP.m_byte_enable_length : GP.m_byte_enable.size())
 +`define KIRIMA_UVM_TLM_BE_LOOP(GP) \
-+  for (int i = 0; i < (GP).m_length && i < `UVM_REG_BYTENABLE_WIDTH; i++)
++  for (int i = 0; i < GP.m_length && i < `UVM_REG_BYTENABLE_WIDTH; i++)
 +`define KIRIMA_UVM_TLM_BE(GP, I) \
 +  ((`KIRIMA_UVM_TLM_BE_LENGTH(GP) == 0) ? 8'hFF : \
-+   (GP).m_byte_enable[(I) % `KIRIMA_UVM_TLM_BE_LENGTH(GP)])
++   GP.m_byte_enable[(I) % `KIRIMA_UVM_TLM_BE_LENGTH(GP)])
 +`define KIRIMA_UVM_TLM_DATA_LOOP(GP) \
-+  for (int i = 0; i < (GP).m_length && i < (GP).m_data.size() && i < `UVM_REG_DATA_WIDTH/8; i++)
++  for (int i = 0; i < GP.m_length && i < GP.m_data.size() && i < `UVM_REG_DATA_WIDTH/8; i++)
 +`else
 +// Accellera UVM 2020.3.2.
 +`define KIRIMA_UVM_TLM_BE_LOOP(GP) foreach (GP.m_byte_enable[i])

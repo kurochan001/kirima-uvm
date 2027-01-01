@@ -1,6 +1,6 @@
 # M3 SEQ SEQ-LIB — sequence libraries
 
-[日本語](seq-lib.ja.md) · [Patch 0128](../patches/0128-sequence-library-static.patch) · [Patch 0129](../patches/0129-sequence-library-index.patch) · [Patch 0130](../patches/0130-sequence-library-no-sequencer.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages)
+[日本語](seq-lib.ja.md) · [Patch 0128](../patches/0128-sequence-library-static.patch) · [Patch 0129](../patches/0129-sequence-library-index.patch) · [Patch 0130](../patches/0130-sequence-library-no-sequencer.patch) · [C0 checks](compat.md) · [Plan](../docs/development-plan.md#fix-mode-stages) · [N5 checks](n5.md)
 
 ## What changed
 

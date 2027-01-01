@@ -32,10 +32,10 @@ Apache-2.0 WITH LLVM-exception.
 
 diff --git a/src/kirima/fix_vreg_region.svh b/src/kirima/fix_vreg_region.svh
 new file mode 100644
-index 0000000..a218669
+index 0000000..f8f9bf8
 --- /dev/null
 +++ b/src/kirima/fix_vreg_region.svh
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,79 @@
 +// Copyright (c) 2026 The kirima-uvm Authors
 +// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 +
@@ -73,8 +73,10 @@ index 0000000..a218669
 +`endif
 +
 +`ifdef KIRIMA_UVM_FIX_VREG_REGION
++// REGION is a handle name or a path such as this.region. Select members
++// directly so the owner assignment has a variable lvalue (IEEE 1800-2023 A.8.5).
 +`define KIRIMA_UVM_VREG_REGION_OWNER(REGION, OWNER) \
-+  if ((REGION) != null) (REGION).XvregX = (OWNER);
++  if ((REGION) != null) REGION.XvregX = (OWNER);
 +`define KIRIMA_UVM_VREG_RESIZE_DECL bit m_kirima_resize;
 +`define KIRIMA_UVM_VREG_RESIZE(MEM, OFFSET, INCR) \
 +  if ((MEM) == null && this.mem != null) begin \
@@ -96,10 +98,10 @@ index 0000000..a218669
 +    `KIRIMA_UVM_VREG_REGION_OWNER(this.region, this) \
 +  end
 +`define KIRIMA_UVM_MAM_RELEASE_VREG(REGION) \
-+  if ((REGION) != null && (REGION).XvregX != null) begin \
++  if ((REGION) != null && REGION.XvregX != null) begin \
 +    uvm_report_error("RegModel", {"Cannot release a region that implements the virtual register array \"", \
-+      (REGION).XvregX.get_full_name(), "\": use uvm_vreg::release_region\n", \
-+      (REGION).convert2string()}, UVM_NONE); \
++      REGION.XvregX.get_full_name(), "\": use uvm_vreg::release_region\n", \
++      REGION.convert2string()}, UVM_NONE); \
 +    return; \
 +  end
 +`else

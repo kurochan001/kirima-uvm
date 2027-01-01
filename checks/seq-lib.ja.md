@@ -1,6 +1,6 @@
 # M3 SEQ SEQ-LIB — シーケンスライブラリ
 
-[English](seq-lib.md) · [パッチ 0128](../patches/0128-sequence-library-static.patch) · [パッチ 0129](../patches/0129-sequence-library-index.patch) · [パッチ 0130](../patches/0130-sequence-library-no-sequencer.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階)
+[English](seq-lib.md) · [パッチ 0128](../patches/0128-sequence-library-static.patch) · [パッチ 0129](../patches/0129-sequence-library-index.patch) · [パッチ 0130](../patches/0130-sequence-library-no-sequencer.patch) · [C0 の検査](compat.ja.md) · [計画](../docs/development-plan.ja.md#修正モードの段階) · [N5 の検証](n5.ja.md)
 
 ## 変更内容
 

@@ -64,13 +64,13 @@ index 0000000..5850f17
 +
 +`endif
 diff --git a/src/seq/uvm_sequence_library.svh b/src/seq/uvm_sequence_library.svh
-index c489538..1e9547d 100644
+index db74486..671d8ac 100644
 --- a/src/seq/uvm_sequence_library.svh
 +++ b/src/seq/uvm_sequence_library.svh
 @@ -35,7 +35,7 @@
  `include "kirima/fix_seq_lib_static.svh"
  typedef class uvm_sequence_library_cfg;
- `include "kirima/fix_seq_lib_index.svh" // Modified by Kirima UVM in 2026: SEQ-LIB-INDEX, see that file.
+ `include "kirima/fix_seq_lib_index.svh" // Modified by Kirima UVM in 2026 and 2027: SEQ-LIB-INDEX, see that file.
 -//
 +`include "kirima/fix_seq_lib_no_sequencer.svh" // Modified by Kirima UVM in 2026: SEQ-LIB-NO-SEQUENCER, see that file.
  // CLASS -- NODOCS -- uvm_sequence_library
