@@ -2,6 +2,8 @@
 
 [README](../README.md) · [Glossary](glossary.md) · [Visual guide](verification-guide.md) · [日本語](faq.ja.md)
 
+Before using a result as evidence, check the conditions in [open-source tools and approved uses](OPEN_SOURCE_TOOLS.md).
+
 [Getting started](#getting-started) · [Reading results](#reading-results) · [Verification and reproduction](#verification-and-reproduction)
 
 ## Getting started

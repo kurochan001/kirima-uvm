@@ -2,6 +2,8 @@
 
 [English](faq.md) · [README](../README.ja.md) · [用語集](glossary.ja.md) · [検証図解](verification-guide.ja.md)
 
+ツールを使う前に、[オープンソースツールと認められた用途](OPEN_SOURCE_TOOLS.ja.md)で、期待値の根拠にできる範囲や利用条件を確認してください。
+
 [使い始める前に](#使い始める前に) · [結果の読み方](#結果の読み方) · [検証と再現](#検証と再現)
 
 ## 使い始める前に
